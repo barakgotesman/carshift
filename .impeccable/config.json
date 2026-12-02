@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "theme(\"fontfamily.sans\")",
+        "createdAt": "2026-12-02T12:18:02.935Z",
+        "reason": "assistant: false positive; theme() resolves to the Archivo Variable and Heebo Variable stack declared in DESIGN.md typography (tailwind.config.ts fontFamily.sans)"
+      }
+    ]
+  }
+}
