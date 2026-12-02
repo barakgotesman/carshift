@@ -84,22 +84,41 @@ export function chevronShape(size: number): THREE.Shape {
 }
 
 /**
- * Builds a four-pointed star (used as the escape car roof badge).
+ * Builds a bold arrow pointing along +x (the escape vehicle's roof mark).
  *
- * @param outer - Outer radius.
- * @param inner - Inner radius (pinch).
- * @returns A closed star shape centred on the origin.
+ * @param length - Total arrow length.
+ * @param headWidth - Full width of the arrow head.
+ * @param shaftWidth - Full width of the shaft.
+ * @returns A closed arrow shape centred on the origin.
  */
-export function starShape(outer: number, inner: number): THREE.Shape {
+export function arrowShape(length: number, headWidth: number, shaftWidth: number): THREE.Shape {
   const shape = new THREE.Shape();
-  for (let i = 0; i < 8; i++) {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = (Math.PI / 4) * i;
-    const x = Math.cos(angle) * radius;
-    const y = Math.sin(angle) * radius;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
-  }
+  const x0 = -length / 2;
+  const x1 = length / 2;
+  const neck = x1 - headWidth * 0.8;
+  shape.moveTo(x0, -shaftWidth / 2);
+  shape.lineTo(neck, -shaftWidth / 2);
+  shape.lineTo(neck, -headWidth / 2);
+  shape.lineTo(x1, 0);
+  shape.lineTo(neck, headWidth / 2);
+  shape.lineTo(neck, shaftWidth / 2);
+  shape.lineTo(x0, shaftWidth / 2);
+  shape.closePath();
+  return shape;
+}
+
+/**
+ * Builds a diamond (square rotated 45 degrees), used as a roof mark.
+ *
+ * @param radius - Distance from the centre to each corner.
+ * @returns A closed diamond shape centred on the origin.
+ */
+export function diamondShape(radius: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  shape.moveTo(radius, 0);
+  shape.lineTo(0, radius);
+  shape.lineTo(-radius, 0);
+  shape.lineTo(0, -radius);
   shape.closePath();
   return shape;
 }

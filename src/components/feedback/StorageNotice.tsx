@@ -10,8 +10,9 @@ const MESSAGES: Record<StorageErrorKind, MessageKey> = {
 };
 
 /**
- * Non-blocking "tape label" banner shown when saving progress failed
- * (blocked or full storage), so players know progress may not survive a reload.
+ * Non-blocking caution plate shown when saving progress failed (blocked or
+ * full storage), so players know progress may not survive a reload. The
+ * triangle pictogram means it is never identified by colour alone.
  *
  * @returns The banner, or nothing when storage is working.
  */
@@ -22,13 +23,17 @@ export function StorageNotice() {
   return (
     <div
       role="status"
-      className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl -rotate-1 items-center justify-between gap-3 rounded-lg border-2 border-ink bg-[#f2b632] px-4 py-2 text-sm font-semibold text-ink shadow-[0_3px_0_rgb(var(--c-ink))]"
+      className="plate plate-sun mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl items-center gap-3 px-4 py-2.5 text-sm font-semibold"
     >
-      <span>{t(MESSAGES[storageError])}</span>
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" className="shrink-0">
+        <path d="M13 2 25 23H1Z" fill="rgb(var(--c-ink))" />
+        <path d="M11.6 9h2.8v7h-2.8ZM11.6 18h2.8v2.8h-2.8Z" fill="rgb(var(--c-sun))" />
+      </svg>
+      <span className="flex-1">{t(MESSAGES[storageError])}</span>
       <button
         type="button"
         onClick={dismissError}
-        className="min-h-11 rounded-lg border-2 border-ink bg-surface px-3 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand"
+        className="min-h-11 rounded-lg bg-ink px-3 font-bold text-sun"
       >
         {t("storage.dismiss")}
       </button>

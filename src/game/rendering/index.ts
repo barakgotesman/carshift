@@ -6,4 +6,6 @@ export { GridMapper } from "./GridMapper";
 export type { CameraBounds, CellPoint, WorldPoint } from "./GridMapper";
 export { PointerController } from "./PointerController";
 export type { DragBounds, PointerCallbacks } from "./PointerController";
-export { VehicleMeshFactory, VEHICLE_PALETTE, ESCAPE_COLOR } from "./VehicleMeshFactory";
+export { VehicleMeshFactory } from "./VehicleMeshFactory";
+export { VEHICLE_PALETTE, ESCAPE_COLOR, ROOF_MARKS, resolveVehicleColor, roofMarkFor } from "./palette";
+export type { RoofMark } from "./palette";

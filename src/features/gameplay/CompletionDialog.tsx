@@ -1,4 +1,6 @@
-import { ToyButton } from "../../components/common/ToyButton";
+import { Icon } from "../../components/common/Icon";
+import { PlateKey } from "../../components/common/PlateKey";
+import { SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { useI18n } from "../../hooks/useI18n";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 
@@ -13,15 +15,15 @@ export interface CompletionDialogProps {
   onReplay(): void;
 }
 
-/** Paper-confetti colours (toy palette, no flashing: slow fall, one pass). */
-const CONFETTI = ["#e8452c", "#f2b632", "#3fb68b", "#4a9fe0", "#ee7bb0", "#8a6fd1"] as const;
+/** Plate-chip confetti colours (no flashing: slow fall, one pass). */
+const CONFETTI = ["#ff5a1f", "#ffc72c", "#12b886", "#2663eb", "#ff5c93", "#7a4dff"] as const;
 const CONFETTI_COUNT = 18;
 
 /**
  * Decorative falling confetti. Positions and timings are derived from the
  * index (not random) so renders are stable and testable.
  *
- * @returns An aria-hidden layer of drifting paper squares.
+ * @returns An aria-hidden layer of drifting enamel chips.
  */
 function Confetti() {
   return (
@@ -47,9 +49,10 @@ function Confetti() {
 }
 
 /**
- * Modal shown after the escape vehicle has left the board: short, positive
- * feedback, the move count, and the three obvious next steps. A tomato
- * "PERFECT" sticker is stamped on when the shortest solution was used.
+ * Modal shown after the escape vehicle has left the board: a green CLEARED
+ * plate drops in, the move count sits on a segment display, and the three
+ * obvious next steps follow. A sun medal is struck onto the plate when the
+ * shortest solution was used.
  *
  * @param props - See {@link CompletionDialogProps}.
  * @returns An accessible modal dialog.
@@ -59,49 +62,82 @@ export function CompletionDialog({ moves, optimal, nextLevelId, onReplay }: Comp
   const reducedMotion = useReducedMotion();
   const perfect = optimal !== undefined && moves <= optimal;
   return (
-    <div className="fixed inset-0 z-20 grid place-items-center bg-ink/55 p-4">
+    <div className="fixed inset-0 z-20 grid place-items-center overflow-y-auto bg-night/80 p-4">
       {reducedMotion ? null : <Confetti />}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="complete-title"
-        className="pop-in relative flex w-full max-w-sm flex-col gap-4 rounded-card border-2 border-ink bg-surface p-6 text-center shadow-[0_8px_0_rgb(var(--c-ink))]"
+        className="plate-drop relative flex w-full max-w-sm flex-col gap-4"
       >
-        {perfect ? (
-          <span className="stamp absolute -top-5 end-4 rounded-lg border-2 border-ink bg-escape px-3 py-1 font-display text-lg font-extrabold uppercase text-ink shadow-[0_3px_0_rgb(var(--c-ink))]">
-            {t("complete.perfectBadge")}
-          </span>
-        ) : null}
-        <h2 id="complete-title" className="font-display text-3xl font-extrabold">
-          {t("complete.title")}
-        </h2>
-        <div className="flex flex-col gap-1 text-muted">
-          <p className="font-semibold text-ink">{t("complete.moves", { n: moves })}</p>
+        <div className="plate plate-green bolts flex flex-col items-center gap-3 px-6 pb-5 pt-7 text-center">
           {perfect ? (
-            <p>{t("complete.perfect")}</p>
-          ) : optimal !== undefined ? (
-            <p>{t("complete.best", { n: optimal })}</p>
+            <span className="strike plate plate-sun absolute -top-5 end-3 grid h-16 w-16 place-items-center rounded-full text-center font-display text-[0.7rem] font-black uppercase leading-tight">
+              {t("complete.perfectBadge")}
+            </span>
           ) : null}
-          {nextLevelId ? null : <p>{t("complete.allDone")}</p>}
+          <svg aria-hidden="true" width="84" height="32" viewBox="0 0 84 32">
+            <rect x="2" y="6" width="44" height="20" rx="6" fill="rgb(var(--c-orange))" />
+            <rect x="10" y="10" width="11" height="12" rx="2" fill="#e9f2ff" />
+            <polygon points="52,4 82,16 52,28 52,21 34,21 34,11 52,11" fill="rgb(var(--c-ink))" />
+          </svg>
+          <h2
+            id="complete-title"
+            className="font-display text-3xl font-black uppercase leading-none"
+            style={{ fontStretch: "120%" }}
+          >
+            {t("complete.title")}
+          </h2>
         </div>
+
+        <div className="plate plate-night flex flex-col gap-3 p-4">
+          <div className="flex items-center justify-around gap-3">
+            <div className="flex flex-col items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.moves")}</span>
+              <span className="well px-3 py-2">
+                <SegmentDisplay value={moves} digits={3} tone="sun" height={34} />
+              </span>
+            </div>
+            {optimal !== undefined ? (
+              <div className="flex flex-col items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.best")}</span>
+                <span className="well px-3 py-2">
+                  <SegmentDisplay value={optimal} digits={3} tone="green" height={34} />
+                </span>
+              </div>
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-1 text-center">
+            <p className="font-semibold">{t("complete.moves", { n: moves })}</p>
+            {perfect ? (
+              <p className="text-muted">{t("complete.perfect")}</p>
+            ) : optimal !== undefined ? (
+              <p className="text-muted">{t("complete.best", { n: optimal })}</p>
+            ) : null}
+            {nextLevelId ? null : <p className="text-muted">{t("complete.allDone")}</p>}
+          </div>
+        </div>
+
         <div className="flex flex-col gap-3">
           {nextLevelId ? (
             // Focus the main call to action so keyboard users can continue immediately.
-            <ToyButton to={`/play/${nextLevelId}`} autoFocus variant="accent" size="lg">
+            <PlateKey to={`/play/${nextLevelId}`} autoFocus tone="orange" size="lg" icon="play">
               {t("complete.next")}
-            </ToyButton>
+            </PlateKey>
           ) : null}
-          <ToyButton
+          <PlateKey
             autoFocus={!nextLevelId}
-            variant={nextLevelId ? "secondary" : "accent"}
+            tone={nextLevelId ? "paper" : "orange"}
             size={nextLevelId ? "md" : "lg"}
+            icon="restart"
             onClick={onReplay}
           >
             {t("complete.replay")}
-          </ToyButton>
-          <ToyButton to="/levels" variant="secondary">
+          </PlateKey>
+          <PlateKey to="/levels" tone="night">
+            <Icon name="levels" size={20} />
             {t("complete.levels")}
-          </ToyButton>
+          </PlateKey>
         </div>
       </div>
     </div>

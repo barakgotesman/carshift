@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Panel } from "../../components/common/Panel";
-import { ToyButton } from "../../components/common/ToyButton";
-import { ToySwitch } from "../../components/common/ToySwitch";
+import { LeverSwitch } from "../../components/common/LeverSwitch";
+import { Plate } from "../../components/common/Plate";
+import { PlateKey } from "../../components/common/PlateKey";
+import { VolumeMeter } from "../../components/common/VolumeMeter";
 import { useI18n } from "../../hooks/useI18n";
 import { useSettings } from "../../hooks/useSettings";
 import { LANGUAGES, type MessageKey } from "../../i18n";
@@ -74,18 +75,25 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5 pt-2">
-      <div className="flex flex-col gap-3">
-        <ToyButton to="/" icon="back" className="w-fit rtl:[&_svg]:-scale-x-100">
-          {t("levels.back")}
-        </ToyButton>
-        <h1 className="font-display text-4xl font-extrabold leading-none">{t("settings.title")}</h1>
+    <div className="flex flex-col gap-5 pt-1">
+      <div className="flex flex-col gap-4">
+        <PlateKey
+          to="/"
+          icon="back"
+          label={t("levels.back")}
+          size="icon"
+          tone="night"
+          className="w-fit rtl:[&_svg]:-scale-x-100"
+        />
+        <h1 className="font-display text-4xl font-black uppercase leading-none" style={{ fontStretch: "125%" }}>
+          {t("settings.title")}
+        </h1>
       </div>
 
-      <Panel title={t("lang.label")}>
-        <div className="flex gap-2">
+      <Plate title={t("lang.label")}>
+        <div className="flex gap-3">
           {LANGUAGES.map((code) => (
-            <ToyButton
+            <PlateKey
               key={code}
               lang={code}
               pressed={code === language}
@@ -93,57 +101,50 @@ export function SettingsPage() {
               className="flex-1"
             >
               {t(code === "en" ? "lang.en" : "lang.he")}
-            </ToyButton>
+            </PlateKey>
           ))}
         </div>
-      </Panel>
+      </Plate>
 
-      <Panel>
-        <ToySwitch
+      <Plate>
+        <LeverSwitch
           label={t("settings.sound")}
           checked={settings.soundEnabled}
           onChange={(soundEnabled) => update({ soundEnabled })}
         />
-        <label className="flex flex-col gap-1 font-semibold">
-          {t("settings.volume")}
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            className="toy-range"
-            value={Math.round(settings.volume * 100)}
-            disabled={!settings.soundEnabled}
-            onChange={(event) => update({ volume: Number(event.target.value) / 100 })}
-          />
-        </label>
+        <VolumeMeter
+          label={t("settings.volume")}
+          value={Math.round(settings.volume * 100)}
+          disabled={!settings.soundEnabled}
+          onChange={(value) => update({ volume: value / 100 })}
+        />
         <p className="text-sm text-muted">{t("settings.soundNote")}</p>
-      </Panel>
+      </Plate>
 
-      <Panel title={t("settings.motion")}>
-        <div role="group" aria-label={t("settings.motion")} className="flex flex-wrap gap-2">
+      <Plate title={t("settings.motion")}>
+        <div role="group" aria-label={t("settings.motion")} className="flex flex-wrap gap-3">
           {MOTION_OPTIONS.map(({ value, label }) => (
-            <ToyButton
+            <PlateKey
               key={value}
               pressed={settings.motion === value}
               onClick={() => update({ motion: value })}
-              className="flex-1"
+              className="min-w-[8rem] flex-1"
             >
               {t(label)}
-            </ToyButton>
+            </PlateKey>
           ))}
         </div>
-        <ToySwitch
+        <LeverSwitch
           label={t("settings.contrast")}
           checked={settings.highContrast}
           onChange={(highContrast) => update({ highContrast })}
         />
-      </Panel>
+      </Plate>
 
-      <Panel title={t("settings.data")}>
+      <Plate title={t("settings.data")}>
         <p className="text-sm text-muted">{t("settings.dataNote")}</p>
-        <ToyButton onClick={() => void handleBackup()}>{t("settings.backup")}</ToyButton>
-        <ToyButton onClick={() => fileInput.current?.click()}>{t("settings.restore")}</ToyButton>
+        <PlateKey onClick={() => void handleBackup()}>{t("settings.backup")}</PlateKey>
+        <PlateKey onClick={() => fileInput.current?.click()}>{t("settings.restore")}</PlateKey>
         <input
           ref={fileInput}
           type="file"
@@ -152,10 +153,10 @@ export function SettingsPage() {
           tabIndex={-1}
           onChange={(event) => void handleRestore(event)}
         />
-        <p role="status" className="min-h-6 text-sm">
+        <p role="status" className="well min-h-11 px-3.5 py-2.5 text-sm">
           {status}
         </p>
-      </Panel>
+      </Plate>
     </div>
   );
 }

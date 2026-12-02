@@ -5,14 +5,22 @@ import { BOARD_PADDING, type BoardScene } from "./BoardScene";
 import { VehicleMeshFactory, type VehicleMesh } from "./VehicleMeshFactory";
 import { chevronShape } from "./shapes";
 
-/** Board art colours (toy diorama: wooden frame, felt mat, asphalt exit). */
-const WOOD = "#c99b5e";
-const WOOD_EDGE = "#2b2118";
-const FELT = "#3e7d5c";
-const FELT_LIGHT = "#4a916b";
-const FELT_DARK = "#468a66";
-const ASPHALT = "#3a3530";
-const CREAM = "#fff5e0";
+/** Board art colours (enamel plate: steel rim, paper field, transit-green exit gate). */
+const RIM_EDGE = "#080b18";
+const RIM = "#39446d";
+const RIM_LOW = "#262e50";
+const WELL = "#171d3a";
+const PAPER = "#ece8da";
+const PAPER_LIGHT = "#f1eee2";
+const PAPER_DARK = "#e5e0cf";
+/** Tint of the lane the escape vehicle drives along, so the goal reads before a move is made. */
+const LANE_LIGHT = "#f7dccb";
+const LANE_DARK = "#f2d0bb";
+const BOLT = "#98a2c8";
+const BOLT_SLOT = "#171d3a";
+const GATE = "#12b886";
+const GATE_EDGE = "#0b7d5d";
+const GATE_MARK = "#f3f0e6";
 
 /** Local depth of resting vehicles and of a vehicle being dragged. */
 const Z_VEHICLE = 0.2;
@@ -312,8 +320,9 @@ export class BoardRenderer {
   }
 
   /**
-   * Builds the static board: a wooden frame around a felt mat with stitched
-   * edges and checkered felt cells, plus an asphalt exit road with arrows.
+   * Builds the static board: a steel rim with corner bolts around a paper
+   * field of enamel cells, the escape lane tinted, and a green exit gate
+   * with chevrons that opens the rim.
    */
   private buildBoard(): void {
     const { rows, cols, exit } = this.level.board;
@@ -321,61 +330,56 @@ export class BoardRenderer {
     const cy = -rows / 2;
     const f = this.factory;
 
-    // Wooden frame with a dark outer edge, then a soft inner shadow and the felt mat.
-    this.boardGroup.add(f.rect(cols + 0.62, rows + 0.62, 0.42, WOOD_EDGE, 1, -0.46, cx, cy));
-    this.boardGroup.add(f.rect(cols + 0.5, rows + 0.5, 0.36, WOOD, 1, -0.44, cx, cy));
-    this.boardGroup.add(f.rect(cols + 0.16, rows + 0.16, 0.26, "#2d5e44", 1, -0.42, cx, cy));
-    this.boardGroup.add(f.rect(cols + 0.1, rows + 0.1, 0.24, FELT, 1, -0.4, cx, cy));
+    // Rim: dark edge, steel plate, a recessed bevel and a deep well for the field.
+    this.boardGroup.add(f.rect(cols + 0.62, rows + 0.62, 0.36, RIM_EDGE, 1, -0.46, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.5, rows + 0.5, 0.3, RIM, 1, -0.44, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.34, rows + 0.34, 0.24, RIM_LOW, 1, -0.43, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.16, rows + 0.16, 0.2, WELL, 1, -0.42, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.1, rows + 0.1, 0.18, PAPER, 1, -0.4, cx, cy));
 
+    // Four bolts sit in the corners of the rim band.
+    for (const [bx, by] of [
+      [-0.19, 0.19],
+      [cols + 0.19, 0.19],
+      [-0.19, -rows - 0.19],
+      [cols + 0.19, -rows - 0.19],
+    ] as const) {
+      this.boardGroup.add(f.rect(0.15, 0.15, 0.075, BOLT, 1, -0.38, bx, by));
+      this.boardGroup.add(f.rect(0.1, 0.022, 0.011, BOLT_SLOT, 1, -0.37, bx, by));
+    }
+
+    const horizontalExit = exit.side === "left" || exit.side === "right";
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        // Two close felt shades make a soft checkerboard without heavy grid lines.
-        const shade = (row + col) % 2 === 0 ? FELT_LIGHT : FELT_DARK;
-        this.boardGroup.add(f.rect(0.92, 0.92, 0.16, shade, 1, -0.3, col + 0.5, -(row + 0.5)));
+        // Two close paper shades make a quiet checkerboard; the exit lane is warmer.
+        const even = (row + col) % 2 === 0;
+        const inLane = horizontalExit ? row === exit.index : col === exit.index;
+        const shade = inLane ? (even ? LANE_LIGHT : LANE_DARK) : even ? PAPER_LIGHT : PAPER_DARK;
+        this.boardGroup.add(f.rect(0.94, 0.94, 0.1, shade, 1, -0.3, col + 0.5, -(row + 0.5)));
       }
     }
 
-    // Stitched cream border just outside the cells; it stays open at the exit.
-    const exitCenter = exit.index + 0.5;
-    const inset = 0.035;
-    const stitch = (x: number, y: number, horizontal: boolean) => {
-      this.boardGroup.add(f.rect(horizontal ? 0.12 : 0.03, horizontal ? 0.03 : 0.12, 0.012, CREAM, 0.55, -0.25, x, y));
-    };
-    for (let c = 0.2; c < cols; c += 0.3) {
-      const nearExit = (side: string) => exit.side === side && Math.abs(c - exitCenter) < 0.62;
-      if (!nearExit("top")) stitch(c, inset, true);
-      if (!nearExit("bottom")) stitch(c, -rows - inset, true);
-    }
-    for (let r = 0.2; r < rows; r += 0.3) {
-      const nearExit = (side: string) => exit.side === side && Math.abs(r - exitCenter) < 0.62;
-      if (!nearExit("left")) stitch(-inset, -r, false);
-      if (!nearExit("right")) stitch(cols + inset, -r, false);
-    }
-
-    // Exit road: authored pointing +x from the exit cell, then rotated to the side.
-    const road = new THREE.Group();
-    // Starts slightly inside the board edge so it overlaps (and "opens") the frame.
-    const roadLength = BOARD_PADDING + 0.4;
-    road.add(f.rect(roadLength, 1, 0.1, ASPHALT, 1, 0, roadLength / 2 - 0.05, 0));
-    // Dashed cream centre line, like a real road.
-    for (let x = 0.12; x < roadLength - 0.1; x += 0.3) {
-      road.add(f.rect(0.16, 0.05, 0.01, CREAM, 0.85, 0.02, x, 0));
-    }
-    for (let i = 0; i < 2; i++) {
-      const chevron = f.shape("chevron", () => chevronShape(0.2), CREAM, 1 - i * 0.35);
-      chevron.position.set(0.14 + i * 0.26, 0, 0.05);
-      road.add(chevron);
+    // Exit gate: authored pointing +x from the exit cell, then rotated to the side.
+    const gate = new THREE.Group();
+    // Starts inside the board edge so it overlaps (and "opens") the rim.
+    const gateLength = BOARD_PADDING + 0.4;
+    gate.add(f.rect(gateLength, 1.06, 0.12, GATE_EDGE, 1, 0, gateLength / 2 - 0.05, 0));
+    gate.add(f.rect(gateLength - 0.04, 0.98, 0.09, GATE, 1, 0.01, gateLength / 2 - 0.05, 0));
+    for (let i = 0; i < 3; i++) {
+      const chevron = f.shape("chevron", () => chevronShape(0.22), GATE_MARK, 1 - i * 0.28);
+      chevron.position.set(0.2 + i * 0.24, 0, 0.05);
+      gate.add(chevron);
     }
     const angle = { right: 0, left: Math.PI, bottom: -Math.PI / 2, top: Math.PI / 2 }[exit.side];
-    road.rotation.z = angle;
-    const mid = exitCenter;
+    gate.rotation.z = angle;
+    const mid = exit.index + 0.5;
     const anchor = {
       right: { x: cols, y: -mid },
       left: { x: 0, y: -mid },
       bottom: { x: mid, y: -rows },
       top: { x: mid, y: 0 },
     }[exit.side];
-    road.position.set(anchor.x, anchor.y, -0.2);
-    this.boardGroup.add(road);
+    gate.position.set(anchor.x, anchor.y, -0.2);
+    this.boardGroup.add(gate);
   }
 }

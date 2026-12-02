@@ -88,5 +88,8 @@
   "complete.perfectBadge": "Perfect!",
   "home.progress": "{done} of {total} levels solved",
   "levels.solvedCount": "{done}/{total} solved",
-  "levels.overall": "{done} of {total} levels solved"
+  "levels.overall": "{done} of {total} levels solved",
+  "hud.level": "Level",
+  "hud.moves": "Moves",
+  "hud.best": "Best"
 }

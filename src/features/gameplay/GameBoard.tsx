@@ -203,27 +203,29 @@ export function GameBoard(props: GameBoardProps) {
   const cols = level.board.cols + 2 * BOARD_PADDING;
   const rows = level.board.rows + 2 * BOARD_PADDING;
   return (
-    <div
-      role="group"
-      tabIndex={0}
-      aria-label={props.ariaLabel}
-      onKeyDown={props.onKeyDown}
-      // The grid is never mirrored in RTL: keep it left-to-right.
-      dir="ltr"
-      className="relative mx-auto select-none rounded-card drop-shadow-[0_6px_0_rgb(var(--c-ink)/0.25)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand focus-visible:ring-offset-2"
-      style={{
-        aspectRatio: `${cols} / ${rows}`,
-        // Fit both the width and the remaining viewport height (no page scroll while playing).
-        width: `min(100%, calc((100dvh - 26rem) * ${cols / rows}))`,
-        minWidth: "9rem",
-      }}
-    >
-      <div ref={hostRef} className="absolute inset-0" />
-      {failed ? (
-        <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center font-semibold">
-          {props.unavailableMessage}
-        </p>
-      ) : null}
+    // The region is a size container: the board takes the largest square that fits both
+    // its width and its height, so a level never needs page scrolling to be played.
+    <div className="flex h-full w-full items-center justify-center [container-type:size]">
+      <div
+        role="group"
+        tabIndex={0}
+        aria-label={props.ariaLabel}
+        onKeyDown={props.onKeyDown}
+        // The grid is never mirrored in RTL: keep it left-to-right.
+        dir="ltr"
+        className="relative mx-auto select-none rounded-[1.4rem] drop-shadow-[0_18px_22px_rgb(0_0_0/0.55)]"
+        style={{
+          aspectRatio: `${cols} / ${rows}`,
+          width: `min(100cqw, calc(100cqh * ${cols / rows}))`,
+        }}
+      >
+        <div ref={hostRef} className="absolute inset-0" />
+        {failed ? (
+          <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center font-semibold">
+            {props.unavailableMessage}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -1,22 +1,51 @@
-import { Link } from "react-router-dom";
-import { ProgressTrack } from "../../components/common/ProgressTrack";
-import { ToyButton } from "../../components/common/ToyButton";
+import { BoardThumb, type LaneSlide } from "../../components/common/BoardThumb";
+import { Icon } from "../../components/common/Icon";
+import { LedMeter } from "../../components/common/LedMeter";
+import { PlateKey } from "../../components/common/PlateKey";
 import { BUILT_IN_LEVELS, getContinueLevel } from "../../data/level-packs";
+import type { LevelDefinition } from "../../game/engine";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
 import type { MessageKey } from "../../i18n";
-import { HeroDiorama } from "./HeroDiorama";
 
-/** Tiles that stay disabled until their phase is built. */
+/** Areas that stay locked until their phase is built. */
 const UPCOMING: MessageKey[] = ["home.featured", "home.creator", "home.myMaps"];
 
-const TILE =
-  "toy-press relative flex min-h-24 flex-col justify-end rounded-card border-2 border-ink p-4 text-start font-display text-xl font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+/**
+ * Title-screen board. It is decoration, not a playable level: every vehicle
+ * has room to shuffle without touching another, so the loop never overlaps.
+ */
+const HERO_LEVEL: LevelDefinition = {
+  schemaVersion: 1,
+  id: "title-screen",
+  title: "Title screen",
+  difficulty: "starter",
+  board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+  escapeVehicleId: "escape",
+  vehicles: [
+    { id: "escape", kind: "escape", row: 2, col: 0, length: 2, orientation: "horizontal" },
+    { id: "truck", kind: "truck", row: 1, col: 3, length: 3, orientation: "vertical" },
+    { id: "a", kind: "car", row: 0, col: 1, length: 2, orientation: "horizontal" },
+    { id: "c", kind: "car", row: 0, col: 5, length: 2, orientation: "vertical" },
+    { id: "d", kind: "truck", row: 4, col: 0, length: 3, orientation: "horizontal" },
+    { id: "e", kind: "car", row: 5, col: 3, length: 2, orientation: "horizontal" },
+    { id: "f", kind: "car", row: 4, col: 5, length: 2, orientation: "vertical" },
+  ],
+};
+
+/** Idle shuffles: each vehicle drifts a few cells along its own lane, out of step with the others. */
+const HERO_SLIDES: Record<string, LaneSlide> = {
+  escape: { distance: 1, duration: 5.2 },
+  truck: { distance: 1, duration: 6.6 },
+  a: { distance: 2, duration: 7.4 },
+  c: { distance: 2, duration: 6 },
+  e: { distance: 1, duration: 8 },
+};
 
 /**
- * Home screen: a toy-diorama hero, one big Play/Continue action with overall
- * progress, and tiles for the other areas. Not-yet-built areas are disabled
- * and labelled with a "coming soon" tape, never dead links.
+ * Home screen: a title screen where the puzzle is already playing, one big
+ * Play/Continue key with an overall progress meter, and plates for the other
+ * areas. Not-yet-built areas are locked and hatched, never dead links.
  *
  * @returns The home screen.
  */
@@ -31,50 +60,61 @@ export function HomePage() {
   const solved = BUILT_IN_LEVELS.filter((level) => progress[level.id]).length;
 
   return (
-    <div className="flex flex-col gap-6 pt-2">
-      <section className="relative flex flex-col gap-4">
-        <p className="-rotate-2 self-start rounded-lg border-2 border-ink bg-[#f2b632] px-3 py-1 font-display text-base font-extrabold shadow-[0_3px_0_rgb(var(--c-ink))]">
-          {t("app.tagline")}
-        </p>
-        <HeroDiorama />
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl">{t("home.heading")}</h1>
+    <div className="flex flex-col gap-5 pt-1">
+      <section className="plate plate-night bolts flex flex-col gap-4 p-5">
+        <BoardThumb level={HERO_LEVEL} slides={HERO_SLIDES} animateGate className="mx-auto w-full max-w-[22rem]" />
+        <div className="flex flex-col gap-2">
+          <h1
+            className="font-display text-[1.9rem] font-black uppercase leading-[1.04] sm:text-5xl"
+            style={{ fontStretch: "122%" }}
+          >
+            {t("home.heading")}
+          </h1>
           <p className="max-w-prose text-muted">{t("home.intro")}</p>
+          <p className="well self-start px-3 py-1.5 font-display text-sm font-black uppercase tracking-wider text-sun">
+            {t("app.tagline")}
+          </p>
         </div>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-card border-2 border-ink bg-cardboard p-4 shadow-[0_5px_0_rgb(var(--c-ink))]">
+      <section className="rise-in flex flex-col gap-4" style={{ "--delay": "0.05s" } as React.CSSProperties}>
         {target ? (
-          <ToyButton to={`/play/${target.id}`} variant="accent" size="lg" className="w-full">
+          <PlateKey to={`/play/${target.id}`} tone="orange" size="lg" icon="play" className="w-full">
             {t(hasProgress ? "home.continue" : "home.play")}
-          </ToyButton>
+          </PlateKey>
         ) : null}
-        <ProgressTrack
+        <LedMeter
           value={solved}
           max={BUILT_IN_LEVELS.length}
           label={t("home.progress", { done: solved, total: BUILT_IN_LEVELS.length })}
         />
       </section>
 
-      <ul className="grid grid-cols-2 gap-3">
-        <li>
-          <Link to="/levels" className={`${TILE} h-full bg-brand text-brand-ink`}>
+      <ul className="rise-in grid grid-cols-2 gap-4" style={{ "--delay": "0.12s" } as React.CSSProperties}>
+        <li className="flex">
+          <PlateKey to="/levels" tone="blue" size="md" icon="levels" className="w-full">
             {t("home.levels")}
-          </Link>
+          </PlateKey>
         </li>
-        <li>
-          <Link to="/settings" className={`${TILE} h-full bg-surface`}>
+        <li className="flex">
+          <PlateKey to="/settings" tone="night" size="md" icon="settings" className="w-full">
             {t("home.settings")}
-          </Link>
+          </PlateKey>
         </li>
+      </ul>
+
+      <ul className="rise-in grid grid-cols-3 gap-3" style={{ "--delay": "0.19s" } as React.CSSProperties}>
         {UPCOMING.map((key) => (
           <li key={key}>
-            {/* Disabled until the matching phase lands; never a dead link. */}
-            <button type="button" disabled className={`${TILE} h-full w-full cursor-not-allowed bg-surface/70`}>
-              <span className="absolute end-3 top-3 -rotate-3 rounded-md border-2 border-ink bg-[#f2b632] px-2 py-0.5 font-sans text-[11px] font-bold">
-                {t("home.comingSoon")}
-              </span>
-              {t(key)}
+            {/* Locked until the matching phase lands; never a dead link. */}
+            <button
+              type="button"
+              disabled
+              className="plate plate-night hatched flex h-full min-h-28 w-full cursor-not-allowed flex-col items-center justify-center gap-1.5 px-2 py-3 text-center opacity-80"
+            >
+              <Icon name="lock" size={22} />
+              <span className="font-display text-sm font-black leading-tight">{t(key)}</span>
+              <span className="text-xs text-muted">{t("home.comingSoon")}</span>
             </button>
           </li>
         ))}

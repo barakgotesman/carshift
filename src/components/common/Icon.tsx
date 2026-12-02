@@ -1,4 +1,4 @@
-/** Names of the built-in icons. */
+/** Names of the built-in pictograms. */
 export type IconName =
   | "undo"
   | "redo"
@@ -8,43 +8,76 @@ export type IconName =
   | "right"
   | "up"
   | "down"
-  | "back";
+  | "back"
+  | "play"
+  | "levels"
+  | "settings"
+  | "check"
+  | "lock";
 
-/** SVG path data (24x24 grid, stroke-based) for each icon. */
-const PATHS: Record<IconName, string> = {
-  undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
-  redo: "m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3",
-  restart: "M4 12a8 8 0 1 0 3-6.2M4 4v5h5",
-  hint: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z",
-  left: "m14 6-6 6 6 6",
-  right: "m10 6 6 6-6 6",
-  up: "m6 14 6-6 6 6",
-  down: "m6 10 6 6 6-6",
-  back: "M15 6l-6 6 6 6",
-};
+/** How a pictogram is drawn: as square-capped strokes or as solid shapes. */
+type Paint = "stroke" | "fill";
 
 /**
- * Decorative stroke icon. It is hidden from assistive technology, so the
+ * Pictogram path data on a 32x32 grid. Strokes are 4 units wide with butt
+ * caps and mitred joins, so every glyph shares the same blunt, cut-from-metal
+ * look as the vehicles; solid glyphs use the same corner treatment.
+ */
+const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
+  undo: { paint: "stroke", d: "M12 5 4 13l8 8M5 13h14a7 7 0 0 1 0 14h-6" },
+  redo: { paint: "stroke", d: "m20 5 8 8-8 8M27 13H13a7 7 0 0 0 0 14h6" },
+  restart: { paint: "stroke", d: "M26 16a10 10 0 1 1-3.4-7.5M26 4v9h-9" },
+  hint: { paint: "stroke", d: "M16 3a9 9 0 0 0-5 16.5V24h10v-4.5A9 9 0 0 0 16 3ZM12 29h8" },
+  left: { paint: "fill", d: "M24 4v24L6 16Z" },
+  right: { paint: "fill", d: "M8 4v24l18-12Z" },
+  up: { paint: "fill", d: "M4 24h24L16 6Z" },
+  down: { paint: "fill", d: "M4 8h24L16 26Z" },
+  back: { paint: "stroke", d: "m14 5-9 11 9 11M5 16h22" },
+  play: { paint: "fill", d: "M8 3v26l21-13Z" },
+  levels: { paint: "fill", d: "M3 3h11v11H3Zm15 0h11v11H18ZM3 18h11v11H3Zm15 0h11v11H18Z" },
+  settings: {
+    paint: "fill",
+    d: "M3 6h26v4H3Zm0 8h26v4H3Zm0 8h26v4H3ZM8 3h5v10H8Zm11 8h5v10h-5ZM6 19h5v10H6Z",
+  },
+  check: { paint: "stroke", d: "m4 17 8 8L28 7" },
+  lock: { paint: "fill", d: "M9 14V10a7 7 0 0 1 14 0v4h3v15H6V14Zm4 0h6v-4a3 3 0 0 0-6 0Z" },
+};
+
+/** Props of {@link Icon}. */
+export interface IconProps {
+  name: IconName;
+  /** Rendered size in px. */
+  size?: number;
+}
+
+/**
+ * Decorative pictogram. It is hidden from assistive technology, so the
  * parent control must carry its own accessible name.
  *
- * @param props - Icon name and optional size in px.
+ * @param props - See {@link IconProps}.
  * @returns An inline SVG.
  */
-export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 24 }: IconProps) {
+  const glyph = GLYPHS[name];
+  const stroke = glyph.paint === "stroke";
   return (
     <svg
       aria-hidden="true"
       focusable="false"
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      viewBox="0 0 32 32"
+      fill={stroke ? "none" : "currentColor"}
+      stroke={stroke ? "currentColor" : "none"}
+      strokeWidth={4}
+      strokeLinecap="butt"
+      strokeLinejoin="miter"
+      strokeMiterlimit={4}
+      fillRule="evenodd"
+      // Never let a flex parent squash the pictogram.
+      style={{ flexShrink: 0 }}
     >
-      <path d={PATHS[name]} />
+      <path d={glyph.d} />
     </svg>
   );
 }

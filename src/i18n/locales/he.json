@@ -88,5 +88,8 @@
   "complete.perfectBadge": "מושלם!",
   "home.progress": "{done} מתוך {total} שלבים נפתרו",
   "levels.solvedCount": "{done}/{total} נפתרו",
-  "levels.overall": "{done} מתוך {total} שלבים נפתרו"
+  "levels.overall": "{done} מתוך {total} שלבים נפתרו",
+  "hud.level": "שלב",
+  "hud.moves": "מהלכים",
+  "hud.best": "הקצר ביותר"
 }

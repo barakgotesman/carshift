@@ -7,8 +7,9 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
-import { ToyButton } from "../../components/common/ToyButton";
+import { DIFFICULTY_ORDER, getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
+import { PlateKey } from "../../components/common/PlateKey";
+import { SegmentDisplay } from "../../components/common/SegmentDisplay";
 import {
   canApplyMove,
   getLegalMoves,
@@ -42,7 +43,7 @@ export function GameplayPage() {
     return (
       <div className="flex flex-col items-start gap-4 py-10">
         <p>{t("game.levelNotFound")}</p>
-        <Link to="/levels" className="font-semibold text-brand underline">
+        <Link to="/levels" className="font-semibold text-sun underline underline-offset-4">
           {t("game.levels")}
         </Link>
       </div>
@@ -251,28 +252,54 @@ function GameSession({ level }: { level: LevelDefinition }) {
   const horizontal = selected?.orientation !== "vertical";
   const controlsDisabled = !selected || solved;
   const showComplete = solved && celebrated;
+  const rank = DIFFICULTY_ORDER.indexOf(level.difficulty);
 
   return (
-    <div className="flex flex-col gap-3 pt-1">
-      {/* Cardboard HUD strip: back, level + difficulty, move odometer. */}
-      <div className="flex items-center justify-between gap-1 rounded-card border-2 border-ink bg-cardboard px-1.5 py-2 shadow-[0_4px_0_rgb(var(--c-ink))]">
-        <ToyButton to="/levels" icon="back" className="rtl:[&_svg]:-scale-x-100">
-          {t("game.levels")}
-        </ToyButton>
-        <div className="flex flex-col items-center gap-1">
-          <h1 className="font-display text-xl font-extrabold leading-none">
-            {t("game.levelHeading", { n: number })}
+    <div className="game-screen mx-auto flex w-full max-w-xl flex-col gap-3 pb-3 pt-3">
+      {/* HUD plate: back key, level number with its difficulty pips, move counter. */}
+      <div className="plate plate-night flex items-center justify-between gap-3 px-3 py-2.5">
+        <PlateKey
+          to="/levels"
+          icon="back"
+          size="icon"
+          tone="night"
+          label={t("game.levels")}
+          className="rtl:[&_svg]:-scale-x-100"
+        />
+        <div className="flex min-w-0 flex-col items-center gap-1.5">
+          <h1 className="flex items-center gap-2" aria-label={t("game.levelHeading", { n: number })}>
+            <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
+              {t("hud.level")}
+            </span>
+            <span className="well px-2.5 py-1.5">
+              <SegmentDisplay value={number} digits={2} tone="paper" height={26} />
+            </span>
           </h1>
-          <span className="rounded-full border-2 border-ink bg-surface px-2 text-xs font-bold leading-5">
+          <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+            <span aria-hidden="true" className="flex gap-0.5">
+              {DIFFICULTY_ORDER.map((band, i) => (
+                <span
+                  key={band}
+                  className="h-2 w-2 rounded-[1px] bg-sun"
+                  style={{ opacity: i <= rank ? 1 : 0.2 }}
+                />
+              ))}
+            </span>
             {t(`difficulty.${level.difficulty}` as const)}
           </span>
         </div>
-        <p className="rounded-full border-2 border-ink bg-surface px-2 py-1 text-center font-display text-sm font-extrabold tabular-nums">
-          {t("game.moves", { n: present.moveCount })}
-        </p>
+        <div className="flex flex-col items-center gap-1">
+          <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
+            {t("hud.moves")}
+          </span>
+          <span className="well px-2.5 py-1.5">
+            <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={26} />
+          </span>
+          <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
+        </div>
       </div>
 
-      <div inert={showComplete}>
+      <div inert={showComplete} className="board-region min-h-0 flex-1">
         <GameBoard
           handleRef={boardRef}
           level={level}
@@ -294,63 +321,69 @@ function GameSession({ level }: { level: LevelDefinition }) {
         />
       </div>
 
-      {/* Speech tag: tips, hints and "blocked" feedback (announced politely). */}
-      <p
-        aria-live="polite"
-        className="mx-auto flex min-h-10 max-w-md items-center justify-center rounded-2xl border-2 border-ink bg-surface px-4 py-1 text-center text-sm font-medium"
-      >
-        {message || t("game.hintHelp")}
-      </p>
+      <div className="flex flex-col gap-3">
+        {/* Ticker: tips, hints and "blocked" feedback (announced politely). */}
+        <p
+          aria-live="polite"
+          className="well flex min-h-11 items-center gap-2.5 px-3.5 py-1.5 text-sm font-medium"
+        >
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 bg-sun" />
+          <span>{message || t("game.hintHelp")}</span>
+        </p>
 
-      {/* Thumb tray. The board is never mirrored, so neither are its direction buttons. */}
-      <div dir="ltr" className="flex justify-center gap-3">
-        <ToyButton
-          size="tile"
-          icon={horizontal ? "left" : "up"}
-          disabled={controlsDisabled}
-          onClick={() => slideSelected(-1)}
-        >
-          {t(horizontal ? "game.moveLeft" : "game.moveUp")}
-        </ToyButton>
-        <ToyButton
-          size="tile"
-          icon={horizontal ? "right" : "down"}
-          disabled={controlsDisabled}
-          onClick={() => slideSelected(1)}
-        >
-          {t(horizontal ? "game.moveRight" : "game.moveDown")}
-        </ToyButton>
-      </div>
-
-      <div className="flex gap-2 pb-2">
-        <ToyButton
-          size="tile"
-          icon="undo"
-          disabled={session.past.length === 0}
-          onClick={() => runHistory("undo")}
-        >
-          {t("game.undo")}
-        </ToyButton>
-        <ToyButton
-          size="tile"
-          icon="redo"
-          disabled={session.future.length === 0}
-          onClick={() => runHistory("redo")}
-        >
-          {t("game.redo")}
-        </ToyButton>
-        <ToyButton size="tile" icon="restart" onClick={() => runHistory("restart")}>
-          {t("game.restart")}
-        </ToyButton>
-        <ToyButton
-          size="tile"
-          variant="accent"
-          icon="hint"
-          disabled={solved}
-          onClick={() => void requestHint()}
-        >
-          {t("game.hint")}
-        </ToyButton>
+        {/* Control deck. The board is never mirrored, so neither are its direction keys. */}
+        <div className="plate plate-night flex flex-col gap-3 p-3">
+          <div dir="ltr" className="flex gap-3">
+            <PlateKey
+              size="tile"
+              tone="blue"
+              icon={horizontal ? "left" : "up"}
+              disabled={controlsDisabled}
+              onClick={() => slideSelected(-1)}
+            >
+              {t(horizontal ? "game.moveLeft" : "game.moveUp")}
+            </PlateKey>
+            <PlateKey
+              size="tile"
+              tone="blue"
+              icon={horizontal ? "right" : "down"}
+              disabled={controlsDisabled}
+              onClick={() => slideSelected(1)}
+            >
+              {t(horizontal ? "game.moveRight" : "game.moveDown")}
+            </PlateKey>
+          </div>
+          <div className="flex gap-2">
+            <PlateKey
+              size="tile"
+              icon="undo"
+              disabled={session.past.length === 0}
+              onClick={() => runHistory("undo")}
+            >
+              {t("game.undo")}
+            </PlateKey>
+            <PlateKey
+              size="tile"
+              icon="redo"
+              disabled={session.future.length === 0}
+              onClick={() => runHistory("redo")}
+            >
+              {t("game.redo")}
+            </PlateKey>
+            <PlateKey size="tile" icon="restart" onClick={() => runHistory("restart")}>
+              {t("game.restart")}
+            </PlateKey>
+            <PlateKey
+              size="tile"
+              tone="sun"
+              icon="hint"
+              disabled={solved}
+              onClick={() => void requestHint()}
+            >
+              {t("game.hint")}
+            </PlateKey>
+          </div>
+        </div>
       </div>
 
       {showComplete ? (

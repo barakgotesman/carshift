@@ -1,31 +1,15 @@
 import * as THREE from "three";
 import type { Orientation, VehicleKind, VehicleLength } from "../engine";
-import { roundedRectShape, roundedRingShape, starShape } from "./shapes";
+import { resolveVehicleColor, roofMarkFor } from "./palette";
+import { arrowShape, diamondShape, roundedRectShape, roundedRingShape } from "./shapes";
 
-/** Toy-body colours for ordinary vehicles (tomato is reserved for the escape car). */
-export const VEHICLE_PALETTE = [
-  "#4a9fe0", // sky
-  "#3fb68b", // mint
-  "#f2b632", // sunflower
-  "#8a6fd1", // grape
-  "#ee7bb0", // bubblegum
-  "#2ba6a4", // teal
-  "#9bc53d", // lime
-  "#2f4e8c", // navy
-] as const;
-
-/** Colour of the escape vehicle: tomato, plus stripes and a star so colour is not the only cue. */
-export const ESCAPE_COLOR = "#e8452c";
-
-/** Shared toy palette. */
-const INK = "#2b2118";
-const CREAM = "#fff5e0";
-const GLASS = "#cfe8f2";
-const TYRE = "#1a1511";
-
-/** Roof decal kinds; every palette slot gets one so cars differ by shape, not just colour. */
-const DECALS = ["none", "stripe", "dots", "cross", "ring"] as const;
-type Decal = (typeof DECALS)[number];
+/** Enamel-plate ink colours shared by every vehicle. */
+const NAVY = "#0c1124";
+const PAPER = "#f3f0e6";
+const GLASS = "#e9f2ff";
+const TYRE = "#0f1430";
+const SUN = "#ffc72c";
+const TAIL = "#ff3d3d";
 
 /** What the factory needs to know to draw one vehicle (all from level data). */
 export interface VehicleVisualSpec {
@@ -46,13 +30,12 @@ export interface VehicleMesh {
   root: THREE.Group;
   /** Rotated to the vehicle's axis; scaled for select/hint/squash emphasis. */
   pivot: THREE.Group;
-  /** Selection outline (cream ring with an ink edge), hidden until selected. */
+  /** Selection outline (sun-yellow ring with a navy edge), hidden until selected. */
   ring: THREE.Object3D;
 }
 
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 /** Visual width of a vehicle body across its lane, in cells. */
-const BODY_WIDTH = 0.7;
+const BODY_WIDTH = 0.72;
 
 /**
  * Builds chunky, flat, top-down toy vehicles from rounded rectangles:
@@ -73,9 +56,7 @@ export class VehicleMeshFactory {
    * @returns A `#rrggbb` colour string.
    */
   static resolveColor(spec: Pick<VehicleVisualSpec, "kind" | "color" | "index">): string {
-    if (spec.kind === "escape") return ESCAPE_COLOR;
-    if (spec.color && HEX_COLOR.test(spec.color)) return spec.color;
-    return VEHICLE_PALETTE[spec.index % VEHICLE_PALETTE.length] ?? VEHICLE_PALETTE[0];
+    return resolveVehicleColor(spec);
   }
 
   /**
@@ -98,25 +79,25 @@ export class VehicleMeshFactory {
       horizontal ? bodyLength + 0.12 : BODY_WIDTH + 0.22,
       horizontal ? BODY_WIDTH + 0.22 : bodyLength + 0.12,
       0.24,
-      "#000000",
-      0.25,
+      NAVY,
+      0.3,
     );
-    shadow.position.set(0.05, -0.06, 0);
+    shadow.position.set(0.04, -0.07, 0);
     root.add(shadow);
 
     this.addWheels(pivot, bodyLength, spec.length === 3);
-    // Thick ink outline gives the toy its crisp, sticker-like silhouette.
-    pivot.add(this.rect(bodyLength + 0.1, BODY_WIDTH + 0.1, 0.26, INK, 1, 0.02));
+    // A darker enamel rim under the body gives the pictogram its crisp, plate-like edge.
+    pivot.add(this.rect(bodyLength + 0.06, BODY_WIDTH + 0.06, 0.24, base.clone().multiplyScalar(0.62), 1, 0.02));
 
     if (spec.length === 3) this.addTruck(pivot, bodyLength, base);
     else this.addCar(pivot, bodyLength, base);
 
-    this.addRoofDecal(pivot, spec, spec.length === 3 ? -0.44 : -0.08);
+    this.addRoofMark(pivot, spec, spec.length === 3 ? -0.44 : -0.08);
 
     // Headlights (front, +x) and tail lights (rear).
     for (const side of [-1, 1]) {
-      pivot.add(this.rect(0.07, 0.13, 0.03, CREAM, 1, 0.08, bodyLength / 2 - 0.07, side * 0.2));
-      pivot.add(this.rect(0.06, 0.13, 0.03, "#d62f2f", 1, 0.08, -bodyLength / 2 + 0.06, side * 0.2));
+      pivot.add(this.rect(0.07, 0.13, 0.03, PAPER, 1, 0.08, bodyLength / 2 - 0.07, side * 0.2));
+      pivot.add(this.rect(0.06, 0.13, 0.03, TAIL, 1, 0.08, -bodyLength / 2 + 0.06, side * 0.2));
     }
 
     // Rotate the +x-facing model to the vehicle axis and facing.
@@ -150,19 +131,19 @@ export class VehicleMeshFactory {
     const w = horizontal ? length - 0.12 : 0.88;
     const h = horizontal ? 0.88 : length - 0.12;
     const group = new THREE.Group();
-    group.add(this.rect(w, h, 0.26, CREAM, 0.28));
+    group.add(this.rect(w, h, 0.26, SUN, 0.38));
     // Dashes along each edge (the corners stay open, which reads as "dotted").
     const dash = 0.14;
     const step = 0.26;
     for (let x = -w / 2 + 0.2; x <= w / 2 - 0.2; x += step) {
       for (const sign of [-1, 1]) {
-        const d = this.rect(dash, 0.05, 0.02, CREAM, 1, 0.01, x, (sign * h) / 2);
+        const d = this.rect(dash, 0.06, 0.02, NAVY, 1, 0.01, x, (sign * h) / 2);
         group.add(d);
       }
     }
     for (let y = -h / 2 + 0.2; y <= h / 2 - 0.2; y += step) {
       for (const sign of [-1, 1]) {
-        const d = this.rect(0.05, dash, 0.02, CREAM, 1, 0.01, (sign * w) / 2, y);
+        const d = this.rect(0.06, dash, 0.02, NAVY, 1, 0.01, (sign * w) / 2, y);
         group.add(d);
       }
     }
@@ -281,8 +262,8 @@ export class VehicleMeshFactory {
   }
 
   /**
-   * Builds the selection ring: a cream ring with a thin ink outer edge so it
-   * reads on both felt and coloured toys (a shape cue, not just colour).
+   * Builds the selection ring: a sun-yellow ring with a navy outer edge so it
+   * reads on both the paper board and any enamel colour (a shape cue, not just colour).
    *
    * @param width - Ring width in cells.
    * @param height - Ring height in cells.
@@ -292,13 +273,13 @@ export class VehicleMeshFactory {
     const group = new THREE.Group();
     const outer = new THREE.Mesh(
       this.geometry(`ring-o:${width}:${height}`, () => roundedRingShape(width + 0.08, height + 0.08, 0.34, 0.13)),
-      this.material(INK, 1),
+      this.material(NAVY, 1),
     );
     outer.position.z = 0.1;
     outer.renderOrder = 99;
     const inner = new THREE.Mesh(
       this.geometry(`ring-i:${width}:${height}`, () => roundedRingShape(width, height, 0.3, 0.07)),
-      this.material(CREAM, 1),
+      this.material(SUN, 1),
     );
     inner.position.z = 0.11;
     inner.renderOrder = 100;
@@ -308,7 +289,7 @@ export class VehicleMeshFactory {
   }
 
   /**
-   * Adds tyres that poke out slightly beyond the body sides.
+   * Adds tyre stubs that poke out slightly beyond the body sides.
    *
    * @param pivot - Group to add to.
    * @param bodyLength - Body length in cells.
@@ -317,27 +298,26 @@ export class VehicleMeshFactory {
   private addWheels(pivot: THREE.Group, bodyLength: number, truck: boolean): void {
     const xs = truck ? [-0.9, 0.05, 0.88] : [-bodyLength / 2 + 0.34, bodyLength / 2 - 0.34];
     for (const x of xs) {
-      for (const side of [-1, 1]) {
-        pivot.add(this.rect(0.34, 0.16, 0.06, TYRE, 1, 0.005, x, side * (BODY_WIDTH / 2 + 0.02)));
-      }
+      // One slim bar per axle, drawn under the body, so only the ends show.
+      pivot.add(this.rect(0.3, BODY_WIDTH + 0.12, 0.05, TYRE, 1, 0.005, x));
     }
   }
 
   /**
-   * Adds the body of a 2-cell car: body, gloss, glass and roof.
+   * Adds the body of a 2-cell car: flat enamel body, glass band and roof panel.
    *
    * @param pivot - Group to add to.
    * @param bodyLength - Body length in cells.
    * @param base - Body colour.
    */
   private addCar(pivot: THREE.Group, bodyLength: number, base: THREE.Color): void {
-    pivot.add(this.rect(bodyLength, BODY_WIDTH, 0.22, base, 1, 0.03));
-    // Pale strip along the upper edge fakes toy-plastic gloss (no lighting needed).
-    pivot.add(this.rect(bodyLength - 0.34, 0.09, 0.04, "#ffffff", 0.35, 0.04, 0, BODY_WIDTH / 2 - 0.1));
+    pivot.add(this.rect(bodyLength, BODY_WIDTH, 0.2, base, 1, 0.03));
+    // A paler strip along one edge is the enamel sheen (no lighting needed).
+    pivot.add(this.rect(bodyLength - 0.34, 0.07, 0.03, PAPER, 0.4, 0.04, 0, BODY_WIDTH / 2 - 0.09));
     const cabinX = -0.08;
-    pivot.add(this.rect(0.72, 0.6, 0.14, INK, 1, 0.05, cabinX));
-    pivot.add(this.rect(0.66, 0.54, 0.12, GLASS, 1, 0.055, cabinX));
-    pivot.add(this.rect(0.4, 0.5, 0.1, base.clone().multiplyScalar(0.88), 1, 0.06, cabinX));
+    // Glass is wider than the roof, so the leftover bands read as windscreens.
+    pivot.add(this.rect(0.74, 0.58, 0.12, GLASS, 1, 0.05, cabinX));
+    pivot.add(this.rect(0.4, 0.52, 0.09, base.clone().lerp(new THREE.Color(PAPER), 0.12), 1, 0.06, cabinX - 0.01));
   }
 
   /**
@@ -353,52 +333,51 @@ export class VehicleMeshFactory {
     const cargoLength = bodyLength - cabLength - gap;
     const cargoX = -bodyLength / 2 + cargoLength / 2;
     const cabX = bodyLength / 2 - cabLength / 2;
-    pivot.add(this.rect(cargoLength + 0.06, BODY_WIDTH - 0.02, 0.14, INK, 1, 0.03, cargoX));
-    pivot.add(this.rect(cargoLength, BODY_WIDTH - 0.08, 0.12, base.clone().multiplyScalar(1.12), 1, 0.04, cargoX));
-    // Slats read as a loaded wooden crate from above.
+    pivot.add(this.rect(cargoLength, BODY_WIDTH - 0.04, 0.12, base.clone().lerp(new THREE.Color(PAPER), 0.3), 1, 0.04, cargoX));
+    // Ribs read as a corrugated container lid from above.
     for (const offset of [-0.55, -0.18, 0.18, 0.55]) {
-      pivot.add(this.rect(0.04, BODY_WIDTH - 0.22, 0.01, INK, 0.28, 0.05, cargoX + offset));
+      pivot.add(this.rect(0.04, BODY_WIDTH - 0.2, 0.01, NAVY, 0.22, 0.05, cargoX + offset));
     }
-    pivot.add(this.rect(cabLength, BODY_WIDTH, 0.22, base, 1, 0.03, cabX));
-    pivot.add(this.rect(0.09, 0.09, 0.04, "#ffffff", 0.35, 0.04, cabX - 0.1, BODY_WIDTH / 2 - 0.1));
-    pivot.add(this.rect(0.3, 0.56, 0.1, INK, 1, 0.05, cabX + 0.18));
-    pivot.add(this.rect(0.25, 0.5, 0.08, GLASS, 1, 0.055, cabX + 0.18));
-    pivot.add(this.rect(0.22, 0.48, 0.08, base.clone().multiplyScalar(0.88), 1, 0.06, cabX - 0.12));
+    pivot.add(this.rect(cabLength, BODY_WIDTH, 0.2, base, 1, 0.03, cabX));
+    pivot.add(this.rect(0.09, 0.07, 0.03, PAPER, 0.4, 0.04, cabX - 0.1, BODY_WIDTH / 2 - 0.09));
+    pivot.add(this.rect(0.3, 0.56, 0.1, GLASS, 1, 0.055, cabX + 0.18));
+    pivot.add(this.rect(0.22, 0.48, 0.08, base.clone().lerp(new THREE.Color(PAPER), 0.12), 1, 0.06, cabX - 0.12));
   }
 
   /**
-   * Adds a roof marking. The escape car gets twin racing stripes and a star;
-   * other vehicles get a decal chosen from their palette index so neighbours
-   * with similar hues still differ by shape.
+   * Adds a roof marking. The escape vehicle gets a bold arrow toward its front
+   * plus twin stripes; other vehicles get a mark chosen from their palette
+   * index so neighbours with similar hues still differ by shape.
    *
    * @param pivot - Group to add to.
    * @param spec - Vehicle spec (kind and index).
    * @param roofX - Local x of the roof centre.
    */
-  private addRoofDecal(pivot: THREE.Group, spec: VehicleVisualSpec, roofX: number): void {
+  private addRoofMark(pivot: THREE.Group, spec: VehicleVisualSpec, roofX: number): void {
     const z = 0.07;
     if (spec.kind === "escape") {
       const bodyLength = spec.length - 0.14;
       for (const side of [-1, 1]) {
-        pivot.add(this.rect(bodyLength - 0.28, 0.07, 0.02, CREAM, 1, 0.065, 0, side * 0.17));
+        pivot.add(this.rect(bodyLength - 0.28, 0.06, 0.01, PAPER, 1, 0.065, 0, side * 0.22));
       }
-      const star = this.shape("star", () => starShape(0.17, 0.065), CREAM, 1);
-      star.position.set(roofX, 0, z);
-      pivot.add(star);
+      const arrow = this.shape("arrow", () => arrowShape(0.34, 0.2, 0.09), PAPER, 1);
+      arrow.position.set(roofX, 0, z);
+      pivot.add(arrow);
       return;
     }
-    const decal: Decal = DECALS[spec.index % DECALS.length] ?? "none";
-    if (decal === "stripe") {
-      pivot.add(this.rect(0.3, 0.08, 0.03, CREAM, 0.95, z, roofX));
-    } else if (decal === "dots") {
-      for (const dx of [-0.08, 0.08]) pivot.add(this.rect(0.11, 0.11, 0.055, CREAM, 0.95, z, roofX + dx));
-    } else if (decal === "cross") {
-      pivot.add(this.rect(0.3, 0.07, 0.02, CREAM, 0.95, z, roofX));
-      pivot.add(this.rect(0.07, 0.3, 0.02, CREAM, 0.95, z, roofX));
-    } else if (decal === "ring") {
+    const mark = roofMarkFor(spec.index);
+    if (mark === "bar") {
+      pivot.add(this.rect(0.3, 0.08, 0.02, PAPER, 0.95, z, roofX));
+    } else if (mark === "pair") {
+      for (const dx of [-0.08, 0.08]) pivot.add(this.rect(0.1, 0.1, 0.02, PAPER, 0.95, z, roofX + dx));
+    } else if (mark === "diamond") {
+      const diamond = this.shape("diamond", () => diamondShape(0.14), PAPER, 0.95);
+      diamond.position.set(roofX, 0, z);
+      pivot.add(diamond);
+    } else if (mark === "ring") {
       const ring = new THREE.Mesh(
-        this.geometry("decal-ring", () => roundedRingShape(0.26, 0.26, 0.13, 0.05)),
-        this.material(CREAM, 0.95),
+        this.geometry("mark-ring", () => roundedRingShape(0.26, 0.26, 0.13, 0.05)),
+        this.material(PAPER, 0.95),
       );
       ring.position.set(roofX, 0, z);
       ring.renderOrder = Math.round(z * 1000);
