@@ -60,7 +60,7 @@ export class AnimationController {
         col: to.col,
         // Longer slides take a little longer, but never feel sluggish.
         duration: options.duration ?? Math.min(0.12 + 0.06 * distance, 0.45),
-        ease: options.ease ?? "power2.out",
+        ease: options.ease ?? "power3.out",
         overwrite: true,
         onUpdate: () => {
           onUpdate();
@@ -114,6 +114,30 @@ export class AnimationController {
             this.requestRender();
           },
         });
+    });
+  }
+
+  /**
+   * Plays a short "toy landing" squash: the vehicle compresses along its axis,
+   * bulges slightly across it, and settles. Skipped under reduced motion.
+   *
+   * @param factors - Mutable squash factors (1 = no squash).
+   * @param onUpdate - Called after every change.
+   * @returns Resolves when the squash is finished or interrupted.
+   */
+  squash(factors: { x: number; y: number }, onUpdate: () => void): Promise<void> {
+    if (this.reducedMotion) return Promise.resolve();
+    this.targets.add(factors);
+    gsap.killTweensOf(factors);
+    return new Promise<void>((resolve) => {
+      const tick = () => {
+        onUpdate();
+        this.requestRender();
+      };
+      gsap
+        .timeline({ onComplete: resolve, onInterrupt: resolve })
+        .to(factors, { x: 0.93, y: 1.06, duration: 0.07, ease: "power1.out", onUpdate: tick })
+        .to(factors, { x: 1, y: 1, duration: 0.16, ease: "power2.out", onUpdate: tick });
     });
   }
 

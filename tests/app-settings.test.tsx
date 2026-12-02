@@ -15,7 +15,7 @@ describe("settings and progress in the app", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByRole("heading", { level: 1, name: en["settings.title"] });
-    await user.click(screen.getByRole("checkbox", { name: en["settings.contrast"] }));
+    await user.click(screen.getByRole("switch", { name: en["settings.contrast"] }));
     await user.click(screen.getByRole("button", { name: en["settings.motionReduced"] }));
     expect(document.documentElement.dataset.contrast).toBe("high");
     expect(document.documentElement.dataset.motion).toBe("reduced");

@@ -84,5 +84,9 @@
   "storage.quota": "אי אפשר לשמור התקדמות כי אחסון הדפדפן מלא.",
   "storage.unknown": "לא ניתן היה לשמור את ההתקדמות.",
   "storage.dismiss": "סגירה",
-  "levels.completed": "הושלם, הטוב ביותר {n} מהלכים"
+  "levels.completed": "הושלם, הטוב ביותר {n} מהלכים",
+  "complete.perfectBadge": "מושלם!",
+  "home.progress": "{done} מתוך {total} שלבים נפתרו",
+  "levels.solvedCount": "{done}/{total} נפתרו",
+  "levels.overall": "{done} מתוך {total} שלבים נפתרו"
 }

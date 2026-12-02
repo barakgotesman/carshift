@@ -5,6 +5,15 @@ import { BOARD_PADDING, type BoardScene } from "./BoardScene";
 import { VehicleMeshFactory, type VehicleMesh } from "./VehicleMeshFactory";
 import { chevronShape } from "./shapes";
 
+/** Board art colours (toy diorama: wooden frame, felt mat, asphalt exit). */
+const WOOD = "#c99b5e";
+const WOOD_EDGE = "#2b2118";
+const FELT = "#3e7d5c";
+const FELT_LIGHT = "#4a916b";
+const FELT_DARK = "#468a66";
+const ASPHALT = "#3a3530";
+const CREAM = "#fff5e0";
+
 /** Local depth of resting vehicles and of a vehicle being dragged. */
 const Z_VEHICLE = 0.2;
 const Z_DRAGGED = 0.4;
@@ -19,6 +28,8 @@ interface VehicleVisual {
   pos: AnimatedPosition;
   /** Animated scale used by selection and hint emphasis. */
   emphasis: { scale: number };
+  /** Landing squash factors along (x) and across (y) the vehicle axis; 1 = no squash. */
+  squash: { x: number; y: number };
 }
 
 /**
@@ -99,6 +110,8 @@ export class BoardRenderer {
         slides.push(
           this.animation.slide(visual.pos, target, () => this.place(visual)).then(() => {
             visual.mesh.root.position.z = Z_VEHICLE;
+            // A little toy-like squash as the vehicle settles into its cell.
+            void this.animation.squash(visual.squash, () => this.applyScale(visual));
           }),
         );
       }
@@ -137,7 +150,7 @@ export class BoardRenderer {
         scale: selected ? SELECTED_SCALE : 1,
         duration: 0.14,
         ease: "power2.out",
-        onUpdate: () => visual.mesh.pivot.scale.setScalar(visual.emphasis.scale),
+        onUpdate: () => this.applyScale(visual),
       });
     }
     this.boardScene.requestRender();
@@ -171,9 +184,7 @@ export class BoardRenderer {
     ghost.position.set(center.x, center.y, Z_VEHICLE - 0.05);
     this.boardGroup.add(ghost);
     this.ghost = ghost;
-    this.animation.pulse(visual.emphasis, "scale", 1, 1.06, () =>
-      visual.mesh.pivot.scale.setScalar(visual.emphasis.scale),
-    );
+    this.animation.pulse(visual.emphasis, "scale", 1, 1.06, () => this.applyScale(visual));
     this.boardScene.requestRender();
   }
 
@@ -194,6 +205,8 @@ export class BoardRenderer {
     else if (exit.side === "bottom") target.row = rows + 1;
     else target.row = -length - 1;
     this.exited = true;
+    // Short "rev" squash before driving away.
+    await this.animation.squash(visual.squash, () => this.applyScale(visual));
     await this.animation.slide(visual.pos, target, () => this.place(visual), {
       duration: 0.55,
       ease: "power2.in",
@@ -236,6 +249,17 @@ export class BoardRenderer {
     return { x: pos.col + spanCols / 2, y: -(pos.row + spanRows / 2) };
   }
 
+  /**
+   * Applies selection/hint emphasis and landing squash to a vehicle pivot.
+   * The pivot is rotated to the vehicle axis, so local x is always its length.
+   *
+   * @param visual - Vehicle to update.
+   */
+  private applyScale(visual: VehicleVisual): void {
+    const { scale } = visual.emphasis;
+    visual.mesh.pivot.scale.set(scale * visual.squash.x, scale * visual.squash.y, 1);
+  }
+
   /** Removes the hint ghost, if any. */
   private clearGhost(): void {
     if (this.ghost) this.boardGroup.remove(this.ghost);
@@ -263,6 +287,7 @@ export class BoardRenderer {
       mesh,
       pos: { row: position?.row ?? def.row, col: position?.col ?? def.col },
       emphasis: { scale: 1 },
+      squash: { x: 1, y: 1 },
     };
     mesh.root.position.z = Z_VEHICLE;
     this.place(visual);
@@ -286,37 +311,64 @@ export class BoardRenderer {
     return index % 2 === 0 ? 1 : -1;
   }
 
-  /** Builds the static board: frame, cells, and the exit road with arrows. */
+  /**
+   * Builds the static board: a wooden frame around a felt mat with stitched
+   * edges and checkered felt cells, plus an asphalt exit road with arrows.
+   */
   private buildBoard(): void {
     const { rows, cols, exit } = this.level.board;
     const cx = cols / 2;
     const cy = -rows / 2;
+    const f = this.factory;
 
-    const frame = this.factory.rect(cols + 0.36, rows + 0.36, 0.34, "#0f172a", 1, -0.4, cx, cy);
-    this.boardGroup.add(frame);
-    this.boardGroup.add(this.factory.rect(cols + 0.1, rows + 0.1, 0.26, "#1e293b", 1, -0.38, cx, cy));
+    // Wooden frame with a dark outer edge, then a soft inner shadow and the felt mat.
+    this.boardGroup.add(f.rect(cols + 0.62, rows + 0.62, 0.42, WOOD_EDGE, 1, -0.46, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.5, rows + 0.5, 0.36, WOOD, 1, -0.44, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.16, rows + 0.16, 0.26, "#2d5e44", 1, -0.42, cx, cy));
+    this.boardGroup.add(f.rect(cols + 0.1, rows + 0.1, 0.24, FELT, 1, -0.4, cx, cy));
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        // Subtle checkerboard helps the eye read the grid without heavy lines.
-        const shade = (row + col) % 2 === 0 ? "#2a3649" : "#263244";
-        this.boardGroup.add(this.factory.rect(0.94, 0.94, 0.14, shade, 1, -0.3, col + 0.5, -(row + 0.5)));
+        // Two close felt shades make a soft checkerboard without heavy grid lines.
+        const shade = (row + col) % 2 === 0 ? FELT_LIGHT : FELT_DARK;
+        this.boardGroup.add(f.rect(0.92, 0.92, 0.16, shade, 1, -0.3, col + 0.5, -(row + 0.5)));
       }
+    }
+
+    // Stitched cream border just outside the cells; it stays open at the exit.
+    const exitCenter = exit.index + 0.5;
+    const inset = 0.035;
+    const stitch = (x: number, y: number, horizontal: boolean) => {
+      this.boardGroup.add(f.rect(horizontal ? 0.12 : 0.03, horizontal ? 0.03 : 0.12, 0.012, CREAM, 0.55, -0.25, x, y));
+    };
+    for (let c = 0.2; c < cols; c += 0.3) {
+      const nearExit = (side: string) => exit.side === side && Math.abs(c - exitCenter) < 0.62;
+      if (!nearExit("top")) stitch(c, inset, true);
+      if (!nearExit("bottom")) stitch(c, -rows - inset, true);
+    }
+    for (let r = 0.2; r < rows; r += 0.3) {
+      const nearExit = (side: string) => exit.side === side && Math.abs(r - exitCenter) < 0.62;
+      if (!nearExit("left")) stitch(-inset, -r, false);
+      if (!nearExit("right")) stitch(cols + inset, -r, false);
     }
 
     // Exit road: authored pointing +x from the exit cell, then rotated to the side.
     const road = new THREE.Group();
     // Starts slightly inside the board edge so it overlaps (and "opens") the frame.
-    const roadLength = BOARD_PADDING + 0.35;
-    road.add(this.factory.rect(roadLength, 1, 0.1, "#334155", 1, 0, roadLength / 2 - 0.05, 0));
+    const roadLength = BOARD_PADDING + 0.4;
+    road.add(f.rect(roadLength, 1, 0.1, ASPHALT, 1, 0, roadLength / 2 - 0.05, 0));
+    // Dashed cream centre line, like a real road.
+    for (let x = 0.12; x < roadLength - 0.1; x += 0.3) {
+      road.add(f.rect(0.16, 0.05, 0.01, CREAM, 0.85, 0.02, x, 0));
+    }
     for (let i = 0; i < 2; i++) {
-      const chevron = this.factory.shape("chevron", () => chevronShape(0.2), "#f59e0b", 1 - i * 0.35);
-      chevron.position.set(0.12 + i * 0.26, 0, 0.05);
+      const chevron = f.shape("chevron", () => chevronShape(0.2), CREAM, 1 - i * 0.35);
+      chevron.position.set(0.14 + i * 0.26, 0, 0.05);
       road.add(chevron);
     }
     const angle = { right: 0, left: Math.PI, bottom: -Math.PI / 2, top: Math.PI / 2 }[exit.side];
     road.rotation.z = angle;
-    const mid = exit.index + 0.5;
+    const mid = exitCenter;
     const anchor = {
       right: { x: cols, y: -mid },
       left: { x: 0, y: -mid },
@@ -325,6 +377,5 @@ export class BoardRenderer {
     }[exit.side];
     road.position.set(anchor.x, anchor.y, -0.2);
     this.boardGroup.add(road);
-
   }
 }

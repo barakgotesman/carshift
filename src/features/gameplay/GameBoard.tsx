@@ -210,12 +210,12 @@ export function GameBoard(props: GameBoardProps) {
       onKeyDown={props.onKeyDown}
       // The grid is never mirrored in RTL: keep it left-to-right.
       dir="ltr"
-      className="relative mx-auto select-none rounded-card focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand focus-visible:ring-offset-2"
+      className="relative mx-auto select-none rounded-card drop-shadow-[0_6px_0_rgb(var(--c-ink)/0.25)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand focus-visible:ring-offset-2"
       style={{
         aspectRatio: `${cols} / ${rows}`,
         // Fit both the width and the remaining viewport height (no page scroll while playing).
-        width: `min(100%, calc((100dvh - 23rem) * ${cols / rows}))`,
-        minWidth: "12rem",
+        width: `min(100%, calc((100dvh - 26rem) * ${cols / rows}))`,
+        minWidth: "9rem",
       }}
     >
       <div ref={hostRef} className="absolute inset-0" />

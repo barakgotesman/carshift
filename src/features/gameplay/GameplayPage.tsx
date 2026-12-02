@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
-import { Icon, type IconName } from "../../components/common/Icon";
+import { ToyButton } from "../../components/common/ToyButton";
 import {
   canApplyMove,
   getLegalMoves,
@@ -24,10 +24,6 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { CompletionDialog } from "./CompletionDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
 import { createSession, levelAtState, reduceSession } from "./session";
-
-/** Shared look of the round-cornered control buttons (44px+ touch targets). */
-const BUTTON_CLASS =
-  "inline-flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border border-line bg-surface px-2 py-1 text-xs font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-45";
 
 /** Hint search limits: small so a hint always arrives quickly. */
 const HINT_BUDGET = { maxVisitedStates: 200_000, timeLimitMs: 3_000 } as const;
@@ -53,21 +49,6 @@ export function GameplayPage() {
     );
   }
   return <GameSession key={level.id} level={level} />;
-}
-
-/** One action button in the bottom bar. */
-function BarButton(props: {
-  icon: IconName;
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className={BUTTON_CLASS} disabled={props.disabled} onClick={props.onClick}>
-      <Icon name={props.icon} />
-      <span>{props.label}</span>
-    </button>
-  );
 }
 
 /**
@@ -273,25 +254,20 @@ function GameSession({ level }: { level: LevelDefinition }) {
 
   return (
     <div className="flex flex-col gap-3 pt-1">
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          to="/levels"
-          className="inline-flex min-h-11 items-center gap-1 rounded-xl pe-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <span className="rtl:-scale-x-100">
-            <Icon name="back" />
-          </span>
+      {/* Cardboard HUD strip: back, level + difficulty, move odometer. */}
+      <div className="flex items-center justify-between gap-1 rounded-card border-2 border-ink bg-cardboard px-1.5 py-2 shadow-[0_4px_0_rgb(var(--c-ink))]">
+        <ToyButton to="/levels" icon="back" className="rtl:[&_svg]:-scale-x-100">
           {t("game.levels")}
-        </Link>
-        <div className="text-center">
-          <h1 className="text-lg font-extrabold leading-tight">
+        </ToyButton>
+        <div className="flex flex-col items-center gap-1">
+          <h1 className="font-display text-xl font-extrabold leading-none">
             {t("game.levelHeading", { n: number })}
           </h1>
-          <p className="text-xs text-muted">
+          <span className="rounded-full border-2 border-ink bg-surface px-2 text-xs font-bold leading-5">
             {t(`difficulty.${level.difficulty}` as const)}
-          </p>
+          </span>
         </div>
-        <p className="min-w-20 text-end text-sm font-semibold tabular-nums">
+        <p className="rounded-full border-2 border-ink bg-surface px-2 py-1 text-center font-display text-sm font-extrabold tabular-nums">
           {t("game.moves", { n: present.moveCount })}
         </p>
       </div>
@@ -318,41 +294,63 @@ function GameSession({ level }: { level: LevelDefinition }) {
         />
       </div>
 
-      <p aria-live="polite" className="min-h-10 text-center text-sm text-muted">
+      {/* Speech tag: tips, hints and "blocked" feedback (announced politely). */}
+      <p
+        aria-live="polite"
+        className="mx-auto flex min-h-10 max-w-md items-center justify-center rounded-2xl border-2 border-ink bg-surface px-4 py-1 text-center text-sm font-medium"
+      >
         {message || t("game.hintHelp")}
       </p>
 
-      {/* The board is never mirrored, so neither are its direction buttons. */}
+      {/* Thumb tray. The board is never mirrored, so neither are its direction buttons. */}
       <div dir="ltr" className="flex justify-center gap-3">
-        <BarButton
+        <ToyButton
+          size="tile"
           icon={horizontal ? "left" : "up"}
-          label={t(horizontal ? "game.moveLeft" : "game.moveUp")}
           disabled={controlsDisabled}
           onClick={() => slideSelected(-1)}
-        />
-        <BarButton
+        >
+          {t(horizontal ? "game.moveLeft" : "game.moveUp")}
+        </ToyButton>
+        <ToyButton
+          size="tile"
           icon={horizontal ? "right" : "down"}
-          label={t(horizontal ? "game.moveRight" : "game.moveDown")}
           disabled={controlsDisabled}
           onClick={() => slideSelected(1)}
-        />
+        >
+          {t(horizontal ? "game.moveRight" : "game.moveDown")}
+        </ToyButton>
       </div>
 
       <div className="flex gap-2 pb-2">
-        <BarButton
+        <ToyButton
+          size="tile"
           icon="undo"
-          label={t("game.undo")}
           disabled={session.past.length === 0}
           onClick={() => runHistory("undo")}
-        />
-        <BarButton
+        >
+          {t("game.undo")}
+        </ToyButton>
+        <ToyButton
+          size="tile"
           icon="redo"
-          label={t("game.redo")}
           disabled={session.future.length === 0}
           onClick={() => runHistory("redo")}
-        />
-        <BarButton icon="restart" label={t("game.restart")} onClick={() => runHistory("restart")} />
-        <BarButton icon="hint" label={t("game.hint")} disabled={solved} onClick={() => void requestHint()} />
+        >
+          {t("game.redo")}
+        </ToyButton>
+        <ToyButton size="tile" icon="restart" onClick={() => runHistory("restart")}>
+          {t("game.restart")}
+        </ToyButton>
+        <ToyButton
+          size="tile"
+          variant="accent"
+          icon="hint"
+          disabled={solved}
+          onClick={() => void requestHint()}
+        >
+          {t("game.hint")}
+        </ToyButton>
       </div>
 
       {showComplete ? (

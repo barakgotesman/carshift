@@ -82,3 +82,24 @@ export function chevronShape(size: number): THREE.Shape {
   shape.closePath();
   return shape;
 }
+
+/**
+ * Builds a four-pointed star (used as the escape car roof badge).
+ *
+ * @param outer - Outer radius.
+ * @param inner - Inner radius (pinch).
+ * @returns A closed star shape centred on the origin.
+ */
+export function starShape(outer: number, inner: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (Math.PI / 4) * i;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}

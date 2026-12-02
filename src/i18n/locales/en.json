@@ -84,5 +84,9 @@
   "storage.quota": "Progress cannot be saved because browser storage is full.",
   "storage.unknown": "Progress could not be saved.",
   "storage.dismiss": "Dismiss",
-  "levels.completed": "Completed, best {n} moves"
+  "levels.completed": "Completed, best {n} moves",
+  "complete.perfectBadge": "Perfect!",
+  "home.progress": "{done} of {total} levels solved",
+  "levels.solvedCount": "{done}/{total} solved",
+  "levels.overall": "{done} of {total} levels solved"
 }

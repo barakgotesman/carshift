@@ -2,15 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens for the "toy diorama" look (see docs/decisions/0001).
+ * Values are space-separated RGB triplets so Tailwind can apply opacity.
+ * High-contrast mode swaps them below; nothing else needs to change.
+ */
 :root {
-  --c-bg: 244 247 246;
-  --c-surface: 255 255 255;
-  --c-ink: 17 24 39;
-  --c-muted: 75 85 99;
-  --c-line: 209 213 219;
-  --c-brand: 15 118 110;
+  --c-bg: 246 238 220; /* cream */
+  --c-surface: 255 251 242;
+  --c-cardboard: 226 199 154;
+  --c-ink: 43 33 24;
+  --c-muted: 107 91 75;
+  --c-line: 217 199 166;
+  --c-edge: 185 151 95;
+  --c-brand: 31 122 90; /* felt green */
   --c-brand-ink: 255 255 255;
-  --c-escape: 245 158 11;
+  --c-escape: 232 69 44; /* tomato */
 }
 
 html {
@@ -20,7 +27,29 @@ html {
 body {
   margin: 0;
   font-family: theme("fontFamily.sans");
-  background: rgb(var(--c-bg));
+  color: rgb(var(--c-ink));
+  background-color: rgb(var(--c-bg));
+  /* A faint dotted "city mat" so the page never looks like flat white. */
+  background-image: radial-gradient(rgb(var(--c-line)) 1.3px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+/* Chunky bottom-edge buttons: the edge collapses when pressed. */
+@layer components {
+  .toy-press {
+    box-shadow: 0 4px 0 rgb(var(--c-ink));
+    transition:
+      transform 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+  .toy-press:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 rgb(var(--c-ink));
+  }
+  .toy-press:disabled,
+  .toy-press[aria-disabled="true"] {
+    box-shadow: 0 2px 0 rgb(var(--c-ink) / 0.35);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -28,12 +57,13 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
 
-/* Completion dialog entrance: short and gentle; reduced motion is handled above. */
+/* Completion dialog entrance: short and gentle. */
 @keyframes pop-in {
   from {
     opacity: 0;
@@ -49,14 +79,124 @@ body {
   animation: pop-in 220ms ease-out;
 }
 
+/* Sticker "stamp" that lands on the completion card. */
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+.stamp {
+  animation: stamp 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 250ms both;
+}
+
+/* Slow paper confetti: a few squares drifting down. No flashing. */
+@keyframes confetti-fall {
+  from {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--drift, 0), 80vh, 0) rotate(var(--spin, 240deg));
+    opacity: 0.9;
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall var(--dur, 5s) ease-in var(--delay, 0s) 1 both;
+}
+
+/* Home hero: cars gently shuffling on the mat. */
+@keyframes hero-slide-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(var(--dist, 24px));
+  }
+}
+
+.hero-slide {
+  animation: hero-slide-x var(--dur, 6s) ease-in-out infinite;
+}
+
+/* Chunky volume slider. */
+input[type="range"].toy-range {
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+}
+input[type="range"].toy-range::-webkit-slider-runnable-track {
+  height: 0.9rem;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--c-ink));
+  background: rgb(var(--c-cardboard));
+}
+input[type="range"].toy-range::-moz-range-track {
+  height: 0.9rem;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--c-ink));
+  background: rgb(var(--c-cardboard));
+}
+input[type="range"].toy-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.55rem;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--c-ink));
+  background: rgb(var(--c-escape));
+  box-shadow: 0 3px 0 rgb(var(--c-ink));
+}
+input[type="range"].toy-range::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--c-ink));
+  background: rgb(var(--c-escape));
+  box-shadow: 0 3px 0 rgb(var(--c-ink));
+}
+input[type="range"].toy-range:focus-visible {
+  outline: 3px solid rgb(var(--c-brand));
+  outline-offset: 2px;
+}
+input[type="range"].toy-range:disabled {
+  opacity: 0.45;
+}
+
 /* High-contrast mode: stronger text, borders and brand colour (set from settings). */
 :root[data-contrast="high"] {
   --c-bg: 255 255 255;
   --c-surface: 255 255 255;
+  --c-cardboard: 255 255 255;
   --c-ink: 0 0 0;
-  --c-muted: 31 41 55;
+  --c-muted: 31 31 31;
   --c-line: 0 0 0;
-  --c-brand: 0 77 71;
+  --c-edge: 0 0 0;
+  --c-brand: 0 77 59;
+  --c-escape: 179 32 14;
+}
+
+:root[data-contrast="high"] body {
+  background-image: none;
 }
 
 /* In-app "reduced" animation setting behaves like prefers-reduced-motion. */
@@ -64,6 +204,7 @@ body {
 :root[data-motion="reduced"] *::before,
 :root[data-motion="reduced"] *::after {
   animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
