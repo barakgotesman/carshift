@@ -4,6 +4,7 @@ import { HomePage } from "../features/home/HomePage";
 import { NotFoundPage } from "../features/home/NotFoundPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { LevelSelectPage } from "../features/level-select/LevelSelectPage";
+import { MyMapsPage } from "../features/my-maps/MyMapsPage";
 
 // Hash routing keeps the app fully static/offline-friendly (no server rewrites).
 export const router = createHashRouter([
@@ -13,6 +14,14 @@ export const router = createHashRouter([
       { path: "/", element: <HomePage /> },
       { path: "/levels", element: <LevelSelectPage /> },
       { path: "/settings", element: <SettingsPage /> },
+      { path: "/my-maps", element: <MyMapsPage /> },
+      {
+        path: "/create/:levelId?",
+        // The editor is only needed by map authors, so it loads on demand.
+        lazy: async () => ({
+          Component: (await import("../features/map-creator/MapCreatorPage")).MapCreatorPage,
+        }),
+      },
       {
         path: "/play/:levelId",
         // Three.js and GSAP load only when a level is opened, keeping the home screen light.

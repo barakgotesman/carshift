@@ -19,6 +19,7 @@ import {
   type Move,
 } from "../../game/engine";
 import { solveLevel } from "../../game/solver";
+import { levelRepository } from "../../storage/level-repository";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -38,7 +39,28 @@ const HINT_BUDGET = { maxVisitedStates: 200_000, timeLimitMs: 3_000 } as const;
 export function GameplayPage() {
   const { levelId } = useParams();
   const { t } = useI18n();
-  const level = levelId ? getLevelById(levelId) : undefined;
+  const builtIn = levelId ? getLevelById(levelId) : undefined;
+  // Maps from My Maps live in IndexedDB, so they resolve asynchronously.
+  const [stored, setStored] = useState<{ id: string; level?: LevelDefinition } | null>(null);
+  useEffect(() => {
+    if (!levelId || builtIn) return;
+    let cancelled = false;
+    levelRepository
+      .getById(levelId)
+      .then((level) => {
+        if (!cancelled) setStored({ id: levelId, level });
+      })
+      .catch(() => {
+        if (!cancelled) setStored({ id: levelId });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [levelId, builtIn]);
+
+  const loading = !builtIn && stored?.id !== levelId;
+  const level = builtIn ?? (stored && stored.id === levelId ? stored.level : undefined);
+  if (loading) return <p className="py-10">…</p>;
   if (!level) {
     return (
       <div className="flex flex-col items-start gap-4 py-10">
@@ -49,7 +71,7 @@ export function GameplayPage() {
       </div>
     );
   }
-  return <GameSession key={level.id} level={level} />;
+  return <GameSession key={level.id} level={level} custom={!builtIn} />;
 }
 
 /**
@@ -57,10 +79,10 @@ export function GameplayPage() {
  * keyboard input and the completion dialog. Rules live in the engine; the
  * Three.js board only draws the state this component holds.
  *
- * @param props - The level to play.
+ * @param props - The level to play, and whether it is a user-made map (not in the built-in pack).
  * @returns The full gameplay screen.
  */
-function GameSession({ level }: { level: LevelDefinition }) {
+function GameSession({ level, custom }: { level: LevelDefinition; custom: boolean }) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const { markPlayed, recordCompletion } = useProgress();
@@ -259,22 +281,27 @@ function GameSession({ level }: { level: LevelDefinition }) {
       {/* HUD plate: back key, level number with its difficulty pips, move counter. */}
       <div className="plate plate-night flex items-center justify-between gap-3 px-3 py-2.5">
         <PlateKey
-          to="/levels"
+          to={custom ? "/my-maps" : "/levels"}
           icon="back"
           size="icon"
           tone="night"
-          label={t("game.levels")}
+          label={t(custom ? "game.myMaps" : "game.levels")}
           className="rtl:[&_svg]:-scale-x-100"
         />
         <div className="flex min-w-0 flex-col items-center gap-1.5">
-          <h1 className="flex items-center gap-2" aria-label={t("game.levelHeading", { n: number })}>
-            <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
-              {t("hud.level")}
-            </span>
-            <span className="well px-2.5 py-1.5">
-              <SegmentDisplay value={number} digits={2} tone="paper" height={26} />
-            </span>
-          </h1>
+          {custom ? (
+            // User-made maps have no pack number; their title is the heading.
+            <h1 className="well max-w-[11rem] truncate px-2.5 py-1.5 text-sm font-bold">{level.title}</h1>
+          ) : (
+            <h1 className="flex items-center gap-2" aria-label={t("game.levelHeading", { n: number })}>
+              <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
+                {t("hud.level")}
+              </span>
+              <span className="well px-2.5 py-1.5">
+                <SegmentDisplay value={number} digits={2} tone="paper" height={26} />
+              </span>
+            </h1>
+          )}
           <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <span aria-hidden="true" className="flex gap-0.5">
               {DIFFICULTY_ORDER.map((band, i) => (
@@ -391,6 +418,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
           moves={present.moveCount}
           optimal={optimal}
           nextLevelId={nextLevel?.id}
+          custom={custom}
           onReplay={() => runHistory("restart")}
         />
       ) : null}

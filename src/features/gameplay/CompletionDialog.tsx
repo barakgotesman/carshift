@@ -12,6 +12,8 @@ export interface CompletionDialogProps {
   optimal?: number;
   /** Id of the next level, or `undefined` after the last one. */
   nextLevelId?: string;
+  /** True for a user-made map: the footer links to My Maps instead of the level list. */
+  custom?: boolean;
   onReplay(): void;
 }
 
@@ -57,7 +59,7 @@ function Confetti() {
  * @param props - See {@link CompletionDialogProps}.
  * @returns An accessible modal dialog.
  */
-export function CompletionDialog({ moves, optimal, nextLevelId, onReplay }: CompletionDialogProps) {
+export function CompletionDialog({ moves, optimal, nextLevelId, custom = false, onReplay }: CompletionDialogProps) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const perfect = optimal !== undefined && moves <= optimal;
@@ -114,7 +116,7 @@ export function CompletionDialog({ moves, optimal, nextLevelId, onReplay }: Comp
             ) : optimal !== undefined ? (
               <p className="text-muted">{t("complete.best", { n: optimal })}</p>
             ) : null}
-            {nextLevelId ? null : <p className="text-muted">{t("complete.allDone")}</p>}
+            {nextLevelId ? null : <p className="text-muted">{t(custom ? "complete.mapDone" : "complete.allDone")}</p>}
           </div>
         </div>
 
@@ -134,9 +136,9 @@ export function CompletionDialog({ moves, optimal, nextLevelId, onReplay }: Comp
           >
             {t("complete.replay")}
           </PlateKey>
-          <PlateKey to="/levels" tone="night">
+          <PlateKey to={custom ? "/my-maps" : "/levels"} tone="night">
             <Icon name="levels" size={20} />
-            {t("complete.levels")}
+            {t(custom ? "complete.myMaps" : "complete.levels")}
           </PlateKey>
         </div>
       </div>

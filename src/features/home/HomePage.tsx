@@ -9,7 +9,7 @@ import { useProgress } from "../../hooks/useProgress";
 import type { MessageKey } from "../../i18n";
 
 /** Areas that stay locked until their phase is built. */
-const UPCOMING: MessageKey[] = ["home.featured", "home.creator", "home.myMaps"];
+const UPCOMING: MessageKey[] = ["home.featured"];
 
 /**
  * Title-screen board. It is decoration, not a playable level: every vehicle
@@ -94,6 +94,16 @@ export function HomePage() {
         <li className="flex">
           <PlateKey to="/levels" tone="blue" size="md" icon="levels" className="w-full">
             {t("home.levels")}
+          </PlateKey>
+        </li>
+        <li className="flex">
+          <PlateKey to="/create" tone="orange" size="md" icon="levels" className="w-full">
+            {t("home.creator")}
+          </PlateKey>
+        </li>
+        <li className="flex">
+          <PlateKey to="/my-maps" tone="green" size="md" icon="play" className="w-full">
+            {t("home.myMaps")}
           </PlateKey>
         </li>
         <li className="flex">
