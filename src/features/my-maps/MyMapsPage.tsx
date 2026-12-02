@@ -75,6 +75,9 @@ export function MyMapsPage() {
       <PlateKey to="/create" tone="orange" size="lg" className="w-full">
         {t("maps.new")}
       </PlateKey>
+      <PlateKey to="/generate" tone="blue" className="w-full">
+        {t("maps.generate")}
+      </PlateKey>
       {failed ? <p role="alert">{t("maps.loadFailed")}</p> : null}
       {maps && maps.length === 0 ? <p className="plate plate-night p-4">{t("maps.empty")}</p> : null}
       <ul className="flex flex-col gap-4">

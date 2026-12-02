@@ -23,6 +23,13 @@ export const router = createHashRouter([
         }),
       },
       {
+        path: "/generate",
+        // Pulls in the generator and solver only for players who open this screen.
+        lazy: async () => ({
+          Component: (await import("../features/generator/GeneratorPage")).GeneratorPage,
+        }),
+      },
+      {
         path: "/play/:levelId",
         // Three.js and GSAP load only when a level is opened, keeping the home screen light.
         lazy: async () => ({

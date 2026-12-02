@@ -1,0 +1,195 @@
+import {
+  MAX_BOARD_SIZE,
+  MIN_BOARD_SIZE,
+  type Difficulty,
+  type ExitSide,
+} from "../engine";
+
+/** Ways a candidate layout can be constructed. */
+export type GenerationStrategy = "reverse-solve" | "random-placement" | "mutation";
+
+/**
+ * Everything the generator needs. Plain data so it can be posted to a Web
+ * Worker and stored next to generated levels.
+ */
+export interface GeneratorConfig {
+  /** Seed; the same config and seed always produce the same levels. */
+  seed: string | number;
+  rows: number;
+  cols: number;
+  exitSide: ExitSide;
+  /** Exit row/column. Omit to vary it per candidate. */
+  exitIndex?: number;
+  /** Suggested bands a candidate may land in to be accepted. */
+  difficulties: Difficulty[];
+  /** Vehicle count range, including the escape vehicle. */
+  minVehicles: number;
+  maxVehicles: number;
+  /** Share (0–1) of the non-escape vehicles that are trucks. */
+  truckRatio: number;
+  /** Distance from solved (in moves) the reverse-solve strategy aims for. */
+  targetMoves: { min: number; max: number };
+  /** Reject levels solvable in fewer moves than this. */
+  minimumMoves: number;
+  /** Reject levels where more than this share of vehicles never moves in the solution. */
+  maxIdleRatio: number;
+  /** Construction strategies to use (mutation needs parent levels). */
+  strategies: GenerationStrategy[];
+  /** Attempt budget per requested level (total = this × count). */
+  maxAttemptsPerLevel: number;
+  /** Wall-clock budget for the whole run, in milliseconds. */
+  timeBudgetMs: number;
+  /** Solver limits applied to every candidate. */
+  solverMaxVisitedStates: number;
+  solverTimeLimitMs: number;
+  /**
+   * Layouts differing from an accepted one by this many vehicles or fewer
+   * count as duplicates (0 = exact duplicates only).
+   */
+  nearDuplicateDistance: number;
+}
+
+/** Per-difficulty tuning that {@link createGeneratorConfig} starts from. */
+type PresetFields = Pick<
+  GeneratorConfig,
+  | "minVehicles"
+  | "maxVehicles"
+  | "truckRatio"
+  | "targetMoves"
+  | "minimumMoves"
+  | "maxIdleRatio"
+  | "nearDuplicateDistance"
+> & { difficulties: Difficulty[] };
+
+/**
+ * Starting values per band. They steer construction (more vehicles and
+ * target distances tend to be harder) but acceptance is always decided by the
+ * measured difficulty score, never by these numbers.
+ */
+export const GENERATOR_PRESETS: Record<Difficulty, PresetFields> = {
+  starter: {
+    difficulties: ["starter"],
+    minVehicles: 3,
+    maxVehicles: 4,
+    truckRatio: 0,
+    targetMoves: { min: 2, max: 3 },
+    minimumMoves: 2,
+    maxIdleRatio: 0.5,
+    // With only 3–4 vehicles, "one vehicle differs" covers a large share of
+    // all possible layouts, so only exact repeats count as duplicates.
+    nearDuplicateDistance: 0,
+  },
+  easy: {
+    difficulties: ["easy"],
+    minVehicles: 5,
+    maxVehicles: 6,
+    truckRatio: 0.15,
+    targetMoves: { min: 3, max: 5 },
+    minimumMoves: 3,
+    maxIdleRatio: 0.45,
+    nearDuplicateDistance: 1,
+  },
+  medium: {
+    difficulties: ["medium"],
+    minVehicles: 7,
+    maxVehicles: 9,
+    truckRatio: 0.3,
+    targetMoves: { min: 5, max: 9 },
+    minimumMoves: 3,
+    maxIdleRatio: 0.55,
+    nearDuplicateDistance: 1,
+  },
+  hard: {
+    difficulties: ["hard"],
+    minVehicles: 9,
+    maxVehicles: 11,
+    truckRatio: 0.3,
+    targetMoves: { min: 8, max: 14 },
+    minimumMoves: 5,
+    maxIdleRatio: 0.5,
+    nearDuplicateDistance: 1,
+  },
+  expert: {
+    difficulties: ["expert"],
+    minVehicles: 11,
+    maxVehicles: 13,
+    truckRatio: 0.3,
+    targetMoves: { min: 10, max: 30 },
+    minimumMoves: 8,
+    maxIdleRatio: 0.3,
+    nearDuplicateDistance: 1,
+  },
+  // The scorer never suggests "challenge" (it is hand-curated), so candidates
+  // for it are built like expert ones and must land in the expert band.
+  challenge: {
+    difficulties: ["expert"],
+    minVehicles: 12,
+    maxVehicles: 14,
+    truckRatio: 0.3,
+    targetMoves: { min: 14, max: 40 },
+    minimumMoves: 10,
+    maxIdleRatio: 0.3,
+    nearDuplicateDistance: 1,
+  },
+};
+
+/**
+ * Builds a full config for a target difficulty.
+ *
+ * @param target - Band to aim for; selects the preset.
+ * @param overrides - Fields to replace (at least a `seed` is recommended).
+ * @returns A complete config for a 6×6 board with a right-hand exit unless overridden.
+ */
+export function createGeneratorConfig(
+  target: Difficulty,
+  overrides: Partial<GeneratorConfig> = {},
+): GeneratorConfig {
+  return {
+    seed: "carshift",
+    rows: 6,
+    cols: 6,
+    exitSide: "right",
+    strategies: ["reverse-solve", "random-placement", "mutation"],
+    maxAttemptsPerLevel: 200,
+    timeBudgetMs: 20_000,
+    solverMaxVisitedStates: 60_000,
+    solverTimeLimitMs: 750,
+    ...GENERATOR_PRESETS[target],
+    ...overrides,
+  };
+}
+
+/**
+ * Checks a config before any work starts, so bad input fails fast with a
+ * clear message instead of looping through hopeless attempts.
+ *
+ * @param config - Config to check.
+ * @throws RangeError describing the first problem found.
+ */
+export function assertValidGeneratorConfig(config: GeneratorConfig): void {
+  const inRange = (n: number) =>
+    Number.isInteger(n) && n >= MIN_BOARD_SIZE && n <= MAX_BOARD_SIZE;
+  if (!inRange(config.rows) || !inRange(config.cols)) {
+    throw new RangeError(`Board size must be ${MIN_BOARD_SIZE}–${MAX_BOARD_SIZE} on each side.`);
+  }
+  const horizontalExit = config.exitSide === "left" || config.exitSide === "right";
+  const laneCount = horizontalExit ? config.rows : config.cols;
+  if (config.exitIndex !== undefined && !(Number.isInteger(config.exitIndex) && config.exitIndex >= 0 && config.exitIndex < laneCount)) {
+    throw new RangeError(`Exit index must be between 0 and ${laneCount - 1}.`);
+  }
+  if (!Number.isInteger(config.minVehicles) || config.minVehicles < 1 || config.maxVehicles < config.minVehicles) {
+    throw new RangeError("Vehicle range must satisfy 1 ≤ minVehicles ≤ maxVehicles.");
+  }
+  if (config.maxVehicles > Math.floor((config.rows * config.cols) / 2)) {
+    throw new RangeError("Too many vehicles for this board size.");
+  }
+  if (config.truckRatio < 0 || config.truckRatio > 1) {
+    throw new RangeError("truckRatio must be between 0 and 1.");
+  }
+  if (config.targetMoves.min < 1 || config.targetMoves.max < config.targetMoves.min) {
+    throw new RangeError("targetMoves must satisfy 1 ≤ min ≤ max.");
+  }
+  if (config.difficulties.length === 0) throw new RangeError("Pick at least one accepted difficulty.");
+  if (config.strategies.length === 0) throw new RangeError("Pick at least one strategy.");
+  if (config.maxAttemptsPerLevel < 1) throw new RangeError("maxAttemptsPerLevel must be at least 1.");
+}
