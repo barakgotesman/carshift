@@ -17,6 +17,21 @@ export function getDirection(language: Language): Direction {
   return language === "he" ? "rtl" : "ltr";
 }
 
-export function translate(language: Language, key: MessageKey): string {
-  return dictionaries[language][key] ?? dictionaries[DEFAULT_LANGUAGE][key];
+/** Values substituted into `{name}` placeholders in a message. */
+export type MessageParams = Record<string, string | number>;
+
+/**
+ * Looks up a message and fills its `{name}` placeholders.
+ *
+ * @param language - Language to use; falls back to English if a key is missing.
+ * @param key - Message key.
+ * @param params - Values for `{placeholder}` tokens (unknown tokens are left as-is).
+ * @returns The translated, interpolated string.
+ */
+export function translate(language: Language, key: MessageKey, params?: MessageParams): string {
+  const template = dictionaries[language][key] ?? dictionaries[DEFAULT_LANGUAGE][key];
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (token, name: string) =>
+    name in params ? String(params[name]) : token,
+  );
 }

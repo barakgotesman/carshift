@@ -1,0 +1,62 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { App } from "../../src/app/App";
+import en from "../../src/i18n/locales/en.json";
+
+/**
+ * jsdom has no WebGL, so these tests exercise the React/engine/session flow
+ * through the keyboard path; the board shows its "unavailable" fallback.
+ */
+describe("gameplay page", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("plays the first level with the keyboard and shows the completion dialog", async () => {
+    window.location.hash = "#/play/starter-01";
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Level 1" })).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(en["game.noWebgl"]);
+
+    screen.getByRole("group", { name: en["game.boardLabel"] }).focus();
+    // Enter selects the escape vehicle; Shift+Right slides it all the way to the exit.
+    await user.keyboard("{Enter}");
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(en["complete.title"])).toBeInTheDocument();
+    expect(within(dialog).getByText("You finished in 1 moves.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: en["complete.next"] })).toBeInTheDocument();
+  });
+
+  it("supports undo and redo, and disables them at the ends of history", async () => {
+    window.location.hash = "#/play/starter-02";
+    const user = userEvent.setup();
+    render(<App />);
+    // The router is a shared singleton, so wait until it has followed the hash change.
+    expect(await screen.findByRole("heading", { level: 1, name: "Level 2" })).toBeInTheDocument();
+    const undo = await screen.findByRole("button", { name: en["game.undo"] });
+    const redo = screen.getByRole("button", { name: en["game.redo"] });
+    expect(undo).toBeDisabled();
+    expect(redo).toBeDisabled();
+
+    // Select the blocking car (second vehicle) and slide it up one cell.
+    screen.getByRole("group", { name: en["game.boardLabel"] }).focus();
+    await user.keyboard("{Enter}{Enter}{ArrowUp}");
+    expect(screen.getByText("Moves: 1")).toBeInTheDocument();
+    expect(undo).toBeEnabled();
+    await user.click(undo);
+    expect(screen.getByText("Moves: 0")).toBeInTheDocument();
+    expect(redo).toBeEnabled();
+    await user.click(redo);
+    expect(screen.getByText("Moves: 1")).toBeInTheDocument();
+  });
+
+  it("shows a friendly message for an unknown level", async () => {
+    window.location.hash = "#/play/does-not-exist";
+    render(<App />);
+    expect(await screen.findByText(en["game.levelNotFound"])).toBeInTheDocument();
+  });
+});

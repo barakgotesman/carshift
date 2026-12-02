@@ -1,0 +1,72 @@
+import type { LevelDefinition } from "../../game/engine";
+
+/** Bundled easy levels. Every layout is verified solvable by the test-suite. */
+export const EASY_LEVELS: readonly LevelDefinition[] = [
+  {
+    schemaVersion: 1,
+    id: "easy-01",
+    title: "Quiet Corner",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "easy",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 4, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t2", kind: "truck", row: 3, col: 3, length: 3, orientation: "horizontal" },
+      { id: "t3", kind: "truck", row: 0, col: 5, length: 3, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 1, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 4, col: 0, length: 2, orientation: "vertical" },
+    ],
+  },
+  {
+    schemaVersion: 1,
+    id: "easy-02",
+    title: "Crosswind",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "easy",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 2, col: 2, length: 2, orientation: "vertical" },
+      { id: "c2", kind: "car", row: 3, col: 1, length: 2, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 0, col: 1, length: 3, orientation: "horizontal" },
+      { id: "t4", kind: "truck", row: 5, col: 3, length: 3, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 1, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 2, col: 5, length: 2, orientation: "vertical" },
+    ],
+  },
+  {
+    schemaVersion: 1,
+    id: "easy-03",
+    title: "Little Detour",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "easy",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 4, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 4, col: 4, length: 2, orientation: "horizontal" },
+      { id: "t3", kind: "truck", row: 1, col: 5, length: 3, orientation: "vertical" },
+      { id: "t4", kind: "truck", row: 5, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 0, col: 0, length: 2, orientation: "vertical" },
+    ],
+  },
+  {
+    schemaVersion: 1,
+    id: "easy-04",
+    title: "Garage Door",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "easy",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 2, col: 4, length: 2, orientation: "vertical" },
+      { id: "c2", kind: "car", row: 4, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c3", kind: "car", row: 2, col: 5, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 4, col: 0, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 3, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 5, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 0, col: 4, length: 2, orientation: "horizontal" },
+    ],
+  },
+];

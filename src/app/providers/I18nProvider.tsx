@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getDirection, translate, type Language, type MessageKey } from "../../i18n";
+import {
+  getDirection,
+  translate,
+  type Language,
+  type MessageKey,
+  type MessageParams,
+} from "../../i18n";
 import { settingsRepository } from "../../storage/settings-repository";
 import { I18nContext, type I18nValue } from "./i18n-context";
 
@@ -20,7 +26,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     settingsRepository.save({ language: next });
   }, []);
 
-  const t = useCallback((key: MessageKey) => translate(language, key), [language]);
+  const t = useCallback(
+    (key: MessageKey, params?: MessageParams) => translate(language, key, params),
+    [language],
+  );
 
   const value = useMemo<I18nValue>(
     () => ({ language, dir, setLanguage, t }),
