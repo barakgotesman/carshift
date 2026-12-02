@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { useSettings } from "./useSettings";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 
 /**
- * Subscribes to the browser's reduced-motion preference.
+ * Subscribes to the OS/browser reduced-motion preference.
  *
  * @param onChange - Called when the preference changes.
  * @returns Unsubscribe function.
@@ -16,20 +17,24 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /**
- * Reads the current reduced-motion preference.
+ * Reads the OS/browser reduced-motion preference.
  *
- * @returns `true` when the user asked the OS/browser for less motion.
+ * @returns True when the user asked for less motion.
  */
 function getSnapshot(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia(QUERY).matches;
 }
 
 /**
- * Tracks the user's reduced-motion preference. The in-app setting arrives
- * with the settings screen; until then the OS/browser preference decides.
+ * Decides whether animations should be skipped. The in-app setting wins when
+ * it is "reduced" or "full"; "system" follows the OS/browser preference.
  *
- * @returns `true` when animations should be skipped or simplified.
+ * @returns True when animations should be skipped or simplified.
  */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  const { settings } = useSettings();
+  const system = useSyncExternalStore(subscribe, getSnapshot, () => false);
+  if (settings.motion === "reduced") return true;
+  if (settings.motion === "full") return false;
+  return system;
 }

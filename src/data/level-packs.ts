@@ -69,3 +69,21 @@ export function getLevelsByDifficulty(): { difficulty: Difficulty; levels: Level
     levels: BUILT_IN_LEVELS.filter((level) => level.difficulty === difficulty),
   })).filter((group) => group.levels.length > 0);
 }
+
+/**
+ * Chooses the level the "Continue" button opens: the last opened level if it
+ * is not finished yet, otherwise the first unfinished level, otherwise the
+ * last opened (or first) level so the button always has a target.
+ *
+ * @param completedIds - Ids of levels the player has finished.
+ * @param lastPlayedId - Id of the most recently opened level, if any.
+ * @returns The level to open, or `undefined` if there are no levels.
+ */
+export function getContinueLevel(
+  completedIds: ReadonlySet<string>,
+  lastPlayedId: string | undefined,
+): LevelDefinition | undefined {
+  const last = lastPlayedId ? getLevelById(lastPlayedId) : undefined;
+  if (last && !completedIds.has(last.id)) return last;
+  return BUILT_IN_LEVELS.find((level) => !completedIds.has(level.id)) ?? last ?? BUILT_IN_LEVELS[0];
+}

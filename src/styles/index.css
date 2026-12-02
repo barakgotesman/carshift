@@ -48,3 +48,22 @@ body {
 .pop-in {
   animation: pop-in 220ms ease-out;
 }
+
+/* High-contrast mode: stronger text, borders and brand colour (set from settings). */
+:root[data-contrast="high"] {
+  --c-bg: 255 255 255;
+  --c-surface: 255 255 255;
+  --c-ink: 0 0 0;
+  --c-muted: 31 41 55;
+  --c-line: 0 0 0;
+  --c-brand: 0 77 71;
+}
+
+/* In-app "reduced" animation setting behaves like prefers-reduced-motion. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

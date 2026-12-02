@@ -1,5 +1,6 @@
 import { Link, Outlet } from "react-router-dom";
 import { useI18n } from "../../hooks/useI18n";
+import { StorageNotice } from "../feedback/StorageNotice";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 
 export function AppShell() {
@@ -21,6 +22,7 @@ export function AppShell() {
         </Link>
         <LanguageSwitcher />
       </header>
+      <StorageNotice />
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8">
         <Outlet />
       </main>

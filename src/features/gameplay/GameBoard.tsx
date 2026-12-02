@@ -214,7 +214,7 @@ export function GameBoard(props: GameBoardProps) {
       style={{
         aspectRatio: `${cols} / ${rows}`,
         // Fit both the width and the remaining viewport height (no page scroll while playing).
-        width: `min(100%, calc((100dvh - 22rem) * ${cols / rows}))`,
+        width: `min(100%, calc((100dvh - 23rem) * ${cols / rows}))`,
         minWidth: "12rem",
       }}
     >

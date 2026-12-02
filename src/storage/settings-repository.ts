@@ -1,23 +1,49 @@
 import { z } from "zod";
 import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from "../i18n";
+import { runMigrations } from "./migrations";
 
 /**
  * User settings live in localStorage (small, synchronous, non-critical).
  * All access goes through this module; components never touch storage.
- * Persisted data is validated on read and falls back to defaults.
+ * Persisted data is migrated and validated on read and falls back to defaults.
+ *
+ * Versions:
+ * - 1: `{ language }`
+ * - 2: adds sound, volume, reduced-motion mode and high contrast.
  */
 const STORAGE_KEY = "carshift.settings";
+const CURRENT_VERSION = 2;
 
-const settingsSchema = z.object({
-  schemaVersion: z.literal(1),
-  language: z.enum(LANGUAGES),
-});
+/** Whether animations follow the OS preference or are forced on/off in-app. */
+export type MotionPreference = "system" | "reduced" | "full";
 
+/** Every user-adjustable setting. */
 export interface Settings {
   language: Language;
+  soundEnabled: boolean;
+  /** Master volume from 0 to 1. */
+  volume: number;
+  motion: MotionPreference;
+  highContrast: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { language: DEFAULT_LANGUAGE };
+export const DEFAULT_SETTINGS: Settings = {
+  language: DEFAULT_LANGUAGE,
+  // Sounds arrive in a later phase; the preference is stored now.
+  soundEnabled: true,
+  volume: 0.5,
+  motion: "system",
+  highContrast: false,
+};
+
+const settingsSchema = z.object({
+  schemaVersion: z.literal(CURRENT_VERSION),
+  language: z.enum(LANGUAGES),
+  soundEnabled: z.boolean(),
+  volume: z.number().min(0).max(1),
+  motion: z.enum(["system", "reduced", "full"]),
+  highContrast: z.boolean(),
+});
 
 export interface SettingsRepository {
   load(): Settings;
@@ -29,8 +55,15 @@ export const settingsRepository: SettingsRepository = {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return DEFAULT_SETTINGS;
-      const parsed = settingsSchema.safeParse(JSON.parse(raw));
-      return parsed.success ? { language: parsed.data.language } : DEFAULT_SETTINGS;
+      const migrated = runMigrations(JSON.parse(raw), CURRENT_VERSION, {
+        // v1 only stored the language: keep it and default everything else.
+        1: (data) => ({ ...DEFAULT_SETTINGS, ...data }),
+      });
+      const parsed = settingsSchema.safeParse(migrated);
+      if (!parsed.success) return DEFAULT_SETTINGS;
+      const { schemaVersion: _version, ...settings } = parsed.data;
+      void _version;
+      return settings;
     } catch {
       // Storage blocked/unavailable or corrupt JSON: use defaults.
       return DEFAULT_SETTINGS;
@@ -40,7 +73,7 @@ export const settingsRepository: SettingsRepository = {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ schemaVersion: 1, language: settings.language }),
+        JSON.stringify({ schemaVersion: CURRENT_VERSION, ...settings }),
       );
     } catch {
       // Quota/blocked storage must never break the app.

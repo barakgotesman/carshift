@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useSettings } from "../../hooks/useSettings";
 import {
   getDirection,
   translate,
@@ -6,13 +7,18 @@ import {
   type MessageKey,
   type MessageParams,
 } from "../../i18n";
-import { settingsRepository } from "../../storage/settings-repository";
 import { I18nContext, type I18nValue } from "./i18n-context";
 
+/**
+ * Provides translations and text direction. The chosen language is part of
+ * the persisted settings, so it must be rendered inside the settings provider.
+ *
+ * @param props - Children to render inside the provider.
+ * @returns The provider element.
+ */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(
-    () => settingsRepository.load().language,
-  );
+  const { settings, update } = useSettings();
+  const { language } = settings;
   const dir = getDirection(language);
 
   // dir/lang live on the root element; the puzzle grid itself is never mirrored.
@@ -21,10 +27,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = dir;
   }, [language, dir]);
 
-  const setLanguage = useCallback((next: Language) => {
-    setLanguageState(next);
-    settingsRepository.save({ language: next });
-  }, []);
+  const setLanguage = useCallback((next: Language) => update({ language: next }), [update]);
 
   const t = useCallback(
     (key: MessageKey, params?: MessageParams) => translate(language, key, params),

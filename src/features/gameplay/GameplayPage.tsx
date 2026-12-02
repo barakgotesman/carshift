@@ -19,6 +19,7 @@ import {
 } from "../../game/engine";
 import { solveLevel } from "../../game/solver";
 import { useI18n } from "../../hooks/useI18n";
+import { useProgress } from "../../hooks/useProgress";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { CompletionDialog } from "./CompletionDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
@@ -80,6 +81,7 @@ function BarButton(props: {
 function GameSession({ level }: { level: LevelDefinition }) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
+  const { markPlayed, recordCompletion } = useProgress();
   const boardRef = useRef<GameBoardHandle>(null);
   const [session, dispatch] = useReducer(
     (current: ReturnType<typeof createSession>, action: Parameters<typeof reduceSession>[2]) =>
@@ -101,6 +103,11 @@ function GameSession({ level }: { level: LevelDefinition }) {
   useEffect(() => {
     presentKeyRef.current = presentKey;
   }, [presentKey]);
+
+  // Remember which level was opened so "Continue" can resume here.
+  useEffect(() => {
+    markPlayed(level.id);
+  }, [markPlayed, level.id]);
 
   // Solve the untouched level once to show "best possible" on completion.
   useEffect(() => {
@@ -303,7 +310,10 @@ function GameSession({ level }: { level: LevelDefinition }) {
           onSelect={handleSelect}
           onMove={handleMove}
           onBlocked={handleBlocked}
-          onExitComplete={() => setCelebrated(true)}
+          onExitComplete={() => {
+            setCelebrated(true);
+            recordCompletion(level.id, present.moveCount);
+          }}
           onKeyDown={handleKeyDown}
         />
       </div>

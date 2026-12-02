@@ -1,0 +1,43 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { App } from "../src/app/App";
+import en from "../src/i18n/locales/en.json";
+
+describe("settings and progress in the app", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.location.hash = "#/";
+  });
+
+  it("applies high contrast and reduced motion to the root element and saves them", async () => {
+    window.location.hash = "#/settings";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["settings.title"] });
+    await user.click(screen.getByRole("checkbox", { name: en["settings.contrast"] }));
+    await user.click(screen.getByRole("button", { name: en["settings.motionReduced"] }));
+    expect(document.documentElement.dataset.contrast).toBe("high");
+    expect(document.documentElement.dataset.motion).toBe("reduced");
+    const saved = JSON.parse(window.localStorage.getItem("carshift.settings") ?? "{}");
+    expect(saved).toMatchObject({ schemaVersion: 2, highContrast: true, motion: "reduced" });
+  });
+
+  it("offers Continue at the first unfinished level and marks finished levels", async () => {
+    window.localStorage.setItem(
+      "carshift.progress",
+      JSON.stringify({
+        schemaVersion: 1,
+        levels: { "starter-01": { bestMoves: 1, completedAt: "2026-01-01T00:00:00Z", completions: 1 } },
+        lastPlayed: "starter-01",
+      }),
+    );
+    render(<App />);
+    // Level 1 is finished, so Continue skips ahead to the first unfinished level.
+    const cont = await screen.findByRole("link", { name: en["home.continue"] });
+    expect(cont).toHaveAttribute("href", "#/play/starter-02");
+    window.location.hash = "#/levels";
+    const done = await screen.findByRole("link", { name: /Play level 1.*Completed, best 1 moves/ });
+    expect(done).toBeInTheDocument();
+  });
+});

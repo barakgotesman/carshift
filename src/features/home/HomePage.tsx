@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { BUILT_IN_LEVELS } from "../../data/level-packs";
+import { BUILT_IN_LEVELS, getContinueLevel } from "../../data/level-packs";
+import { useProgress } from "../../hooks/useProgress";
 import { useI18n } from "../../hooks/useI18n";
 import type { MessageKey } from "../../i18n";
 
@@ -8,7 +9,7 @@ const ROW_CLASS =
   "flex min-h-14 w-full items-center justify-between gap-3 rounded-card border px-5 py-3 text-start font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
 /** Actions that stay disabled until their phase is built. */
-const UPCOMING: MessageKey[] = ["home.featured", "home.creator", "home.myMaps", "home.settings"];
+const UPCOMING: MessageKey[] = ["home.featured", "home.creator", "home.myMaps"];
 
 /**
  * Home screen: start playing, pick a level, and (for now disabled) the
@@ -19,7 +20,12 @@ const UPCOMING: MessageKey[] = ["home.featured", "home.creator", "home.myMaps", 
  */
 export function HomePage() {
   const { t } = useI18n();
-  const firstLevel = BUILT_IN_LEVELS[0];
+  const { progress, lastPlayed } = useProgress();
+  const hasProgress = lastPlayed !== undefined || Object.keys(progress).length > 0;
+  // With saved progress the primary action resumes; otherwise it starts level 1.
+  const target = hasProgress
+    ? getContinueLevel(new Set(Object.keys(progress)), lastPlayed)
+    : BUILT_IN_LEVELS[0];
   return (
     <div className="flex flex-col gap-6">
       <section className="rounded-card bg-brand px-6 py-8 text-brand-ink">
@@ -29,16 +35,21 @@ export function HomePage() {
       </section>
 
       <ul className="grid gap-3 sm:grid-cols-2">
-        {firstLevel ? (
+        {target ? (
           <li>
-            <Link to={`/play/${firstLevel.id}`} className={`${ROW_CLASS} border-escape bg-escape/15`}>
-              {t("home.play")}
+            <Link to={`/play/${target.id}`} className={`${ROW_CLASS} border-escape bg-escape/15`}>
+              {t(hasProgress ? "home.continue" : "home.play")}
             </Link>
           </li>
         ) : null}
         <li>
           <Link to="/levels" className={`${ROW_CLASS} border-line bg-surface`}>
             {t("home.levels")}
+          </Link>
+        </li>
+        <li>
+          <Link to="/settings" className={`${ROW_CLASS} border-line bg-surface`}>
+            {t("home.settings")}
           </Link>
         </li>
         {UPCOMING.map((key) => (
