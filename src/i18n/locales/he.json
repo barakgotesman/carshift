@@ -1,0 +1,20 @@
+{
+  "app.name": "CarShift",
+  "app.tagline": "חשבו חכם. זוזו חכם.",
+  "app.skipToContent": "דלג לתוכן",
+  "lang.label": "שפה",
+  "lang.en": "English",
+  "lang.he": "עברית",
+  "home.heading": "הזיזו את המכוניות. פנו את הדרך.",
+  "home.intro": "גררו כל רכב לאורך הנתיב שלו כדי לשחרר את רכב הבריחה.",
+  "home.continue": "להמשיך לשחק",
+  "home.difficulty": "בחירת רמת קושי",
+  "home.featured": "אתגר מומלץ",
+  "home.creator": "יוצר מפות",
+  "home.myMaps": "המפות שלי",
+  "home.settings": "הגדרות",
+  "home.comingSoon": "בקרוב",
+  "home.localNote": "הכול נשמר במכשיר הזה בלבד. ניקוי נתוני הדפדפן עלול למחוק התקדמות ומפות.",
+  "notFound.title": "הדף לא נמצא",
+  "notFound.back": "חזרה לדף הבית"
+}

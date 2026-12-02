@@ -1,0 +1,20 @@
+{
+  "app.name": "CarShift",
+  "app.tagline": "Think smart. Move smart.",
+  "app.skipToContent": "Skip to content",
+  "lang.label": "Language",
+  "lang.en": "English",
+  "lang.he": "עברית",
+  "home.heading": "Slide the cars. Clear the way.",
+  "home.intro": "Drag each vehicle along its lane to free the escape car.",
+  "home.continue": "Continue playing",
+  "home.difficulty": "Choose difficulty",
+  "home.featured": "Featured challenge",
+  "home.creator": "Map Creator",
+  "home.myMaps": "My Maps",
+  "home.settings": "Settings",
+  "home.comingSoon": "Coming soon",
+  "home.localNote": "Everything is stored on this device only. Clearing browser data may remove your progress and maps.",
+  "notFound.title": "Page not found",
+  "notFound.back": "Back to home"
+}

@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-bg: 244 247 246;
+  --c-surface: 255 255 255;
+  --c-ink: 17 24 39;
+  --c-muted: 75 85 99;
+  --c-line: 209 213 219;
+  --c-brand: 15 118 110;
+  --c-brand-ink: 255 255 255;
+  --c-escape: 245 158 11;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: theme("fontFamily.sans");
+  background: rgb(var(--c-bg));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
