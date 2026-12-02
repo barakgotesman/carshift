@@ -89,7 +89,7 @@ export function LevelSelectPage() {
                 {t("levels.solvedCount", { done: bandSolved, total: levels.length })}
               </p>
             </div>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.2rem,1fr))] gap-3">
+            <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {levels.map((level) => {
                 const n = getLevelNumber(level.id);
                 const done = progress[level.id];

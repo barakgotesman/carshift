@@ -332,7 +332,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
         </p>
 
         {/* Control deck. The board is never mirrored, so neither are its direction keys. */}
-        <div className="plate plate-night flex flex-col gap-3 p-3">
+        <div className="deck plate plate-night flex flex-col gap-3 p-3">
           <div dir="ltr" className="flex gap-3">
             <PlateKey
               size="tile"
@@ -341,7 +341,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
               disabled={controlsDisabled}
               onClick={() => slideSelected(-1)}
             >
-              {t(horizontal ? "game.moveLeft" : "game.moveUp")}
+              <span className="deck-label">{t(horizontal ? "game.moveLeft" : "game.moveUp")}</span>
             </PlateKey>
             <PlateKey
               size="tile"
@@ -350,7 +350,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
               disabled={controlsDisabled}
               onClick={() => slideSelected(1)}
             >
-              {t(horizontal ? "game.moveRight" : "game.moveDown")}
+              <span className="deck-label">{t(horizontal ? "game.moveRight" : "game.moveDown")}</span>
             </PlateKey>
           </div>
           <div className="flex gap-2">
@@ -360,7 +360,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
               disabled={session.past.length === 0}
               onClick={() => runHistory("undo")}
             >
-              {t("game.undo")}
+              <span className="deck-label">{t("game.undo")}</span>
             </PlateKey>
             <PlateKey
               size="tile"
@@ -368,10 +368,10 @@ function GameSession({ level }: { level: LevelDefinition }) {
               disabled={session.future.length === 0}
               onClick={() => runHistory("redo")}
             >
-              {t("game.redo")}
+              <span className="deck-label">{t("game.redo")}</span>
             </PlateKey>
             <PlateKey size="tile" icon="restart" onClick={() => runHistory("restart")}>
-              {t("game.restart")}
+              <span className="deck-label">{t("game.restart")}</span>
             </PlateKey>
             <PlateKey
               size="tile"
@@ -380,7 +380,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
               disabled={solved}
               onClick={() => void requestHint()}
             >
-              {t("game.hint")}
+              <span className="deck-label">{t("game.hint")}</span>
             </PlateKey>
           </div>
         </div>

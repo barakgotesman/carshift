@@ -15,6 +15,8 @@ import { StorageNotice } from "../feedback/StorageNotice";
 export function AppShell() {
   const { t } = useI18n();
   const playing = useMatch("/play/:levelId") !== null;
+  // Settings already carries a language plate, so the header switch would be a duplicate.
+  const onSettings = useMatch("/settings") !== null;
   return (
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-paper">
       <a
@@ -28,7 +30,7 @@ export function AppShell() {
           <Link to="/" aria-label={t("app.name")} className="rounded-xl">
             <Wordmark />
           </Link>
-          <LanguageSwitcher />
+          {onSettings ? null : <LanguageSwitcher />}
         </header>
       )}
       <StorageNotice />

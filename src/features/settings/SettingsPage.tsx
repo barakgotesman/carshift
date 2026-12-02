@@ -153,7 +153,8 @@ export function SettingsPage() {
           tabIndex={-1}
           onChange={(event) => void handleRestore(event)}
         />
-        <p role="status" className="well min-h-11 px-3.5 py-2.5 text-sm">
+        {/* The live region stays mounted for screen readers; the recessed well only shows with a message. */}
+        <p role="status" className={status ? "well px-3.5 py-2.5 text-sm" : "sr-only"}>
           {status}
         </p>
       </Plate>

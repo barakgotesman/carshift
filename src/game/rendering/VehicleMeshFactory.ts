@@ -75,15 +75,22 @@ export class VehicleMeshFactory {
     // Soft drop shadow lives on the root (not the pivot) so it always falls
     // down-right in screen space, whatever the vehicle orientation.
     const horizontal = spec.orientation === "horizontal";
-    const shadow = this.rect(
-      horizontal ? bodyLength + 0.12 : BODY_WIDTH + 0.22,
-      horizontal ? BODY_WIDTH + 0.22 : bodyLength + 0.12,
-      0.24,
-      NAVY,
-      0.3,
-    );
-    shadow.position.set(0.04, -0.07, 0);
-    root.add(shadow);
+    // Three stacked rects (larger and fainter outward) fake a blur without a post-process pass.
+    for (const [grow, opacity] of [
+      [0.2, 0.1],
+      [0.1, 0.12],
+      [0, 0.14],
+    ] as const) {
+      const shadow = this.rect(
+        (horizontal ? bodyLength + 0.12 : BODY_WIDTH + 0.22) + grow,
+        (horizontal ? BODY_WIDTH + 0.22 : bodyLength + 0.12) + grow,
+        0.24 + grow / 2,
+        NAVY,
+        opacity,
+      );
+      shadow.position.set(0.04, -0.07, 0);
+      root.add(shadow);
+    }
 
     this.addWheels(pivot, bodyLength, spec.length === 3);
     // A darker enamel rim under the body gives the pictogram its crisp, plate-like edge.

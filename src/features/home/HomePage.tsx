@@ -103,22 +103,22 @@ export function HomePage() {
         </li>
       </ul>
 
-      <ul className="rise-in grid grid-cols-3 gap-3" style={{ "--delay": "0.19s" } as React.CSSProperties}>
-        {UPCOMING.map((key) => (
-          <li key={key}>
-            {/* Locked until the matching phase lands; never a dead link. */}
-            <button
-              type="button"
-              disabled
-              className="plate plate-night hatched flex h-full min-h-28 w-full cursor-not-allowed flex-col items-center justify-center gap-1.5 px-2 py-3 text-center opacity-80"
-            >
-              <Icon name="lock" size={22} />
-              <span className="font-display text-sm font-black leading-tight">{t(key)}</span>
-              <span className="text-xs text-muted">{t("home.comingSoon")}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* One quiet strip for everything still locked, so the fold belongs to the real actions. */}
+      <section
+        aria-label={t("home.comingSoon")}
+        className="rise-in plate plate-night hatched flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+        style={{ "--delay": "0.19s" } as React.CSSProperties}
+      >
+        <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("home.comingSoon")}</p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          {UPCOMING.map((key) => (
+            <li key={key} className="flex items-center gap-1.5 text-sm font-semibold opacity-80">
+              <Icon name="lock" size={14} />
+              {t(key)}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="text-sm text-muted">{t("home.localNote")}</p>
     </div>

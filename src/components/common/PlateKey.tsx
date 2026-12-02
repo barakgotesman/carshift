@@ -19,7 +19,7 @@ const TONES: Record<KeyTone, string> = {
 const SIZES: Record<KeySize, string> = {
   md: "min-h-14 px-4 text-base",
   lg: "min-h-16 px-7 text-2xl",
-  tile: "min-h-[3.75rem] min-w-[3.25rem] flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs",
+  tile: "min-h-[3.75rem] min-w-[2.75rem] flex-1 flex-col gap-0.5 px-0.5 py-1.5 text-[0.68rem]",
   icon: "min-h-12 min-w-12 px-0",
 };
 
