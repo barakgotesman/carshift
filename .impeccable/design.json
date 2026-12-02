@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T12:17:38.911Z",
+  "title": "Design System: CarShift",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night Navy Ground",
+        "canonical": "#0c1124",
+        "tonalRamp": [
+          "#04060d",
+          "#070914",
+          "#090d1b",
+          "#0c1124",
+          "#3d4150",
+          "#6d707c",
+          "#9ea0a7",
+          "#dbdbde"
+        ]
+      },
+      "night-2": {
+        "role": "neutral",
+        "displayName": "Raised Night",
+        "canonical": "#161e3e",
+        "tonalRamp": [
+          "#080b16",
+          "#0c1122",
+          "#11172f",
+          "#161e3e",
+          "#454b65",
+          "#73788b",
+          "#a2a5b2",
+          "#dcdde2"
+        ]
+      },
+      "well-black": {
+        "role": "neutral",
+        "displayName": "Well Black",
+        "canonical": "#060916",
+        "tonalRamp": [
+          "#020308",
+          "#03050c",
+          "#050711",
+          "#060916",
+          "#383a45",
+          "#6a6b73",
+          "#9b9da2",
+          "#dadadc"
+        ]
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Rim Steel",
+        "canonical": "#39446d",
+        "tonalRamp": [
+          "#141826",
+          "#1f253c",
+          "#2b3352",
+          "#39446d",
+          "#61698a",
+          "#888fa7",
+          "#b0b4c5",
+          "#e1e3e9"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Enamel Paper",
+        "canonical": "#f3f0e6",
+        "tonalRamp": [
+          "#555451",
+          "#86847f",
+          "#b6b4ad",
+          "#f3f0e6",
+          "#f5f3eb",
+          "#f8f6f0",
+          "#faf9f5",
+          "#fdfdfb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Plate Ink",
+        "canonical": "#0c1124",
+        "tonalRamp": [
+          "#04060d",
+          "#070914",
+          "#090d1b",
+          "#0c1124",
+          "#3d4150",
+          "#6d707c",
+          "#9ea0a7",
+          "#dbdbde"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Lilac-Grey",
+        "canonical": "#a0aaca",
+        "tonalRamp": [
+          "#383c47",
+          "#585e6f",
+          "#788098",
+          "#a0aaca",
+          "#b3bbd5",
+          "#c6ccdf",
+          "#d9ddea",
+          "#f1f2f7"
+        ]
+      },
+      "signal-blue": {
+        "role": "secondary",
+        "displayName": "Signal Blue",
+        "canonical": "#2663eb",
+        "tonalRamp": [
+          "#0d2352",
+          "#153681",
+          "#1d4ab0",
+          "#2663eb",
+          "#5182ef",
+          "#7da1f3",
+          "#a8c1f7",
+          "#dee8fc"
+        ]
+      },
+      "signal-orange": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "#ff5a1f",
+        "tonalRamp": [
+          "#59200b",
+          "#8c3211",
+          "#bf4417",
+          "#ff5a1f",
+          "#ff7b4c",
+          "#ff9c79",
+          "#ffbda5",
+          "#ffe6dd"
+        ]
+      },
+      "sun": {
+        "role": "secondary",
+        "displayName": "Sun Yellow",
+        "canonical": "#ffc72c",
+        "tonalRamp": [
+          "#59460f",
+          "#8c6d18",
+          "#bf9521",
+          "#ffc72c",
+          "#ffd256",
+          "#ffdd80",
+          "#ffe9ab",
+          "#fff7df"
+        ]
+      },
+      "transit-green": {
+        "role": "secondary",
+        "displayName": "Transit Green",
+        "canonical": "#12b886",
+        "tonalRamp": [
+          "#06402f",
+          "#0a654a",
+          "#0e8a65",
+          "#12b886",
+          "#41c69e",
+          "#71d4b6",
+          "#a0e3cf",
+          "#dbf4ed"
+        ]
+      },
+      "board-paper": {
+        "role": "neutral",
+        "displayName": "Board Paper",
+        "canonical": "#ece8da",
+        "tonalRamp": [
+          "#53514c",
+          "#828078",
+          "#b1aea4",
+          "#ece8da",
+          "#f0ede1",
+          "#f4f1e9",
+          "#f7f6f0",
+          "#fcfcf9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home heading only: wide heavy uppercase Archivo (wdth 122)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Screen titles (Levels, Settings, 404), wdth 125."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Difficulty band plates and plate titles, wdth 118."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, rows and notes in plain Archivo."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Names beside segment displays; never a kicker."
+      }
+    },
+    "shadows": [
+      {
+        "name": "plate",
+        "value": "inset 0 1px 0 rgb(255 255 255/.4), inset 0 0 0 1px rgb(0 0 0/.22), 0 16px 26px -16px rgb(0 0 0/.8), 0 2px 3px rgb(0 0 0/.35)",
+        "purpose": "Every enamel plate, over a 3-stop vertical gradient."
+      },
+      {
+        "name": "well",
+        "value": "inset 0 3px 8px rgb(0 0 0/.75), inset 0 0 0 1px rgb(0 0 0/.6), 0 1px 0 rgb(255 255 255/.1)",
+        "purpose": "Recessed readouts: counters, meters, switch slots."
+      },
+      {
+        "name": "key-wall",
+        "value": "0 12px 18px -10px rgb(0 0 0/.85)",
+        "purpose": "Outer wall of a push-key; the cap sinks 4px on press."
+      },
+      {
+        "name": "key-cap",
+        "value": "inset 0 1.5px 0 rgb(255 255 255/.5), inset 0 -2px 0 rgb(0 0 0/.14), inset 0 0 0 1px rgb(0 0 0/.2)",
+        "purpose": "Enamel cap highlight and rim."
+      },
+      {
+        "name": "high-contrast-edge",
+        "value": "0 0 0 2px rgb(255 255 255)",
+        "purpose": "Replaces plate, key and well shadows under data-contrast=high."
+      }
+    ],
+    "motion": [
+      {
+        "name": "key-press",
+        "value": "90ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Cap sinks 4px."
+      },
+      {
+        "name": "rise-in",
+        "value": "420ms cubic-bezier(0.16, 1, 0.3, 1), 60-70ms stagger",
+        "purpose": "Once per screen: panels rise 14px into place."
+      },
+      {
+        "name": "plate-drop",
+        "value": "520ms cubic-bezier(0.2, 0.9, 0.3, 1)",
+        "purpose": "Completion plate falls 60px and settles; the PERFECT medal strikes at 360ms after 420ms."
+      },
+      {
+        "name": "lane-slide",
+        "value": "6s cubic-bezier(0.65, 0, 0.35, 1) infinite",
+        "purpose": "Title-board vehicles shuffle along their lanes; the only looping motion besides chevrons."
+      },
+      {
+        "name": "chevron-run",
+        "value": "1.8s steps(3, end) infinite",
+        "purpose": "Exit gate chevrons step in opacity 0.25 to 1; never a flash."
+      },
+      {
+        "name": "vehicle-slide",
+        "value": "GSAP 0.12s + 0.06s per cell (max 0.45s), power3.out",
+        "purpose": "Committed board move; squash 70ms + 160ms on landing."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.01ms",
+        "purpose": "Applies for prefers-reduced-motion and the in-app data-motion=reduced setting."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "short-portrait",
+        "value": "max-height 640px, portrait: direction keys join the action row"
+      },
+      {
+        "name": "landscape-phone",
+        "value": "max-height 540px, landscape: board left, HUD and deck right"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Key (lg, orange)",
+      "kind": "button",
+      "refersTo": "key-primary",
+      "description": "The one primary action per screen: PLAY, CONTINUE, NEXT LEVEL. Full width on mobile.",
+      "html": "<span class=\"ds-key ds-key-orange\" tabindex=\"0\" role=\"button\"><span class=\"ds-key-face\">&#9654; Play</span></span>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Secondary Key (md, blue)",
+      "kind": "button",
+      "refersTo": "key-secondary",
+      "description": "Navigation and ordinary labelled actions; blue means go somewhere.",
+      "html": "<span class=\"ds-key ds-key-blue\" tabindex=\"0\" role=\"button\"><span class=\"ds-key-face\">Levels</span></span>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Deck Tile Key",
+      "kind": "button",
+      "refersTo": "key-tile",
+      "description": "Icon over a short caps label; persistent control deck keys (undo, redo, restart, hint, directions).",
+      "html": "<span class=\"ds-key ds-key-tile\" tabindex=\"0\" role=\"button\"><span class=\"ds-key-face\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linejoin=\"miter\"><path d=\"M12 5 4 13l8 8M5 13h14a7 7 0 0 1 0 14h-6\"/></svg>Undo</span></span>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Pressed Toggle Key",
+      "kind": "button",
+      "refersTo": "key-pressed",
+      "description": "A toggle that is on: cap sunk, sun yellow, lamp square lit. State is never colour alone.",
+      "html": "<span class=\"ds-key ds-key-pressed\" tabindex=\"0\" role=\"button\" aria-pressed=\"true\"><span class=\"ds-key-face\">Hints on</span></span>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Night Plate",
+      "kind": "card",
+      "refersTo": "plate-night",
+      "description": "The default container: enamel gradient, hairline rim, soft drop shadow. Add bolts for primary containers.",
+      "html": "<section class=\"ds-plate\"><h3>Starter</h3><p>Short puzzles, obvious blockers.</p></section>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Segment Counter in Well",
+      "kind": "custom",
+      "refersTo": "well",
+      "description": "Seven-segment cells with unlit ghosts in a recessed well; always left to right, digits swap and never slide.",
+      "html": "<span class=\"ds-well ds-segment\"><svg width=\"57.35294117647059\" height=\"26\" viewBox=\"-2 0 79 34\" aria-label=\"042\"><g transform=\"translate(0 0) skewX(-5)\"><rect x=\"3\" y=\"2\" width=\"14\" height=\"4\" fill=\"#ffc72c\"/><rect x=\"3\" y=\"15\" width=\"14\" height=\"4\" fill=\"rgba(243,240,230,.09)\"/><rect x=\"3\" y=\"28\" width=\"14\" height=\"4\" fill=\"#ffc72c\"/><rect x=\"1\" y=\"4\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"15\" y=\"4\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"1\" y=\"17\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"15\" y=\"17\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/></g><g transform=\"translate(25 0) skewX(-5)\"><rect x=\"3\" y=\"2\" width=\"14\" height=\"4\" fill=\"rgba(243,240,230,.09)\"/><rect x=\"3\" y=\"15\" width=\"14\" height=\"4\" fill=\"#ffc72c\"/><rect x=\"3\" y=\"28\" width=\"14\" height=\"4\" fill=\"rgba(243,240,230,.09)\"/><rect x=\"1\" y=\"4\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"15\" y=\"4\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"1\" y=\"17\" width=\"4\" height=\"12\" fill=\"rgba(243,240,230,.09)\"/><rect x=\"15\" y=\"17\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/></g><g transform=\"translate(50 0) skewX(-5)\"><rect x=\"3\" y=\"2\" width=\"14\" height=\"4\" fill=\"#ffc72c\"/><rect x=\"3\" y=\"15\" width=\"14\" height=\"4\" fill=\"#ffc72c\"/><rect x=\"3\" y=\"28\" width=\"14\" height=\"4\" fill=\"#ffc72c\"/><rect x=\"1\" y=\"4\" width=\"4\" height=\"12\" fill=\"rgba(243,240,230,.09)\"/><rect x=\"15\" y=\"4\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"1\" y=\"17\" width=\"4\" height=\"12\" fill=\"#ffc72c\"/><rect x=\"15\" y=\"17\" width=\"4\" height=\"12\" fill=\"rgba(243,240,230,.09)\"/></g></svg></span>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "LED Meter",
+      "kind": "custom",
+      "description": "Twenty square lamps in a well with a visible text label; fills left to right in both languages.",
+      "html": "<div class=\"ds-meter\"><span>7 of 20 solved</span><div class=\"ds-well ds-meter-lamps\"><span class=\"on\"></span><span class=\"on\"></span><span class=\"on\"></span><span class=\"on\"></span><span class=\"on\"></span><span class=\"on\"></span><span class=\"on\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span><span class=\"\"></span></div></div>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Lever Switch",
+      "kind": "custom",
+      "description": "role=switch in a well; ON is a sun-yellow cap at the physical right carrying I. State uses position, letter and colour.",
+      "html": "<div class=\"ds-switch\"><span>Sound</span><button class=\"ds-well ds-switch-slot\" role=\"switch\" aria-checked=\"true\" aria-label=\"Sound\"><span class=\"ds-switch-cap\">I</span></button></div>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    },
+    {
+      "name": "Difficulty Band Plate",
+      "kind": "custom",
+      "description": "Full-width plate toned by difficulty with filled rank pips so rank is a shape cue.",
+      "html": "<div class=\"ds-band\"><span class=\"ds-pips\"><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i></i><i></i><i></i></span><h3>Medium</h3></div>",
+      "css": "\n.ds-plate{position:relative;border-radius:1.1rem;padding:20px;color:#f3f0e6;background:linear-gradient(180deg,#242e58 0%,#182042 34%,#101630 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.35);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-plate h3{margin:0 0 8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-size:1.125rem;font-stretch:118%}\n.ds-plate p{margin:0;color:#a0aaca}\n.ds-well{border-radius:.8rem;background:#060916;box-shadow:inset 0 3px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1)}\n.ds-key{display:inline-flex;padding:0 0 5px;border:0;border-radius:1rem;cursor:pointer;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.025em;font-stretch:112%}\n.ds-key-face{display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:inherit;transition:transform 90ms cubic-bezier(.2,.8,.2,1)}\n.ds-key:active .ds-key-face{transform:translateY(4px)}\n.ds-key:focus-visible{outline:3px solid #ffc72c;outline-offset:3px}\n.ds-key-orange{background:#4a1a0b;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-orange .ds-key-face{min-height:64px;padding:0 28px;font-size:1.5rem;background:linear-gradient(180deg,#ff8450,#ff5a1f 45%,#d63c0a);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-blue{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6}\n.ds-key-blue .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-tile{background:#0f2766;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#f3f0e6;width:64px}\n.ds-key-tile .ds-key-face{flex:1;flex-direction:column;gap:2px;min-height:60px;padding:6px 2px;font-size:.68rem;background:linear-gradient(180deg,#4e82f7,#2663eb 45%,#1a46b8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed{background:#3d2f05;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);color:#0c1124}\n.ds-key-pressed .ds-key-face{min-height:56px;padding:0 16px;font-size:1rem;transform:translateY(4px);background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-key-pressed .ds-key-face::before{content:\"\";width:.7rem;height:.7rem;background:#0c1124}\n.ds-meter{display:flex;flex-direction:column;gap:8px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-size:.875rem;font-weight:600}\n.ds-meter-lamps{display:flex;gap:3px;padding:6px}\n.ds-meter-lamps span{flex:1;height:14px;border-radius:2px;background:rgba(243,240,230,.1)}\n.ds-meter-lamps span.on{background:#ffc72c}\n.ds-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#f3f0e6;font-family:\"Archivo Variable\",system-ui,sans-serif;font-weight:600}\n.ds-switch-slot{position:relative;width:72px;height:44px;border-radius:.75rem;border:0}\n.ds-switch-cap{position:absolute;top:4px;left:calc(100% - 40px);width:36px;height:36px;border-radius:.5rem;display:grid;place-items:center;font-weight:900;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 45%,#dea008);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(0,0,0,.2)}\n.ds-segment{display:inline-block;padding:6px 10px}\n.ds-band{display:flex;align-items:center;gap:12px;border-radius:1.1rem;padding:10px 16px;color:#0c1124;background:linear-gradient(180deg,#ffde6e,#ffc72c 34%,#dea008);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(0,0,0,.22),0 16px 26px -16px rgba(0,0,0,.8);font-family:\"Archivo Variable\",system-ui,sans-serif}\n.ds-band h3{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase;font-stretch:118%}\n.ds-pips{display:flex;gap:4px}.ds-pips i{width:12px;height:12px;border-radius:2px;background:#0c1124;opacity:.22}.ds-pips i.on{opacity:1}\n"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Enamel Sign Shop",
+    "overview": "CarShift is a game made of enamel signage plates. Every surface is a bolted sign or a part cut into one: plates carry gloss and thickness, counters are seven-segment cells, controls are push-keys that sink when pressed, and vehicles are flat top-down pictograms with window cutouts and a roof mark. The ground is night navy lit by one pool of blue light at the top. The board is a pale paper-white plate in a steel rim, so the puzzle is the brightest object on every screen.\n\nDensity is low and the touch scale is generous: one big action per screen, plates that group a message the way a sign does, and a bottom deck of keys inside thumb reach. Depth is physical, never a hard offset. The system is dark-only by design; high contrast is the one alternate mode.\n\nThe build is code-led: no comp or raster mock exists. Everything is read from the shipped CSS tokens, the common components and the Three.js board art.",
+    "keyCharacteristics": [
+      "Six enamel tones, each with a fixed job. Orange is reserved for the escape vehicle and the single primary action.",
+      "Numbers are seven-segment cells with visible unlit ghosts; progress is a row of square lamps.",
+      "State is always doubled: a lamp square, a mark, a shape or a text label accompanies every colour change.",
+      "One authored motion moment per screen, slow loops only on the title board, nothing flashes.",
+      "RTL mirrors text and layout, never the board, the digits, the lamp meters or the volume bar."
+    ],
+    "rules": [
+      {
+        "name": "The Orange Is Spoken For Rule",
+        "body": "Signal orange is the escape vehicle and the primary action. No ordinary vehicle, difficulty band marker or decorative plate may use it or sit close to it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Job Per Tone Rule",
+        "body": "Choose a plate tone by what it does: night = container and neutral action, blue = go/move, orange = the one primary, sun = lit/selected/warning, green = success and exit, paper = secondary action on a dark deck.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lamp Is Sun Rule",
+        "body": "Anything that is on is sun yellow: lit segments, lit meter lamps, pressed keys, ON switch cap. Green lights only for success.",
+        "section": "colors"
+      },
+      {
+        "name": "The Digits Are Cells Rule",
+        "body": "A number the player tracks (level, moves, best, optimal) is a SegmentDisplay, not text. Numbers inside prose stay text with tabular-nums.",
+        "section": "typography"
+      },
+      {
+        "name": "The Label Beside Rule",
+        "body": "The small uppercase label names a segment display or a hatched group. It is a functional label, never a kicker above a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plate Or Well Rule",
+        "body": "Content that belongs to the world sits on a raised plate; readouts the player watches sit in a recessed well. Never stack a plate on a plate of the same tone without a well or a gap.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Hard Shadow Rule",
+        "body": "Shadows are soft and downward; no offset block shadows, no coloured glows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build every surface from .plate, .well and .key, with a plate-<tone> class for colour and variables.",
+      "Do keep exactly one orange lg key per screen and make it the primary action.",
+      "Do show every number the player tracks as a segment display with a text equivalent for screen readers.",
+      "Do pair each colour state with a lamp, mark, shape or text label.",
+      "Do keep keyboard focus as the 3px sun outline with 3px offset, on every surface.",
+      "Do use tokens (night, paper, sun, transit, signal, muted, steel) from Tailwind, not raw hex, so high contrast works.",
+      "Do keep touch targets at 44px or more (keys are 48px or more) and use touch-action: manipulation via .key."
+    ],
+    "donts": [
+      "Don't use hard offset shadows, glassmorphism, rounded white cards or soft felt textures; the toy-diorama world is retired.",
+      "Don't use orange for anything except the escape vehicle and the primary action.",
+      "Don't use round dots for state; lamps, pips and bolts-in-slots are square.",
+      "Don't mirror the board, digits, meters or exit direction in RTL.",
+      "Don't convey validity, completion or selection by colour alone.",
+      "Don't add kickers or eyebrow labels above headings, glyph icons from a font or system face, or a second primary action on a screen.",
+      "Don't add a new motion that loops, flashes or ignores the reduced-motion setting."
+    ]
+  }
+}
