@@ -2,7 +2,7 @@
 
 *Think smart. Move smart.* — a mobile-first vehicle-sliding logic puzzle. Frontend-only: no backend, no database. See `CLAUDE.md` for the full product brief and phase plan.
 
-**Status:** Phase 1 (Foundation) — responsive app shell, English/Hebrew with RTL, test/lint/build tooling. Game engine, solver, board, creator and generator come in later phases.
+**Status:** Phases 1-3 done — app shell with English/Hebrew RTL, the pure game engine (`src/game/engine`), and the BFS solver with replay verification and difficulty metrics (`src/game/solver`). The board, creator and generator come in later phases.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ npm run preview    # serve the production build locally
 
 ## Structure
 
-See section 16 of `CLAUDE.md`. Currently implemented: `src/app` (providers, routes), `src/components`, `src/features/home`, `src/i18n` (typed dictionaries in `locales/`), `src/storage/settings-repository.ts`, `src/styles`.
+See section 16 of `CLAUDE.md`. Currently implemented: `src/game/engine`, `src/game/solver`, `src/app` (providers, routes), `src/components`, `src/features/home`, `src/i18n` (typed dictionaries in `locales/`), `src/storage/settings-repository.ts`, `src/styles`.
 
 ## Languages and RTL
 
