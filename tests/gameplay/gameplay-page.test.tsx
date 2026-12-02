@@ -27,7 +27,7 @@ describe("gameplay page", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en["complete.title"])).toBeInTheDocument();
-    expect(within(dialog).getByText("You finished in 1 moves.")).toBeInTheDocument();
+    expect(within(dialog).getByText("You escaped in 1 move.")).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: en["complete.next"] })).toBeInTheDocument();
   });
 

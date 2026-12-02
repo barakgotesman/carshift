@@ -23,13 +23,20 @@ export type MessageParams = Record<string, string | number>;
 /**
  * Looks up a message and fills its `{name}` placeholders.
  *
+ * Plurals: when `params.n === 1` and a sibling `<key>.one` entry exists, that
+ * singular form is used instead ("1 move" rather than "1 moves"). Every other
+ * count uses the base key, which is correct for English and Hebrew alike.
+ *
  * @param language - Language to use; falls back to English if a key is missing.
  * @param key - Message key.
  * @param params - Values for `{placeholder}` tokens (unknown tokens are left as-is).
  * @returns The translated, interpolated string.
  */
 export function translate(language: Language, key: MessageKey, params?: MessageParams): string {
-  const template = dictionaries[language][key] ?? dictionaries[DEFAULT_LANGUAGE][key];
+  // Only counts of exactly one switch form, so `n` doubles as the plural selector.
+  const oneKey = `${key}.one` as MessageKey;
+  const pickedKey = params?.n === 1 && oneKey in dictionaries[DEFAULT_LANGUAGE] ? oneKey : key;
+  const template = dictionaries[language][pickedKey] ?? dictionaries[DEFAULT_LANGUAGE][pickedKey];
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (token, name: string) =>
     name in params ? String(params[name]) : token,
