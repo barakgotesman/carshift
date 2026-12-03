@@ -1,0 +1,4 @@
+# CarShift is a static, offline-friendly game with nothing private to hide.
+# Add a "Sitemap:" line here once the site has a final address.
+User-agent: *
+Allow: /

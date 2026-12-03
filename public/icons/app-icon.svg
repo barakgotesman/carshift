@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>CarShift app icon</title>
+  <rect width="64" height="64" fill="#2663eb"/>
+  <g transform="translate(-1.5 0)">
+    <rect x="11" y="22" width="30" height="20" rx="6" fill="#ff5a1f"/>
+    <rect x="18" y="26" width="10" height="12" rx="2" fill="#e9f2ff"/>
+    <path d="M44 21l12 11-12 11z" fill="#f3f0e6"/>
+  </g>
+</svg>

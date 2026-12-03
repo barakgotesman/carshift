@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="t d">
+  <title id="t">CarShift: a sliding-car logic puzzle</title>
+  <desc id="d">The CarShift logo and tagline "Think smart. Move smart." beside a top-down puzzle board where an orange escape car must slide out through the green exit.</desc>
+  <defs>
+    <radialGradient id="glow" cx="22%" cy="0%" r="95%">
+      <stop offset="0" stop-color="#2663eb" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#2663eb" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#ffffff" stroke-opacity=".045" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#0c1124"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+
+  <!-- Logo plate (same artwork as the in-app wordmark), scaled up. -->
+  <g transform="translate(72 118) scale(3.2)">
+    <rect width="42" height="30" rx="7" fill="#2663eb"/>
+    <rect x="1" y="1" width="40" height="28" rx="6" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="1.2"/>
+    <rect x="5" y="9" width="21" height="12" rx="4" fill="#ff5a1f"/>
+    <rect x="9" y="11.5" width="6.5" height="7" rx="1.4" fill="#e9f2ff"/>
+    <polygon points="29,8 38,15 29,22" fill="#f3f0e6"/>
+  </g>
+
+  <text x="68" y="338" font-family="Archivo, 'Arial Black', Impact, 'Segoe UI', sans-serif" font-weight="900" font-size="126" letter-spacing="-2" fill="#f3f0e6">CarShift</text>
+  <text x="72" y="410" font-family="Archivo, 'Arial Black', Impact, 'Segoe UI', sans-serif" font-weight="800" font-size="44" fill="#ffc72c">Think smart. Move smart.</text>
+  <text x="72" y="470" font-family="Archivo, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="30" fill="#a9b4d8">A free sliding-car logic puzzle.</text>
+  <text x="72" y="512" font-family="Archivo, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="30" fill="#a9b4d8">Build, solve and share your own maps.</text>
+
+  <!-- Board: rim, field, cells, vehicles, exit gate. -->
+  <rect x="664" y="85" width="460" height="460" rx="26" fill="#080b18"/>
+  <rect x="670" y="91" width="448" height="448" rx="22" fill="#39446d"/>
+  <rect x="684" y="105" width="420" height="420" rx="14" fill="#171d3a"/>
+  <g>
+    <rect x="691.5" y="112.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="759.5" y="112.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="827.5" y="112.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="895.5" y="112.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="963.5" y="112.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="1031.5" y="112.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="691.5" y="180.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="759.5" y="180.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="827.5" y="180.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="895.5" y="180.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="963.5" y="180.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="1031.5" y="180.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="691.5" y="248.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="759.5" y="248.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="827.5" y="248.5" width="65" height="65" rx="7" fill="#f2d0bb"/>
+    <rect x="895.5" y="248.5" width="65" height="65" rx="7" fill="#f7dccb"/>
+    <rect x="963.5" y="248.5" width="65" height="65" rx="7" fill="#f2d0bb"/>
+    <rect x="1031.5" y="248.5" width="65" height="65" rx="7" fill="#f7dccb"/>
+    <rect x="691.5" y="316.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="759.5" y="316.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="827.5" y="316.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="895.5" y="316.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="963.5" y="316.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="1031.5" y="316.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="691.5" y="384.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="759.5" y="384.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="827.5" y="384.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="895.5" y="384.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="963.5" y="384.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="1031.5" y="384.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="691.5" y="452.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="759.5" y="452.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="827.5" y="452.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="895.5" y="452.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+    <rect x="963.5" y="452.5" width="65" height="65" rx="7" fill="#e5e0cf"/>
+    <rect x="1031.5" y="452.5" width="65" height="65" rx="7" fill="#f1eee2"/>
+  </g>
+  <g>
+    <rect x="696" y="259" width="124" height="54" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="696" y="254" width="124" height="54" rx="15" fill="#ff5a1f"/>
+    <rect x="699" y="257" width="118" height="48" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="772.9" y="264" width="15" height="34" rx="4" fill="#e9f2ff"/>
+    <rect x="720.8" y="264" width="15" height="34" rx="4" fill="#7a2a10"/>
+    <path d="M742.8 272.0l18 9-18 9z" fill="#fff4ea"/>
+    <rect x="901" y="190" width="54" height="192" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="901" y="185" width="54" height="192" rx="15" fill="#12b886"/>
+    <rect x="904" y="188" width="48" height="186" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="911" y="304.0" width="34" height="15" rx="4" fill="#e9f2ff"/>
+    <rect x="911" y="223.4" width="34" height="15" rx="4" fill="#0a6b50"/>
+    <rect x="764" y="123" width="124" height="54" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="764" y="118" width="124" height="54" rx="15" fill="#ffc72c"/>
+    <rect x="767" y="121" width="118" height="48" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="840.9" y="128" width="15" height="34" rx="4" fill="#e9f2ff"/>
+    <rect x="788.8" y="128" width="15" height="34" rx="4" fill="#8a6a10"/>
+    <rect x="1037" y="122" width="54" height="124" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="1037" y="117" width="54" height="124" rx="15" fill="#7a4dff"/>
+    <rect x="1040" y="120" width="48" height="118" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="1047" y="193.9" width="34" height="15" rx="4" fill="#e9f2ff"/>
+    <rect x="1047" y="141.8" width="34" height="15" rx="4" fill="#3b2386"/>
+    <rect x="696" y="395" width="192" height="54" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="696" y="390" width="192" height="54" rx="15" fill="#ff5c93"/>
+    <rect x="699" y="393" width="186" height="48" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="815.0" y="400" width="15" height="34" rx="4" fill="#e9f2ff"/>
+    <rect x="734.4" y="400" width="15" height="34" rx="4" fill="#8a2a50"/>
+    <rect x="1037" y="394" width="54" height="124" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="1037" y="389" width="54" height="124" rx="15" fill="#8cc63f"/>
+    <rect x="1040" y="392" width="48" height="118" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="1047" y="465.9" width="34" height="15" rx="4" fill="#e9f2ff"/>
+    <rect x="1047" y="413.8" width="34" height="15" rx="4" fill="#456b15"/>
+    <rect x="900" y="463" width="124" height="54" rx="15" fill="#06091a" opacity=".45"/>
+    <rect x="900" y="458" width="124" height="54" rx="15" fill="#14b8c4"/>
+    <rect x="903" y="461" width="118" height="48" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <rect x="976.9" y="468" width="15" height="34" rx="4" fill="#e9f2ff"/>
+    <rect x="924.8" y="468" width="15" height="34" rx="4" fill="#0a666d"/>
+  </g>
+  <rect x="1102" y="256" width="40" height="50" rx="8" fill="#0b7d5d"/>
+  <rect x="1104" y="258" width="38" height="46" rx="6" fill="#12b886"/>
+  <path d="M1111 270l11 11.0-11 11.0M1123 270l11 11.0-11 11.0" fill="none" stroke="#f3f0e6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

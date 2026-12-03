@@ -21,6 +21,7 @@ npm run preview    # serve the production build locally
 npx playwright install chromium   # once, to download the test browser
 npm run test:e2e    # Playwright browser tests (builds and serves the app itself)
 python tools/audio/generate_sounds.py   # regenerate public/audio (developers only)
+npm run assets      # re-render the PNG/ICO brand assets from the SVGs (needs Chrome)
 ```
 
 ## Structure
@@ -34,3 +35,9 @@ English (default) and Hebrew. The language is applied as `lang`/`dir` on `<html>
 ## Local data
 
 Only the chosen language is stored so far, in `localStorage` under `carshift.settings` (versioned, validated with Zod on read). Data is local to this browser; clearing browser data removes it.
+
+## SEO and brand assets
+
+`index.html` carries the title, description, Open Graph and Twitter card tags, JSON-LD (`WebApplication`) and a `<noscript>` fallback. The art is SVG: `public/icons/favicon.svg` (browser tab), `public/icons/app-icon.svg` (full-bleed home-screen icon) and `public/og-image.svg` (1200x630 social card). Social sites and iOS do not accept SVG, so `npm run assets` (`scripts/render-icons.mjs`, uses your installed Chrome through Playwright) renders `og-image.png`, `apple-touch-icon.png`, `icons/icon-192.png`, `icons/icon-512.png` and `favicon.ico`. Re-run it after editing an SVG and commit the results. `public/site.webmanifest` and `public/robots.txt` complete the set.
+
+Set `SITE_URL` when building for production, for example `SITE_URL=https://your-domain npm run build`. That makes the share-image URLs absolute (link previews need that) and adds the canonical link and `og:url`. Without it those two tags are left out. The app uses hash routes (`#/levels`), so search engines index the home page only; per-level pages would need real URLs.

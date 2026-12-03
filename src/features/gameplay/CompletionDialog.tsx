@@ -1,4 +1,3 @@
-import { Icon } from "../../components/common/Icon";
 import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { useI18n } from "../../hooks/useI18n";
@@ -142,8 +141,8 @@ export function CompletionDialog({ moves, optimal, nextLevelId, custom = false, 
           >
             {t("complete.replay")}
           </PlateKey>
-          <PlateKey to={custom ? "/my-maps" : "/levels"} tone="night">
-            <Icon name="levels" size={20} />
+          {/* The key's own icon prop lays icon and label out in a row; a child icon would stack above the text. */}
+          <PlateKey to={custom ? "/my-maps" : "/levels"} tone="night" icon="levels">
             {t(custom ? "complete.myMaps" : "complete.levels")}
           </PlateKey>
         </div>

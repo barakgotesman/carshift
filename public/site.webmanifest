@@ -1,0 +1,17 @@
+{
+  "name": "CarShift",
+  "short_name": "CarShift",
+  "description": "A free sliding-car logic puzzle. Think smart. Move smart.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1124",
+  "theme_color": "#0c1124",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
