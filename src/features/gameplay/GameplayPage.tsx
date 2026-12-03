@@ -452,13 +452,12 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
       </div>
 
       <div className="flex flex-col gap-3">
-        {/* Ticker: tips, hints and "blocked" feedback (announced politely). */}
-        <p
-          aria-live="polite"
-          className="well flex min-h-11 items-center gap-2.5 px-3.5 py-1.5 text-sm font-medium"
-        >
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 bg-sun" />
-          <span>{message || t("game.hintHelp")}</span>
+        {/* Status messages (selection, moves, hints, blocked feedback) are for screen readers only:
+            sighted players see all of this on the board itself (selection ring, hint ghost, nudge),
+            so a visible text line would just be noise. The live region stays in the page so
+            assistive technology keeps announcing every change politely. */}
+        <p aria-live="polite" className="sr-only">
+          {message || t("game.hintHelp")}
         </p>
 
         {/* Control deck. The board is never mirrored, so neither are its direction keys. */}
