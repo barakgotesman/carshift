@@ -8,6 +8,7 @@ import { verifyLevel, type VerificationResult } from "../../game/solver";
 import { useI18n } from "../../hooks/useI18n";
 import { toStorageError } from "../../storage/errors";
 import { levelRepository } from "../../storage/level-repository";
+import { ShareActions } from "../sharing/ShareActions";
 import { EditorBoard } from "./EditorBoard";
 import {
   EXIT_SIDES,
@@ -431,9 +432,13 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
             {t("edit.save")}
           </PlateKey>
           {saved ? (
-            <PlateKey to={`/play/${levelId}`} icon="play" tone="green">
-              {t("edit.playTest")}
-            </PlateKey>
+            <>
+              <PlateKey to={`/play/${levelId}`} icon="play" tone="green">
+                {t("edit.playTest")}
+              </PlateKey>
+              {/* Only the saved, solver-verified version is shared, never unsaved edits. */}
+              <ShareActions level={{ ...candidate, difficulty: draft.difficulty }} />
+            </>
           ) : null}
         </div>
         <p className="text-sm text-muted">{t("edit.saveNeedsCheck")}</p>

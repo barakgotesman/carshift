@@ -4,6 +4,8 @@ import { PlateKey } from "../../components/common/PlateKey";
 import type { LevelDefinition } from "../../game/engine";
 import { useI18n } from "../../hooks/useI18n";
 import { levelRepository } from "../../storage/level-repository";
+import { ImportMapPanel } from "../sharing/ImportMapPanel";
+import { ShareActions } from "../sharing/ShareActions";
 
 /**
  * Lists the maps saved on this device with play, edit, duplicate and delete.
@@ -16,6 +18,7 @@ export function MyMapsPage() {
   const [maps, setMaps] = useState<LevelDefinition[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   /** Reloads the list from storage. */
   const reload = useCallback(async () => {
@@ -78,6 +81,10 @@ export function MyMapsPage() {
       <PlateKey to="/generate" tone="blue" className="w-full">
         {t("maps.generate")}
       </PlateKey>
+      <PlateKey tone="paper" className="w-full" pressed={importing} onClick={() => setImporting((open) => !open)}>
+        {t("import.open")}
+      </PlateKey>
+      {importing ? <ImportMapPanel onImported={() => void reload()} onClose={() => setImporting(false)} /> : null}
       {failed ? <p role="alert">{t("maps.loadFailed")}</p> : null}
       {maps && maps.length === 0 ? <p className="plate plate-night p-4">{t("maps.empty")}</p> : null}
       <ul className="flex flex-col gap-4">
@@ -97,6 +104,7 @@ export function MyMapsPage() {
                   {t("maps.edit")}
                 </PlateKey>
                 <PlateKey onClick={() => void duplicate(map)}>{t("maps.duplicate")}</PlateKey>
+                <ShareActions level={map} />
                 <PlateKey tone={confirmId === map.id ? "orange" : "paper"} onClick={() => void remove(map.id)}>
                   {confirmId === map.id ? t("maps.confirmDelete") : t("maps.delete")}
                 </PlateKey>
