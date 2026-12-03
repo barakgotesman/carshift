@@ -223,6 +223,17 @@ reasonable if a step needs it (explain the addition, per CLAUDE.md).
   for both the solver and the explorer; malformed geometry returns "unsolvable, not truncated" and
   no state space; an escape car that cannot use the exit. Gate green: 421 tests, 30 s.
 
+- **Step 3 done (2026-12-03).** The cost in the jsdom UI tests was not the queries (each is
+  under 150 ms) but building the decorative level pictures: 24 `BoardThumb` SVGs took about 3 s on
+  the level list. Tests that render many of them now stub `BoardThumb`
+  (`vi.mock(".../BoardThumb")`); the real component is covered by the new
+  `tests/level-select/board-thumb.test.tsx`. `gameplay-page.test.tsx` stubs the 3D modules
+  (`BoardScene` throws exactly as without WebGL; Three.js and GSAP are no longer loaded).
+  Files, alone: level-select 18.8 s to 3.1 s, app-settings 8.5 s to 1.2 s, gameplay 4.7 s to 1.6 s,
+  map-creator 5.0 s to 3.0 s, generator-page 3.9 s to 2.0 s, import-panel 2.5 s to 1.3 s.
+  Full suite: 423 tests, **24 s** (30 s before this step).
+  Slowest file now: `tests/generator/generator.test.ts` at 11.6 s (next to profile).
+
 ## Files touched so far
 
 - New: `src/game/solver/compact.ts`, `src/game/solver/state-space.ts`,

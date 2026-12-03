@@ -1,10 +1,16 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { BUILT_IN_LEVELS } from "../../src/data/level-packs";
 import { PAGE_SIZE } from "../../src/features/level-select/level-filter";
 import en from "../../src/i18n/locales/en.json";
+
+// The level pictures are decorative (aria-hidden) and building dozens of them is the slowest part of
+// rendering this page in jsdom, so these behaviour tests use a stub. The real component is tested
+// in board-thumb.test.tsx.
+vi.mock("../../src/components/common/BoardThumb", () => ({ BoardThumb: () => null }));
+
 
 /**
  * Counts level cards currently shown (each is a link to a level).

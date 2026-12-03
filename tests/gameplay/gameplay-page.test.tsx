@@ -1,10 +1,26 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { getLevelById } from "../../src/data/level-packs";
 import { keyPlan } from "../helpers/keyboard-solution";
 import en from "../../src/i18n/locales/en.json";
+
+// jsdom cannot create a WebGL context, so the real board always falls back to its "unavailable"
+// message. Loading Three.js and GSAP just to fail is the slowest part of this file, so the 3D
+// modules are replaced by stand-ins that fail in the same way (BoardScene throws, as the real one
+// does without WebGL). The drawing code itself is covered by the rendering tests and in the browser.
+vi.mock("../../src/game/rendering/BoardScene", () => ({
+  BOARD_PADDING: 0.55,
+  BoardScene: class {
+    constructor() {
+      throw new Error("WebGL is not available in jsdom");
+    }
+  },
+}));
+vi.mock("../../src/game/rendering/BoardRenderer", () => ({ BoardRenderer: class {} }));
+vi.mock("../../src/game/rendering/VehicleMeshFactory", () => ({ VehicleMeshFactory: class {} }));
+vi.mock("../../src/game/rendering/AnimationController", () => ({ AnimationController: class {} }));
 
 /**
  * jsdom has no WebGL, so these tests exercise the React/engine/session flow
