@@ -1415,3 +1415,86 @@ Repository: `https://github.com/barakgotesman/carshift.git` (remote
 -   Keep comments accurate: update them in the same change as the code.
 -   Existing code written before this rule should gain JSDoc when it is
     next touched.
+
+------------------------------------------------------------------------
+
+## 27. Level Pack Workflow and Known Limits
+
+Notes for future sessions. A new session has no memory of earlier work,
+so read this before adding or changing built-in levels.
+
+### How difficulty is measured
+
+-   The solver (`src/game/solver`) is the only authority. The main
+    measure is the shortest solution in moves (one move = one vehicle
+    sliding any legal distance). Other metrics (direct blockers,
+    dependency depth, setup moves) live in `difficulty.ts`.
+-   Never rate a level by looking at it or by vehicle count alone.
+-   Within each band, levels are ordered easiest first by optimal moves.
+    A new level goes at the end of its band and must not be easier than
+    the one before it.
+
+### Current pack (70 levels, files in `src/data/built-in-levels/`)
+
+  Band        Levels   Optimal moves
+  ----------- -------- ---------------
+  starter     8        4-6
+  easy        12       7-10
+  medium      14       11-15
+  hard        14       16-22
+  expert      12       23-31
+  challenge   10       about 30-34
+
+The band windows, counts and minimum vehicle counts are defined in
+`BANDS` inside `scripts/build-level-pack.mjs`. Update that table and
+this one together.
+
+### Adding harder levels
+
+1.  Find the current ceiling: run the solver on the last level of the
+    band (or read the table above) and note its optimal moves.
+2.  Run `node scripts/search-levels.mjs <seed> <min> <max> <seconds>
+    <out.json> [seed-candidates.json]` with `min` above that ceiling.
+    The last argument restarts the climb from the best earlier layouts.
+    Run several seeds in parallel; raw output goes in `tmp-levels/`,
+    which is git-ignored.
+3.  Rebuild with `node scripts/build-level-pack.mjs tmp-levels`. It
+    rewrites the band files, so check `git diff` and keep existing level
+    ids stable where possible (progress is stored by level id).
+4.  Verify with the real engine and solver: the data tests re-check
+    every bundled level. Do not ship a level the solver has not verified.
+5.  Update the level tests and the table above if counts change.
+
+### Known limits
+
+-   The hill-climbing search plateaus around 34 moves on 6x6, and
+    candidates from one run are near-identical. The challenge band uses a
+    looser similarity filter (`minDiff: 2`) for that reason. Going much
+    harder needs a better search (for example reverse-solving from solved
+    states, or simulated annealing), not just more time.
+-   The search script has its own copy of the move rules. The test-suite
+    is what proves a level works in the real engine.
+-   The solver tests are slow (about 3 minutes for the full suite) and
+    flake on timeouts if the CPU is busy. Do not run level searches while
+    running the full test suite, and rerun a single failing test alone
+    before assuming it is broken.
+
+### Interaction rules learned the hard way
+
+-   The engine, not the renderer, decides positions. Any animation that
+    moves a vehicle (nudge, drag, hint) must start from and return to the
+    engine cell (`rest` in `BoardRenderer`), never from a mid-slide value.
+    Starting from the drawn position left cars stuck half a cell off the
+    grid.
+-   Blocked ends are a hard stop: no overshoot, so a vehicle never
+    visually overlaps the one blocking it.
+-   A drag that ends without a pointer-up (button released outside the
+    window) must end the gesture. Never let a drag continue with no
+    button pressed.
+-   When a bug is reported from a screenshot, reproduce it in the running
+    app (Claude in Chrome) before declaring it fixed, and ask for a hard
+    refresh: a live dev tab can keep running old drag code.
+-   Edit source files with the Edit tool or a script file. Inline
+    multi-heredoc shell commands have hung the shell. In Python, open
+    files with `encoding="utf-8"`: the Windows default corrupted a
+    non-ASCII character and broke the build once.

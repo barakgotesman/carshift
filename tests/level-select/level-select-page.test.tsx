@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
@@ -69,7 +69,8 @@ describe("level browser", () => {
     await user.clear(input);
     await user.type(input, "3");
     await user.click(screen.getByRole("button", { name: en["levels.goToButton"] }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Level 3" })).toBeInTheDocument();
+    // Read the heading straight from the DOM: accessibility-tree queries are very slow in jsdom here.
+    await waitFor(() => expect(document.querySelector("h1")?.getAttribute("aria-label")).toBe("Level 3"));
   });
 
   it("starts from the filter in the address, and ignores a bad one", async () => {

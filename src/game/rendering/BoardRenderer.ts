@@ -34,6 +34,11 @@ interface VehicleVisual {
   mesh: VehicleMesh;
   /** Current drawn position in (fractional) cells; tweened by GSAP. */
   pos: AnimatedPosition;
+  /**
+   * Where the engine says this vehicle is (set by {@link BoardRenderer.sync}).
+   * Effects that wiggle `pos` must return to this, never to a mid-slide value.
+   */
+  rest: AnimatedPosition;
   /** Animated scale used by selection and hint emphasis. */
   emphasis: { scale: number };
   /** Landing squash factors along (x) and across (y) the vehicle axis; 1 = no squash. */
@@ -105,6 +110,8 @@ export class BoardRenderer {
     for (const visual of this.visuals.values()) {
       const target = positions[visual.def.id];
       if (!target) continue;
+      // Remember the authoritative cell before any animation starts.
+      visual.rest = { row: target.row, col: target.col };
       visual.mesh.root.visible = true;
       visual.mesh.root.position.z = Z_VEHICLE;
       const instant = reset && visual.def.id === this.level.escapeVehicleId;
@@ -174,6 +181,12 @@ export class BoardRenderer {
     const visual = this.visuals.get(vehicleId);
     if (!visual) return;
     const axis = visual.def.orientation === "horizontal" ? "col" : "row";
+    // Start from the engine cell: nudging from a mid-slide or mid-drag position would
+    // leave the vehicle stuck between cells (and overlapping its neighbours).
+    this.animation.kill(visual.pos);
+    visual.pos.row = visual.rest.row;
+    visual.pos.col = visual.rest.col;
+    this.place(visual);
     void this.animation.nudge(visual.pos, axis, direction * 0.12, () => this.place(visual));
   }
 
@@ -294,6 +307,7 @@ export class BoardRenderer {
       def,
       mesh,
       pos: { row: position?.row ?? def.row, col: position?.col ?? def.col },
+      rest: { row: position?.row ?? def.row, col: position?.col ?? def.col },
       emphasis: { scale: 1 },
       squash: { x: 1, y: 1 },
     };

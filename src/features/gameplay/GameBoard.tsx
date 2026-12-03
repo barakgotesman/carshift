@@ -8,8 +8,7 @@ import {
 } from "react";
 import {
   buildOccupancy,
-  findVehicle,
-  getLegalMoves,
+  canApplyMove,
   type GameState,
   type LevelDefinition,
   type Move,
@@ -19,8 +18,8 @@ import {
   BoardRenderer,
   BoardScene,
   PointerController,
-  type DragBounds,
 } from "../../game/rendering";
+import { computeDragBounds } from "./drag-bounds";
 
 /** Imperative actions the parent can ask the board to play. */
 export interface GameBoardHandle {
@@ -110,28 +109,19 @@ export function GameBoard(props: GameBoardProps) {
           const grid = buildOccupancy(level, live.current.state);
           return grid[row]?.[col] ?? undefined;
         },
-        beginDrag: (vehicleId): DragBounds | undefined => {
+        beginDrag: (vehicleId) => {
           const { state: current } = live.current;
-          const vehicle = findVehicle(level, vehicleId);
-          const position = current.positions[vehicleId];
           live.current.onSelect(vehicleId);
-          if (!vehicle || !position || live.current.solved) return undefined;
-          const moves = getLegalMoves(level, current).filter((m) => m.vehicleId === vehicleId);
-          if (moves.length === 0) {
+          if (live.current.solved) return undefined;
+          // The engine's legal range, not pixels, bounds the drag.
+          const bounds = computeDragBounds(level, current, vehicleId);
+          if (!bounds) {
             // Nothing can slide: give a tiny nudge instead of silently ignoring the drag.
             renderer.nudge(vehicleId, 1);
             live.current.onBlocked(vehicleId);
             return undefined;
           }
-          const axis = vehicle.orientation === "horizontal" ? "col" : "row";
-          const targets = moves.map((m) => (axis === "col" ? m.toCol : m.toRow));
-          return {
-            axis,
-            start: position[axis],
-            // The engine's legal range, not pixels, bounds the drag.
-            min: Math.min(position[axis], ...targets),
-            max: Math.max(position[axis], ...targets),
-          };
+          return bounds;
         },
         onDrag: (vehicleId, axisPosition) => renderer.setDragPosition(vehicleId, axisPosition),
         onDrop: (vehicleId, snapped, bounds) => {
@@ -146,6 +136,11 @@ export function GameBoard(props: GameBoardProps) {
             bounds.axis === "col"
               ? { vehicleId, fromRow: position.row, fromCol: position.col, toRow: position.row, toCol: snapped }
               : { vehicleId, fromRow: position.row, fromCol: position.col, toRow: snapped, toCol: position.col };
+          // A move the engine rejects must not leave the vehicle where it was dragged.
+          if (!canApplyMove(level, current, move)) {
+            void renderer.sync(current.positions, true);
+            return;
+          }
           live.current.onMove(move);
         },
         onTap: (vehicleId) => {

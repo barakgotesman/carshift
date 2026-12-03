@@ -28,8 +28,11 @@ export interface PointerCallbacks {
 
 /** Pixels the pointer must travel before a press counts as a drag, not a tap. */
 const DRAG_THRESHOLD_PX = 6;
-/** Largest distance (cells) a vehicle may be pulled past a blocked end. */
-const MAX_OVERSHOOT = 0.14;
+/**
+ * Distance (cells) a vehicle may be pulled past a blocked end. Zero: a vehicle
+ * must never visually overlap the one blocking it, so blocked ends are hard stops.
+ */
+const MAX_OVERSHOOT = 0;
 
 /**
  * Turns raw pointer events (mouse, touch, pen) into select/drag/drop intents.
@@ -69,6 +72,7 @@ export class PointerController {
     element.addEventListener("pointermove", this.handleMove);
     element.addEventListener("pointerup", this.handleUp);
     element.addEventListener("pointercancel", this.handleCancel);
+    element.addEventListener("lostpointercapture", this.handleCancel);
   }
 
   /** Removes all listeners. Safe to call twice. */
@@ -77,11 +81,12 @@ export class PointerController {
     this.element.removeEventListener("pointermove", this.handleMove);
     this.element.removeEventListener("pointerup", this.handleUp);
     this.element.removeEventListener("pointercancel", this.handleCancel);
+    this.element.removeEventListener("lostpointercapture", this.handleCancel);
     this.activePointer = null;
   }
 
   /**
-   * Applies elastic resistance beyond the legal range.
+   * Keeps a drag inside the legal range (see {@link MAX_OVERSHOOT}).
    *
    * @param value - Raw (unclamped) axis position.
    * @param min - Lowest legal position.
@@ -122,6 +127,12 @@ export class PointerController {
    */
   private move(event: PointerEvent): void {
     if (event.pointerId !== this.activePointer || this.pressedId === undefined) return;
+    // The button was released somewhere we never heard about (outside the window, over
+    // another app, a screenshot tool): end the gesture instead of dragging with no button down.
+    if (event.pointerType === "mouse" && event.buttons === 0) {
+      this.up(event, false);
+      return;
+    }
     if (!this.dragging) {
       const travelled = Math.hypot(
         event.clientX - this.startClient.x,

@@ -40,12 +40,9 @@ describe("PointerController.rubberBand", () => {
     expect(PointerController.rubberBand(2, 1, 4)).toBe(2);
   });
 
-  it("resists, but only slightly, past a blocked end", () => {
-    const over = PointerController.rubberBand(10, 1, 4);
-    expect(over).toBeGreaterThan(4);
-    expect(over).toBeLessThan(4.15);
-    const under = PointerController.rubberBand(-10, 1, 4);
-    expect(under).toBeLessThan(1);
-    expect(under).toBeGreaterThan(0.85);
+  it("is a hard stop at a blocked end, so a vehicle never overlaps its blocker", () => {
+    expect(PointerController.rubberBand(10, 1, 4)).toBe(4);
+    expect(PointerController.rubberBand(-10, 1, 4)).toBe(1);
+    expect(PointerController.rubberBand(2.5, 1, 4)).toBe(2.5);
   });
 });
