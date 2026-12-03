@@ -247,7 +247,9 @@ reasonable if a step needs it (explain the addition, per CLAUDE.md).
     **17 s, 17 s, 18 s** (181 s at the start of this plan).
   - Definition of done: under 30 s met; no flaky timeouts in three runs; every level still verified
     on every run. Slowest files now are the UI page tests and `generator.test.ts` (about 3 s alone).
-    Not done: a per-file cap of 5 s is met alone but not while files run in parallel.
+    Per-file cap of 5 s: met even in the full parallel run (re-measured: slowest are level-select
+    4.2 s, map-creator 4.1 s, gameplay 4.1 s; full suite 13 s, 423 tests). **All steps and the
+    definition of done are complete.**
 
 ## Files touched so far
 
