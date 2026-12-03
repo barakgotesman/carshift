@@ -26,7 +26,7 @@ export function AppShell() {
         {t("app.skipToContent")}
       </a>
       {playing ? null : (
-        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-3">
+        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-3 lg:max-w-6xl lg:px-8 lg:py-5">
           <Link to="/" aria-label={t("app.name")} className="rounded-xl">
             <Wordmark />
           </Link>
@@ -34,7 +34,7 @@ export function AppShell() {
         </header>
       )}
       <StorageNotice />
-      <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-5xl px-3" : "max-w-3xl px-4 pb-10"}`}>
+      <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-6xl px-3 lg:px-6" : "max-w-3xl px-4 pb-10 lg:max-w-6xl lg:px-8 lg:pb-14"}`}>
         <Outlet />
       </main>
     </div>

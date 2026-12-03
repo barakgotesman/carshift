@@ -90,6 +90,8 @@ export function SettingsPage() {
         </h1>
       </div>
 
+      {/* One column on phones, two on wide screens so the page is not a long narrow strip. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       <Plate title={t("lang.label")}>
         <div className="flex gap-3">
           {LANGUAGES.map((code) => (
@@ -158,6 +160,7 @@ export function SettingsPage() {
           {status}
         </p>
       </Plate>
+      </div>
     </div>
   );
 }

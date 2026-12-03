@@ -121,6 +121,9 @@ export function GeneratorPage() {
       </h1>
       <p className="text-muted">{t("gen.intro")}</p>
 
+      {/* Wide screens keep the controls on the left and fill the right with results as they arrive. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      <div className="flex flex-col gap-5 lg:sticky lg:top-4">
       <fieldset className="flex flex-col gap-2" disabled={running}>
         <legend className="mb-1 text-sm font-bold">{t("gen.difficulty")}</legend>
         <div className="flex flex-wrap gap-2">
@@ -186,6 +189,7 @@ export function GeneratorPage() {
           : summary()}
       </p>
       {saveFailed ? <p role="alert">{t("gen.saveFailed")}</p> : null}
+      </div>
 
       {found > 0 ? (
         <section aria-label={t("gen.results")} className="flex flex-col gap-4">
@@ -219,6 +223,7 @@ export function GeneratorPage() {
           </ul>
         </section>
       ) : null}
+      </div>
     </div>
   );
 }

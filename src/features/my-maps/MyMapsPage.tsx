@@ -75,19 +75,22 @@ export function MyMapsPage() {
         {t("maps.title")}
       </h1>
       <p className="text-muted">{t("maps.intro")}</p>
-      <PlateKey to="/create" tone="orange" size="lg" className="w-full">
-        {t("maps.new")}
-      </PlateKey>
-      <PlateKey to="/generate" tone="blue" className="w-full">
-        {t("maps.generate")}
-      </PlateKey>
-      <PlateKey tone="paper" className="w-full" pressed={importing} onClick={() => setImporting((open) => !open)}>
-        {t("import.open")}
-      </PlateKey>
+      {/* Stacked on phones; one row of three equal keys on wide screens. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-4">
+        <PlateKey to="/create" tone="orange" size="lg" className="w-full">
+          {t("maps.new")}
+        </PlateKey>
+        <PlateKey to="/generate" tone="blue" className="w-full">
+          {t("maps.generate")}
+        </PlateKey>
+        <PlateKey tone="paper" className="w-full" pressed={importing} onClick={() => setImporting((open) => !open)}>
+          {t("import.open")}
+        </PlateKey>
+      </div>
       {importing ? <ImportMapPanel onImported={() => void reload()} onClose={() => setImporting(false)} /> : null}
       {failed ? <p role="alert">{t("maps.loadFailed")}</p> : null}
       {maps && maps.length === 0 ? <p className="plate plate-night p-4">{t("maps.empty")}</p> : null}
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-5">
         {(maps ?? []).map((map) => (
           <li key={map.id} className="plate plate-night flex flex-col gap-3 p-3 sm:flex-row">
             <BoardThumb level={map} className="w-full sm:w-40" />

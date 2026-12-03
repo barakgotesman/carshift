@@ -202,7 +202,7 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pt-1">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pt-1 lg:max-w-6xl">
       <div className="flex items-center gap-3">
         <PlateKey to="/my-maps" icon="back" size="icon" tone="night" label={t("game.myMaps")} className="rtl:[&_svg]:-scale-x-100" />
         <h1 className="font-display text-3xl font-black uppercase leading-none" style={{ fontStretch: "125%" }}>
@@ -210,6 +210,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         </h1>
       </div>
 
+      {/* Wide screens pin the board and its history keys on the left; the tool panels scroll on the right. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-8">
+      {/* The board is capped by viewport height so it never needs scrolling to reach its keys. */}
+      <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:mx-auto lg:w-full lg:max-w-[max(26rem,calc(100dvh-16rem))]">
       <EditorBoard
         draft={draft}
         selectedId={state.selectedId}
@@ -251,6 +255,9 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         </PlateKey>
       </div>
 
+      </div>
+
+      <div className="flex flex-col gap-4">
       <Plate title={t("edit.add")}>
         <div className="flex gap-2" role="group" aria-label={t("edit.add")}>
           {(["horizontal", "vertical"] as const).map((o) => (
@@ -443,6 +450,9 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         </div>
         <p className="text-sm text-muted">{t("edit.saveNeedsCheck")}</p>
       </Plate>
+
+      </div>
+      </div>
 
       <Link to="/my-maps" className="self-start font-semibold underline underline-offset-4">
         {t("game.myMaps")}

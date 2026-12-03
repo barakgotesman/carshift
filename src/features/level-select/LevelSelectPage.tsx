@@ -1,53 +1,97 @@
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BoardThumb } from "../../components/common/BoardThumb";
 import { Icon } from "../../components/common/Icon";
 import { LedMeter } from "../../components/common/LedMeter";
-import { PlateKey, type KeyTone } from "../../components/common/PlateKey";
+import { Plate } from "../../components/common/Plate";
+import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentDisplay } from "../../components/common/SegmentDisplay";
-import { BUILT_IN_LEVELS, DIFFICULTY_ORDER, getLevelNumber, getLevelsByDifficulty } from "../../data/level-packs";
-import type { Difficulty } from "../../game/engine";
+import { BUILT_IN_LEVELS, DIFFICULTY_ORDER } from "../../data/level-packs";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
+import type { MessageKey } from "../../i18n";
+import {
+  countByBand,
+  filterLevels,
+  filterToParams,
+  numberLevels,
+  pageSlots,
+  paginate,
+  parseFilter,
+  type LevelFilter,
+  type StatusFilter,
+} from "./level-filter";
 
-/** Band plate colours, easiest to hardest. */
-const BAND_TONE: Record<Difficulty, KeyTone> = {
-  starter: "green",
-  easy: "blue",
-  medium: "sun",
-  hard: "orange",
-  expert: "paper",
-  challenge: "night",
-};
+/** The whole pack, numbered once. Numbers come from pack order and never change with filters. */
+const NUMBERED = numberLevels(BUILT_IN_LEVELS);
 
-/**
- * Renders a row of squares that fill up with difficulty, so a band's rank is
- * readable by count and not only by plate colour.
- *
- * @param props - Rank of the band (0-based) and how many ranks exist.
- * @returns A decorative row of pips.
- */
-function RankPips({ rank, total }: { rank: number; total: number }) {
-  return (
-    <span aria-hidden="true" className="flex gap-1">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="h-3 w-3 rounded-[2px] bg-ink" style={{ opacity: i <= rank ? 1 : 0.22 }} />
-      ))}
-    </span>
-  );
-}
+/** Status choices with their labels. */
+const STATUSES: { value: StatusFilter; label: MessageKey }[] = [
+  { value: "all", label: "levels.statusAll" },
+  { value: "todo", label: "levels.statusTodo" },
+  { value: "done", label: "levels.statusDone" },
+];
 
 /**
- * Lists the bundled levels grouped by difficulty band. Every level is a small
- * live picture of its own board, with its number in segment digits. Finished
- * levels carry a green check and their best move count (a shape cue, not
- * colour alone). Every level is open.
+ * Browses the bundled levels one page at a time. A pack can hold thousands of
+ * levels, so the list is filtered by difficulty and progress, paged, and can
+ * jump straight to a level number. The filter and page live in the URL, so
+ * coming back from a level returns to the same page. Each card is a small
+ * picture of its board; finished levels show a check and best move count
+ * (a shape cue, not colour alone).
  *
  * @returns The level selection screen.
  */
 export function LevelSelectPage() {
   const { t } = useI18n();
   const { progress } = useProgress();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const resultsRef = useRef<HTMLElement>(null);
+  const [goTo, setGoTo] = useState("");
+  const [goToError, setGoToError] = useState("");
+
+  const filter = useMemo(() => parseFilter(params), [params]);
+  const matching = useMemo(() => filterLevels(NUMBERED, filter, progress), [filter, progress]);
+  const counts = useMemo(() => countByBand(NUMBERED, filter.status, progress), [filter.status, progress]);
+  const page = paginate(matching, filter.page);
   const solved = BUILT_IN_LEVELS.filter((level) => progress[level.id]).length;
+  const filtered = filter.band !== "all" || filter.status !== "all";
+
+  // After a page change, bring the top of the results into view (not on first load).
+  const lastPage = useRef(page.page);
+  useEffect(() => {
+    if (lastPage.current !== page.page) resultsRef.current?.scrollIntoView({ block: "start" });
+    lastPage.current = page.page;
+  }, [page.page]);
+
+  /**
+   * Applies a filter change to the URL. Replacing (not pushing) keeps the back
+   * button for leaving the screen, not for undoing each filter click.
+   *
+   * @param change - Fields to change; the page resets to 1 unless one is given.
+   */
+  const update = (change: Partial<LevelFilter>) => {
+    setParams(filterToParams({ ...filter, page: 1, ...change }), { replace: true });
+  };
+
+  /**
+   * Opens the level with the typed number, if there is one.
+   *
+   * @param event - Form submit event.
+   */
+  const jump = (event: FormEvent) => {
+    event.preventDefault();
+    const n = Number.parseInt(goTo, 10);
+    const target = Number.isInteger(n) ? NUMBERED[n - 1] : undefined;
+    if (!target) {
+      setGoToError(t("levels.goToMissing", { n: goTo.trim() || "?" }));
+      return;
+    }
+    setGoToError("");
+    navigate(`/play/${target.level.id}`);
+  };
+
   return (
     <div className="flex flex-col gap-6 pt-1">
       <div className="flex flex-col gap-4">
@@ -70,39 +114,98 @@ export function LevelSelectPage() {
         />
       </div>
 
-      {getLevelsByDifficulty().map(({ difficulty, levels }) => {
-        const bandSolved = levels.filter((level) => progress[level.id]).length;
-        return (
-          <section key={difficulty} aria-labelledby={`band-${difficulty}`} className="flex flex-col gap-4">
-            <div className={`plate plate-${BAND_TONE[difficulty]} flex items-center justify-between gap-3 px-4 py-2.5`}>
-              <div className="flex items-center gap-3">
-                <RankPips rank={DIFFICULTY_ORDER.indexOf(difficulty)} total={DIFFICULTY_ORDER.length} />
-                <h2
-                  id={`band-${difficulty}`}
-                  className="font-display text-xl font-black uppercase"
-                  style={{ fontStretch: "118%" }}
+      {/* Filters sit beside the list on wide screens and above it on phones. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <aside aria-label={t("levels.filter")} className="flex flex-col gap-4 lg:sticky lg:top-4">
+          <Plate title={t("levels.status")}>
+            <div role="group" aria-label={t("levels.status")} className="flex flex-wrap gap-2">
+              {STATUSES.map(({ value, label }) => (
+                <PlateKey
+                  key={value}
+                  pressed={filter.status === value}
+                  onClick={() => update({ status: value })}
+                  className="flex-1"
                 >
-                  {t(`difficulty.${difficulty}` as const)}
-                </h2>
-              </div>
-              <p className="text-sm font-bold tabular-nums">
-                {t("levels.solvedCount", { done: bandSolved, total: levels.length })}
-              </p>
+                  {t(label)}
+                </PlateKey>
+              ))}
             </div>
-            <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {levels.map((level) => {
-                const n = getLevelNumber(level.id);
+          </Plate>
+
+          <Plate title={t("levels.band")}>
+            <div role="group" aria-label={t("levels.band")} className="flex flex-wrap gap-2 lg:flex-col">
+              {(["all", ...DIFFICULTY_ORDER] as const).map((band) => (
+                <PlateKey
+                  key={band}
+                  pressed={filter.band === band}
+                  // A band with nothing left under the current status stays visible but inert.
+                  disabled={counts[band] === 0 && filter.band !== band}
+                  onClick={() => update({ band })}
+                  className="lg:w-full"
+                >
+                  {band === "all" ? t("levels.bandAll") : t(`difficulty.${band}` as const)} ({counts[band]})
+                </PlateKey>
+              ))}
+            </div>
+          </Plate>
+
+          <Plate title={t("levels.goTo")}>
+            <form onSubmit={jump} className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <input
+                  value={goTo}
+                  onChange={(e) => {
+                    setGoTo(e.target.value);
+                    setGoToError("");
+                  }}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  aria-label={t("levels.goTo")}
+                  // A number is code-like text; keep it left-to-right even in Hebrew.
+                  dir="ltr"
+                  className="well min-h-12 min-w-0 flex-1 px-3 text-base font-normal"
+                />
+                <PlateKey tone="blue" type="submit">
+                  {t("levels.goToButton")}
+                </PlateKey>
+              </div>
+              <p role="status" className={goToError ? "text-sm font-semibold" : "sr-only"}>
+                {goToError}
+              </p>
+            </form>
+          </Plate>
+        </aside>
+
+        <section ref={resultsRef} aria-label={t("levels.results")} className="flex scroll-mt-4 flex-col gap-4">
+          {/* Announces the range after every filter or page change. */}
+          <p role="status" aria-live="polite" className="text-sm font-bold text-muted">
+            {page.total === 0 ? t("levels.empty") : t("levels.showing", { from: page.from, to: page.to, n: page.total })}
+          </p>
+
+          {page.total === 0 ? (
+            <div className="plate plate-night flex flex-col items-start gap-3 p-4">
+              <p>{t("levels.empty")}</p>
+              {filtered ? (
+                <PlateKey tone="blue" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+                  {t("levels.clear")}
+                </PlateKey>
+              ) : null}
+            </div>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4 xl:grid-cols-6">
+              {page.items.map(({ level, number }) => {
                 const done = progress[level.id];
                 return (
                   <li key={level.id}>
                     <Link
                       to={`/play/${level.id}`}
-                      aria-label={`${t("levels.open", { n, title: level.title })}${done ? `. ${t("levels.completed", { n: done.bestMoves })}` : ""}`}
+                      aria-label={`${t("levels.open", { n: number, title: level.title })}${done ? `. ${t("levels.completed", { n: done.bestMoves })}` : ""}`}
                       className="plate plate-night flex flex-col gap-2 p-2.5 transition-transform duration-100 active:translate-y-0.5 active:scale-[0.98]"
                     >
                       <BoardThumb level={level} className="w-full" />
                       <span className="well flex items-center justify-between px-2 py-1">
-                        <SegmentDisplay value={n} digits={2} tone={done ? "green" : "paper"} height={22} />
+                        <SegmentDisplay value={number} digits={Math.max(2, String(number).length)} tone={done ? "green" : "paper"} height={22} />
                         {done ? (
                           <span
                             aria-hidden="true"
@@ -113,14 +216,63 @@ export function LevelSelectPage() {
                           </span>
                         ) : null}
                       </span>
+                      {/* Band by name as well as colour, since a filtered list mixes nothing but a full list does. */}
+                      <span className="px-0.5 text-xs font-bold uppercase tracking-wider text-muted">
+                        {t(`difficulty.${level.difficulty}` as const)}
+                      </span>
                     </Link>
                   </li>
                 );
               })}
             </ul>
-          </section>
-        );
-      })}
+          )}
+
+          {page.pageCount > 1 ? (
+            <nav aria-label={t("levels.pagination")} className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <PlateKey
+                icon="back"
+                label={t("levels.prev")}
+                size="icon"
+                tone="night"
+                disabled={page.page <= 1}
+                onClick={() => update({ page: page.page - 1 })}
+                className="rtl:[&_svg]:-scale-x-100"
+              />
+              {pageSlots(page.page, page.pageCount).map((slot, i) =>
+                slot === "gap" ? (
+                  <span key={`gap-${i}`} aria-hidden="true" className="px-1 font-bold text-muted">
+                    …
+                  </span>
+                ) : (
+                  <PlateKey
+                    key={slot}
+                    tone={slot === page.page ? "orange" : "paper"}
+                    aria-current={slot === page.page ? "page" : undefined}
+                    label={t("levels.pageN", { n: slot })}
+                    className="min-w-12"
+                    onClick={() => update({ page: slot })}
+                  >
+                    {String(slot)}
+                  </PlateKey>
+                ),
+              )}
+              <PlateKey
+                icon="back"
+                label={t("levels.next")}
+                size="icon"
+                tone="night"
+                disabled={page.page >= page.pageCount}
+                onClick={() => update({ page: page.page + 1 })}
+                // The arrow icon points back; flip it for "next", and flip it again in RTL.
+                className="[&_svg]:-scale-x-100 rtl:[&_svg]:scale-x-100"
+              />
+            </nav>
+          ) : null}
+          {page.pageCount > 1 ? (
+            <p className="text-center text-sm text-muted">{t("levels.pageOf", { page: page.page, pages: page.pageCount })}</p>
+          ) : null}
+        </section>
+      </div>
     </div>
   );
 }

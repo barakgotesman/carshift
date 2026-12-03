@@ -54,7 +54,8 @@ function Confetti() {
  * Modal shown after the escape vehicle has left the board: a green CLEARED
  * plate drops in, the move count sits on a segment display, and the three
  * obvious next steps follow. A sun medal is struck onto the plate when the
- * shortest solution was used.
+ * shortest solution was used. On wide screens the result sits on the left and
+ * the actions on the right, so the dialog stays short enough for a laptop.
  *
  * @param props - See {@link CompletionDialogProps}.
  * @returns An accessible modal dialog.
@@ -70,9 +71,12 @@ export function CompletionDialog({ moves, optimal, nextLevelId, custom = false, 
         role="dialog"
         aria-modal="true"
         aria-labelledby="complete-title"
-        className="plate-drop relative flex w-full max-w-sm flex-col gap-4"
+        className="plate-drop relative flex w-full max-w-sm flex-col gap-4 lg:grid lg:max-w-3xl lg:grid-cols-2 lg:items-center lg:gap-6 sm:landscape:grid sm:landscape:max-w-3xl sm:landscape:grid-cols-2 sm:landscape:items-center sm:landscape:gap-6"
       >
-        <div className="plate plate-green bolts flex flex-col items-center gap-3 px-6 pb-5 pt-7 text-center">
+        {/* Banner and result stay together as one column on wide screens. */}
+        <div className="flex flex-col gap-4">
+        {/* `relative` anchors the medal to the banner, not to the whole dialog. */}
+        <div className="plate plate-green bolts relative flex flex-col items-center gap-3 px-6 pb-5 pt-7 text-center">
           {perfect ? (
             <span className="strike plate plate-sun absolute -top-5 end-3 grid h-16 w-16 place-items-center rounded-full text-center font-display text-[0.7rem] font-black uppercase leading-tight">
               {t("complete.perfectBadge")}
@@ -118,6 +122,8 @@ export function CompletionDialog({ moves, optimal, nextLevelId, custom = false, 
             ) : null}
             {nextLevelId ? null : <p className="text-muted">{t(custom ? "complete.mapDone" : "complete.allDone")}</p>}
           </div>
+        </div>
+
         </div>
 
         <div className="flex flex-col gap-3">
