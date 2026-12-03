@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createInitialState, type LevelDefinition } from "../../src/game/engine";
 import { PointerController } from "../../src/game/rendering";

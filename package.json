@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:fast": "vitest run --exclude \"tests/**/*-page.test.tsx\" --exclude \"tests/app*.test.tsx\" --exclude \"tests/import-export/import-panel.test.tsx\" --exclude \"tests/data/**\" --exclude \"tests/generator/**\" --exclude \"tests/goldens/**\" --exclude \"tests/solver/*-equivalence.test.ts\" --exclude \"tests/solver/*-edge-cases.test.ts\"",
     "test:e2e": "playwright test",
     "test:goldens": "vitest run -c vitest.goldens.config.ts",
     "assets": "node scripts/render-icons.mjs"

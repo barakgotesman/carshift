@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { GridMapper } from "../../src/game/rendering/GridMapper";
 import { PointerController } from "../../src/game/rendering/PointerController";

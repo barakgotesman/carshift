@@ -325,8 +325,16 @@ export function generateBatchSync(
 }
 
 /**
- * Generates levels while yielding to the event loop after every attempt,
- * reporting progress and honouring cancellation.
+ * Longest stretch (in milliseconds) the async generator works before handing control back to the
+ * event loop. One attempt takes well under a millisecond, and a hand-back costs a whole timer tick
+ * (about 4 to 13 ms), so yielding after every attempt spent most of the time waiting. Yielding about
+ * every 10 ms keeps input and rendering responsive without that waste.
+ */
+const SLICE_MS = 10;
+
+/**
+ * Generates levels, reporting progress after every attempt and honouring cancellation. It hands
+ * control back to the event loop about every {@link SLICE_MS} milliseconds, not after every attempt.
  *
  * @param config - Generator config.
  * @param count - Number of levels wanted.
@@ -340,12 +348,16 @@ export async function generateBatch(
   options: GenerationOptions & { onProgress?: (progress: GenerationProgress) => void } = {},
 ): Promise<BatchResult> {
   const run = generationRun(config, count, options);
+  let sliceStartedAt = performance.now();
   for (;;) {
     const step = run.next();
     if (step.done) return step.value;
     options.onProgress?.(step.value);
-    // Let input, timers and rendering run between candidates.
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    // Let input, timers and rendering run, but only once a slice of work has built up.
+    if (performance.now() - sliceStartedAt >= SLICE_MS) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      sliceStartedAt = performance.now();
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createInitialState, isSolved, serializeState, type Move } from "../../src/game/engine";
 import { createSession, levelAtState, reduceSession } from "../../src/features/gameplay/session";

@@ -1512,3 +1512,10 @@ this one together.
     minutes) and commit the new `goldens.json`. A stale golden fails with a message saying so.
 -   To see where test time goes: `npx vitest run --reporter=json --outputFile=perf.json`, then
     `node scripts/test-timings.cjs perf.json`. See `docs/solver-and-test-speed-plan.md`.
+-   `npm run test:fast` runs only the quick unit tests (a few seconds) for use while editing. The
+    quality gates still require the full `npm run test` before committing.
+-   Keep the suite fast: tests that render many level pictures stub `BoardThumb` (the real one is
+    tested in `tests/level-select/board-thumb.test.tsx`), the gameplay page test stubs the 3D
+    modules (jsdom has no WebGL), and pure-logic test files start with
+    `// @vitest-environment node`. If a test file is slow, time it with
+    `scripts/test-timings.cjs` before changing it.

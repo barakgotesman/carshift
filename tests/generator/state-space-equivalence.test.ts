@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_LEVELS } from "../../src/data/level-packs";
 import { createRng } from "../../src/game/generator";

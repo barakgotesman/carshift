@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { validateLevel, type ValidationCode } from "../../src/game/engine";
 import { makeLevel, simpleLevel, vehicle } from "./fixtures";

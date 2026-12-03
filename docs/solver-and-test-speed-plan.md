@@ -234,6 +234,21 @@ reasonable if a step needs it (explain the addition, per CLAUDE.md).
   Full suite: 423 tests, **24 s** (30 s before this step).
   Slowest file now: `tests/generator/generator.test.ts` at 11.6 s (next to profile).
 
+- **Steps 4 to 7 done (2026-12-03).**
+  - Step 4: 18 pure-logic test files run with `// @vitest-environment node`.
+  - Step 5: `npm run test:fast` (171 tests, about 8 s wall) next to the full `npm run test`; documented
+    in README and CLAUDE.md section 27.
+  - Step 6: `generateBatch` (async generator) and the async solver now yield by time slice (about
+    10 ms and 8 ms) instead of after every attempt or 512 expansions. Generator: 277 attempts took
+    3.7 s async vs 0.23 s sync, because each hand-back cost about 13 ms in jsdom; the async
+    generator test file fell from 5.0 s to 3.4 s. Async solve of the hardest level: 76 ms
+    (31 ms sync).
+  - Step 7: tsc, eslint and build clean; full suite run three times in a row, all 423 tests passing:
+    **17 s, 17 s, 18 s** (181 s at the start of this plan).
+  - Definition of done: under 30 s met; no flaky timeouts in three runs; every level still verified
+    on every run. Slowest files now are the UI page tests and `generator.test.ts` (about 3 s alone).
+    Not done: a per-file cap of 5 s is met alone but not while files run in parallel.
+
 ## Files touched so far
 
 - New: `src/game/solver/compact.ts`, `src/game/solver/state-space.ts`,

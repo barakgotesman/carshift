@@ -16,6 +16,7 @@ npm run dev        # start the dev server
 npm run typecheck  # strict TypeScript check
 npm run lint       # ESLint
 npm run test       # Vitest (single run); `npm run test:watch` for watch mode
+npm run test:fast  # Quick unit tests only (a few seconds): use while editing; run `npm run test` before committing
 npm run build      # typecheck + production build into dist/
 npm run preview    # serve the production build locally
 npx playwright install chromium   # once, to download the test browser

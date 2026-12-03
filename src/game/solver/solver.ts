@@ -44,8 +44,13 @@ export interface SolverResult {
 export const DEFAULT_MAX_VISITED_STATES = 500_000;
 export const DEFAULT_TIME_LIMIT_MS = 10_000;
 
-/** How many state expansions to run before offering to yield the thread. */
-const YIELD_EVERY = 512;
+/**
+ * Longest stretch (in milliseconds) the async solver works before offering to yield the thread. A
+ * hand-back to the event loop costs a whole timer tick (about 4 to 13 ms), and the search does
+ * hundreds of expansions per millisecond, so a fixed expansion count would spend most of the time
+ * waiting. About 8 ms keeps input and rendering responsive.
+ */
+const SLICE_MS = 8;
 /** How often (in expansions) the wall clock is read; reading it is far slower than a move. */
 const CLOCK_EVERY = 64;
 
@@ -76,7 +81,7 @@ const INITIAL_CAPACITY = 4096;
  *
  * @param level - Level to solve.
  * @param options - Search limits.
- * @yields Periodically (every {@link YIELD_EVERY} expansions) so callers may
+ * @yields Periodically (about every {@link SLICE_MS} ms of work) so callers may
  *   hand control back to the event loop.
  * @returns The final {@link SolverResult}.
  */
@@ -87,6 +92,8 @@ function* searchLevel(
   const maxVisited = options.maxVisitedStates ?? DEFAULT_MAX_VISITED_STATES;
   const timeLimit = options.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS;
   const startedAt = performance.now();
+  // Start of the current slice of work, reset whenever we yield.
+  let sliceStartedAt = startedAt;
   const { rows, cols } = level.board;
 
   let visitedStates = 1;
@@ -208,8 +215,15 @@ function* searchLevel(
   while (head < count) {
     // Limits are checked before each expansion so a slow level cannot overrun.
     if (options.signal?.aborted) return result({ solvable: false, truncated: true });
-    if (expandedStates % CLOCK_EVERY === 0 && performance.now() - startedAt >= timeLimit) {
-      return result({ solvable: false, truncated: true });
+    if (expandedStates % CLOCK_EVERY === 0) {
+      const now = performance.now();
+      if (now - startedAt >= timeLimit) return result({ solvable: false, truncated: true });
+      // Offer to yield once a slice of work has built up (callers that ignore it, like the
+      // synchronous solver, simply continue).
+      if (now - sliceStartedAt >= SLICE_MS) {
+        yield;
+        sliceStartedAt = performance.now();
+      }
     }
     const node = head++;
     const base = node * n;
@@ -280,8 +294,6 @@ function* searchLevel(
     if (solvedChild >= 0) {
       return result({ solvable: true, truncated: false, solution: reconstruct(solvedChild) });
     }
-
-    if (expandedStates % YIELD_EVERY === 0) yield;
   }
 
   // The queue emptied: every reachable state was seen and none was solved.
