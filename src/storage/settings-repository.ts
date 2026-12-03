@@ -10,9 +10,10 @@ import { runMigrations } from "./migrations";
  * Versions:
  * - 1: `{ language }`
  * - 2: adds sound, volume, reduced-motion mode and high contrast.
+ * - 3: adds `showTimer` (the timer always runs; this only hides it).
  */
 const STORAGE_KEY = "carshift.settings";
-const CURRENT_VERSION = 2;
+const CURRENT_VERSION = 3;
 
 /** Whether animations follow the OS preference or are forced on/off in-app. */
 export type MotionPreference = "system" | "reduced" | "full";
@@ -25,6 +26,8 @@ export interface Settings {
   volume: number;
   motion: MotionPreference;
   highContrast: boolean;
+  /** Show the play timer on the game screen. Hiding it never affects records. */
+  showTimer: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.5,
   motion: "system",
   highContrast: false,
+  showTimer: true,
 };
 
 const settingsSchema = z.object({
@@ -42,6 +46,7 @@ const settingsSchema = z.object({
   volume: z.number().min(0).max(1),
   motion: z.enum(["system", "reduced", "full"]),
   highContrast: z.boolean(),
+  showTimer: z.boolean(),
 });
 
 export interface SettingsRepository {
@@ -57,6 +62,8 @@ export const settingsRepository: SettingsRepository = {
       const migrated = runMigrations(JSON.parse(raw), CURRENT_VERSION, {
         // v1 only stored the language: keep it and default everything else.
         1: (data) => ({ ...DEFAULT_SETTINGS, ...data }),
+        // v2 had no timer setting: show it, as new players get.
+        2: (data) => ({ ...data, showTimer: true }),
       });
       const parsed = settingsSchema.safeParse(migrated);
       if (!parsed.success) return DEFAULT_SETTINGS;

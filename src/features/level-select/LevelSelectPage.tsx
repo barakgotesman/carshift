@@ -201,23 +201,21 @@ export function LevelSelectPage() {
                     <Link
                       to={`/play/${level.id}`}
                       aria-label={`${t("levels.open", { n: number, title: level.title })}${done ? `. ${t("levels.completed", { n: done.bestMoves })}` : ""}`}
-                      className="plate plate-night flex flex-col gap-2 p-2.5 transition-transform duration-100 active:translate-y-0.5 active:scale-[0.98]"
+                      className="plate plate-night flex h-full flex-col gap-2 p-2.5 transition-transform duration-100 active:translate-y-0.5 active:scale-[0.98]"
                     >
                       <BoardThumb level={level} className="w-full" />
                       <span className="well flex items-center justify-between px-2 py-1">
                         <SegmentDisplay value={number} digits={Math.max(2, String(number).length)} tone={done ? "green" : "paper"} height={22} />
                         {done ? (
-                          <span
-                            aria-hidden="true"
-                            className="flex items-center gap-1 font-display text-sm font-black tabular-nums text-transit"
-                          >
-                            <Icon name="check" size={14} />
-                            {done.bestMoves}
+                          // A shape cue only: records live in the game screen, not in the list.
+                          // The accessible name still says the level is solved.
+                          <span aria-hidden="true" className="text-transit">
+                            <Icon name="check" size={16} />
                           </span>
                         ) : null}
                       </span>
                       {/* Band by name as well as colour, since a filtered list mixes nothing but a full list does. */}
-                      <span className="px-0.5 text-xs font-bold uppercase tracking-wider text-muted">
+                      <span className="mt-auto px-0.5 text-xs font-bold uppercase tracking-wider text-muted">
                         {t(`difficulty.${level.difficulty}` as const)}
                       </span>
                     </Link>

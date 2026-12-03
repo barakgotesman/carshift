@@ -19,6 +19,11 @@ export interface LevelProgress {
   completedAt: string;
   /** How many times it has been completed. */
   completions: number;
+  /**
+   * Fastest finishing time in milliseconds. Optional: progress saved before the
+   * timer existed has none, and a missing value never invalidates the record.
+   */
+  bestTimeMs?: number;
 }
 
 /** Storage contract for progress (replaceable later). */
@@ -35,6 +40,8 @@ const levelEntrySchema = z.object({
   bestMoves: z.number().int().min(0).max(100_000),
   completedAt: z.string().max(40),
   completions: z.number().int().min(1).max(1_000_000),
+  // Capped at 24 hours: anything larger is corrupt data, not a real run.
+  bestTimeMs: z.number().int().min(0).max(86_400_000).optional(),
 });
 
 const fileSchema = z.object({
@@ -47,14 +54,44 @@ type ProgressFile = z.infer<typeof fileSchema>;
 
 const EMPTY: ProgressFile = { schemaVersion: CURRENT_VERSION, levels: {} };
 
+/** How one finished run compares with the player's earlier best. */
+export interface RunComparison {
+  /** True for the first clear or when this run used fewer moves than ever before. */
+  newMovesRecord: boolean;
+  /** True for the first timed clear or when this run was faster than ever before. */
+  newTimeRecord: boolean;
+}
+
+/**
+ * Compares a finished run with the saved record, so the completion dialog can
+ * say "New record!" without duplicating the rules used when saving.
+ *
+ * @param existing - Progress before this run, if any.
+ * @param moves - Moves used this run.
+ * @param timeMs - Time this run took, in milliseconds.
+ * @returns Which records this run set. Ties are not records.
+ */
+export function compareRun(
+  existing: LevelProgress | undefined,
+  moves: number,
+  timeMs: number | undefined,
+): RunComparison {
+  return {
+    newMovesRecord: !existing || moves < existing.bestMoves,
+    newTimeRecord:
+      timeMs !== undefined && (existing?.bestTimeMs === undefined || timeMs < existing.bestTimeMs),
+  };
+}
+
 /**
  * Combines an earlier record with a new completion: keeps the first
- * completion time and the best (lowest) move count.
+ * completion time, the best (lowest) move count and the best (fastest) time.
  *
  * @param existing - Previous progress for the level, if any.
  * @param levelId - Level that was just completed.
  * @param moves - Moves used this time.
  * @param now - Completion time (injectable for tests).
+ * @param timeMs - How long this run took in milliseconds, when it was timed.
  * @returns The updated progress; the input is not mutated.
  */
 export function recordCompletion(
@@ -62,14 +99,26 @@ export function recordCompletion(
   levelId: string,
   moves: number,
   now: Date = new Date(),
+  timeMs?: number,
 ): LevelProgress {
+  // Round so stored times are whole milliseconds, as the schema requires.
+  const time = timeMs === undefined ? undefined : Math.max(0, Math.round(timeMs));
   if (!existing) {
-    return { levelId, bestMoves: moves, completedAt: now.toISOString(), completions: 1 };
+    return {
+      levelId,
+      bestMoves: moves,
+      completedAt: now.toISOString(),
+      completions: 1,
+      ...(time !== undefined ? { bestTimeMs: time } : {}),
+    };
   }
+  const bestTime =
+    time === undefined ? existing.bestTimeMs : Math.min(existing.bestTimeMs ?? time, time);
   return {
     ...existing,
     bestMoves: Math.min(existing.bestMoves, moves),
     completions: existing.completions + 1,
+    ...(bestTime !== undefined ? { bestTimeMs: bestTime } : {}),
   };
 }
 

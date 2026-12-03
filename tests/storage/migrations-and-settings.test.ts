@@ -57,8 +57,30 @@ describe("settingsRepository", () => {
     expect(settingsRepository.load()).toEqual({ ...DEFAULT_SETTINGS, language: "he" });
   });
 
+  it("migrates version 2 data and turns the timer on", () => {
+    window.localStorage.setItem(
+      "carshift.settings",
+      JSON.stringify({
+        schemaVersion: 2,
+        language: "he",
+        soundEnabled: false,
+        volume: 0.3,
+        motion: "full",
+        highContrast: true,
+      }),
+    );
+    expect(settingsRepository.load()).toEqual({
+      language: "he",
+      soundEnabled: false,
+      volume: 0.3,
+      motion: "full",
+      highContrast: true,
+      showTimer: true,
+    });
+  });
+
   it("falls back to defaults for corrupt, invalid or newer data", () => {
-    const bad = ["{oops", JSON.stringify({ schemaVersion: 2, language: "fr" }), JSON.stringify({ schemaVersion: 99 })];
+    const bad = ["{oops", JSON.stringify({ schemaVersion: 3, language: "fr" }), JSON.stringify({ schemaVersion: 99 })];
     for (const value of bad) {
       window.localStorage.setItem("carshift.settings", value);
       expect(settingsRepository.load()).toEqual(DEFAULT_SETTINGS);

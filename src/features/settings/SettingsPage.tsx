@@ -141,6 +141,12 @@ export function SettingsPage() {
           checked={settings.highContrast}
           onChange={(highContrast) => update({ highContrast })}
         />
+        <LeverSwitch
+          label={t("settings.timer")}
+          checked={settings.showTimer}
+          onChange={(showTimer) => update({ showTimer })}
+        />
+        <p className="text-sm text-muted">{t("settings.timerNote")}</p>
       </Plate>
 
       <Plate title={t("settings.data")}>

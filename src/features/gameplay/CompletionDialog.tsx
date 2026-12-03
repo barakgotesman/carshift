@@ -1,14 +1,26 @@
+import { Icon } from "../../components/common/Icon";
 import { PlateKey } from "../../components/common/PlateKey";
-import { SegmentDisplay } from "../../components/common/SegmentDisplay";
+import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { useI18n } from "../../hooks/useI18n";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { formatTime } from "../../utils/format-time";
 
 /** Props of {@link CompletionDialog}. */
 export interface CompletionDialogProps {
   /** Moves the player used. */
   moves: number;
-  /** Shortest solution length, when the solver has verified it. */
+  /** How long the run took, in milliseconds. */
+  timeMs?: number;
+  /** Solver's shortest solution length, shown as a small yardstick (not the player's record). */
   optimal?: number;
+  /** The player's best move count for this level, including this run. */
+  bestMoves: number;
+  /** The player's fastest time for this level, including this run. */
+  bestTimeMs?: number;
+  /** This run set a new move-count record (or was the first clear). */
+  newMovesRecord: boolean;
+  /** This run set a new time record (or was the first timed clear). */
+  newTimeRecord: boolean;
   /** Id of the next level, or `undefined` after the last one. */
   nextLevelId?: string;
   /** True for a user-made map: the footer links to My Maps instead of the level list. */
@@ -50,6 +62,22 @@ function Confetti() {
 }
 
 /**
+ * Small badge for a new personal record. It carries a check mark and text, so
+ * it is never conveyed by colour alone.
+ *
+ * @param props - The (localised) label.
+ * @returns A badge element.
+ */
+function RecordTag({ label }: { label: string }) {
+  return (
+    <span className="flex items-center gap-1 rounded-full bg-transit px-2 py-0.5 text-[0.7rem] font-black uppercase tracking-wide text-ink">
+      <Icon name="check" size={12} />
+      {label}
+    </span>
+  );
+}
+
+/**
  * Modal shown after the escape vehicle has left the board: a green CLEARED
  * plate drops in, the move count sits on a segment display, and the three
  * obvious next steps follow. A sun medal is struck onto the plate when the
@@ -59,7 +87,18 @@ function Confetti() {
  * @param props - See {@link CompletionDialogProps}.
  * @returns An accessible modal dialog.
  */
-export function CompletionDialog({ moves, optimal, nextLevelId, custom = false, onReplay }: CompletionDialogProps) {
+export function CompletionDialog({
+  moves,
+  timeMs,
+  optimal,
+  bestMoves,
+  bestTimeMs,
+  newMovesRecord,
+  newTimeRecord,
+  nextLevelId,
+  custom = false,
+  onReplay,
+}: CompletionDialogProps) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const perfect = optimal !== undefined && moves <= optimal;
@@ -96,33 +135,56 @@ export function CompletionDialog({ moves, optimal, nextLevelId, custom = false, 
         </div>
 
         <div className="plate plate-night flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-around gap-3">
+          {/* This run. */}
+          <div className="flex items-start justify-around gap-3">
             <div className="flex flex-col items-center gap-1.5">
               <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.moves")}</span>
               <span className="well px-3 py-2">
                 <SegmentDisplay value={moves} digits={3} tone="sun" height={34} />
               </span>
             </div>
-            {optimal !== undefined ? (
+            {timeMs !== undefined ? (
               <div className="flex flex-col items-center gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.best")}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.time")}</span>
                 <span className="well px-3 py-2">
-                  <SegmentDisplay value={optimal} digits={3} tone="green" height={34} />
+                  <SegmentClock ms={timeMs} tone="paper" height={34} />
+                  <span className="sr-only">{formatTime(timeMs, true)}</span>
                 </span>
               </div>
             ) : null}
           </div>
+
+          {/* Personal records (these include this run, so a new record shows as the best). */}
+          <div className="well flex flex-col gap-2 px-3 py-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("complete.yourBest")}</span>
+            <div className="flex items-center justify-around gap-3">
+              <div className="flex flex-col items-center gap-1">
+                <span className="font-display text-xl font-black tabular-nums">{bestMoves}</span>
+                <span className="text-xs text-muted">{t("complete.bestMoves")}</span>
+                {newMovesRecord ? <RecordTag label={t("complete.newRecord")} /> : null}
+              </div>
+              {bestTimeMs !== undefined ? (
+                <div className="flex flex-col items-center gap-1">
+                  <span dir="ltr" className="font-display text-xl font-black tabular-nums">
+                    {formatTime(bestTimeMs, true)}
+                  </span>
+                  <span className="text-xs text-muted">{t("complete.bestTime")}</span>
+                  {newTimeRecord ? <RecordTag label={t("complete.newRecord")} /> : null}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
           <div className="flex flex-col gap-1 text-center">
             <p className="font-semibold">{t("complete.moves", { n: moves })}</p>
-            {perfect ? (
-              <p className="text-muted">{t("complete.perfect")}</p>
-            ) : optimal !== undefined ? (
-              <p className="text-muted">{t("complete.best", { n: optimal })}</p>
+            {perfect ? <p className="text-muted">{t("complete.perfect")}</p> : null}
+            {/* What the solver found: a yardstick, not the player's record. */}
+            {optimal !== undefined ? (
+              <p className="text-xs text-muted">{t("complete.solver", { n: optimal })}</p>
             ) : null}
             {nextLevelId ? null : <p className="text-muted">{t(custom ? "complete.mapDone" : "complete.allDone")}</p>}
           </div>
         </div>
-
         </div>
 
         <div className="flex flex-col gap-3">

@@ -31,6 +31,10 @@ describe("gameplay page", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en["complete.title"])).toBeInTheDocument();
     expect(within(dialog).getByText(/^You escaped in \d+ moves?\.$/)).toBeInTheDocument();
+    // The player's own record comes first and is marked new; the solver's number is a small yardstick.
+    expect(within(dialog).getByText(en["complete.yourBest"])).toBeInTheDocument();
+    expect(within(dialog).getAllByText(en["complete.newRecord"]).length).toBeGreaterThan(0);
+    expect(within(dialog).getByText(/^Solver's best: \d+ moves?$/)).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: en["complete.next"] })).toBeInTheDocument();
   });
 
@@ -56,6 +60,48 @@ describe("gameplay page", () => {
     expect(redo).toBeEnabled();
     await user.click(redo);
     expect(screen.getByText("Moves: 1")).toBeInTheDocument();
+  });
+
+  it("pauses and resumes: the dialog covers the board and Resume (or Escape) returns to play", async () => {
+    window.location.hash = "#/play/starter-01";
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Level 1" })).toBeInTheDocument();
+    expect(screen.getByText(/^Time: 0:00$/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: en["game.pause"] }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(en["pause.title"])).toBeInTheDocument();
+    // The board cannot be played (or studied) while paused.
+    expect(document.querySelector(".board-region")).toHaveAttribute("inert");
+
+    await user.click(within(dialog).getByRole("button", { name: en["pause.resume"] }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector(".board-region")).not.toHaveAttribute("inert");
+
+    await user.click(screen.getByRole("button", { name: en["game.pause"] }));
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("hides the timer when it is switched off in settings", async () => {
+    window.localStorage.setItem(
+      "carshift.settings",
+      JSON.stringify({
+        schemaVersion: 3,
+        language: "en",
+        soundEnabled: true,
+        volume: 0.5,
+        motion: "system",
+        highContrast: false,
+        showTimer: false,
+      }),
+    );
+    window.location.hash = "#/play/starter-01";
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Level 1" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Time: /)).toBeNull();
   });
 
   it("shows a friendly message for an unknown level", async () => {

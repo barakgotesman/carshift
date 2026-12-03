@@ -20,7 +20,7 @@ describe("settings and progress in the app", () => {
     expect(document.documentElement.dataset.contrast).toBe("high");
     expect(document.documentElement.dataset.motion).toBe("reduced");
     const saved = JSON.parse(window.localStorage.getItem("carshift.settings") ?? "{}");
-    expect(saved).toMatchObject({ schemaVersion: 2, highContrast: true, motion: "reduced" });
+    expect(saved).toMatchObject({ schemaVersion: 3, highContrast: true, motion: "reduced" });
   });
 
   it("offers Continue at the first unfinished level and marks finished levels", async () => {

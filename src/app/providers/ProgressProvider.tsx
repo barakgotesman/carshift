@@ -46,9 +46,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const recordCompletion = useCallback((levelId: string, moves: number) => {
+  const recordCompletion = useCallback((levelId: string, moves: number, timeMs?: number) => {
     setProgress((current) => {
-      const next = combineCompletion(current[levelId], levelId, moves);
+      const next = combineCompletion(current[levelId], levelId, moves, new Date(), timeMs);
       progressRepository.saveProgress(next).catch((error: unknown) => {
         setStorageError(toStorageError(error).kind);
       });

@@ -9,7 +9,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { DIFFICULTY_ORDER, getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
 import { PlateKey } from "../../components/common/PlateKey";
-import { SegmentDisplay } from "../../components/common/SegmentDisplay";
+import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import {
   canApplyMove,
   getLegalMoves,
@@ -24,9 +24,24 @@ import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
 import { playSound } from "../../hooks/useSound";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { useSettings } from "../../hooks/useSettings";
+import { useStopwatch } from "../../hooks/useStopwatch";
+import { compareRun, type RunComparison } from "../../storage/progress-repository";
+import { formatTime } from "../../utils/format-time";
 import { CompletionDialog } from "./CompletionDialog";
+import { PauseDialog } from "./PauseDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
 import { createSession, levelAtState, reduceSession } from "./session";
+
+/** What the completion dialog shows about the run that just finished. */
+interface RunResult extends RunComparison {
+  moves: number;
+  timeMs: number;
+  /** Player's best move count after this run. */
+  bestMoves: number;
+  /** Player's fastest time after this run. */
+  bestTimeMs: number;
+}
 
 /** Hint search limits: small so a hint always arrives quickly. */
 const HINT_BUDGET = { maxVisitedStates: 200_000, timeLimitMs: 3_000 } as const;
@@ -86,7 +101,16 @@ export function GameplayPage() {
 function GameSession({ level, custom }: { level: LevelDefinition; custom: boolean }) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
-  const { markPlayed, recordCompletion } = useProgress();
+  const { markPlayed, recordCompletion, progress } = useProgress();
+  const { settings } = useSettings();
+  const watch = useStopwatch();
+  const [paused, setPaused] = useState(false);
+  const [result, setResult] = useState<RunResult | null>(null);
+  // Latest saved progress, read when a run finishes (before it is recorded).
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
   const boardRef = useRef<GameBoardHandle>(null);
   const [session, dispatch] = useReducer(
     (current: ReturnType<typeof createSession>, action: Parameters<typeof reduceSession>[2]) =>
@@ -108,6 +132,25 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   useEffect(() => {
     presentKeyRef.current = presentKey;
   }, [presentKey]);
+
+  // One rule decides whether the clock runs: it has started (first move), the game
+  // is not paused and the level is not solved. This also resumes it after an undo
+  // out of a solved position.
+  const { begun, start: startWatch, pause: pauseWatch } = watch;
+  useEffect(() => {
+    if (!begun) return;
+    if (paused || solved) pauseWatch();
+    else startWatch();
+  }, [begun, paused, solved, startWatch, pauseWatch]);
+
+  // Switching tabs or minimising pauses the game, so time away is never counted.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.hidden && begun && !solved) setPaused(true);
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [begun, solved]);
 
   // Remember which level was opened so "Continue" can resume here.
   useEffect(() => {
@@ -149,6 +192,8 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     (move: Move) => {
       if (!canApplyMove(level, session.present, move)) return;
       dispatch({ type: "move", move });
+      // The clock starts on the first move, so time spent thinking before it is free.
+      watch.start();
       // Sound only after the engine accepted the move: a swoosh, then the settle "tock"
       // scheduled to land roughly when the slide animation ends.
       playSound("vehicle-slide");
@@ -156,7 +201,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
       setCelebrated(false);
       setMessage(t("game.moved", { name: nameOf(move.vehicleId), n: session.present.moveCount + 1 }));
     },
-    [level, session.present, t, nameOf],
+    [level, session.present, t, nameOf, watch],
   );
 
   /**
@@ -273,12 +318,28 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
    */
   const runHistory = (type: "undo" | "redo" | "restart") => {
     dispatch({ type });
+    // Restarting begins a fresh timed attempt; undo and redo keep the clock going.
+    if (type === "restart") watch.reset();
+    setResult(null);
     // The control deck is exempt from the global click sound, so history keys click here.
     playSound("ui-click");
     setCelebrated(false);
     setSelectedId(null);
     setMessage("");
   };
+
+  /**
+   * Pauses or resumes the game (the clock follows through the effect above).
+   *
+   * @param next - True to pause, false to resume.
+   */
+  const setPausedWithSound = (next: boolean) => {
+    playSound("ui-click");
+    setPaused(next);
+  };
+
+  // The player's saved record for this level (fastest time and fewest moves), if any.
+  const record = progress[level.id];
 
   const horizontal = selected?.orientation !== "vertical";
   const controlsDisabled = !selected || solved;
@@ -287,7 +348,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
 
   return (
     <div className="game-screen mx-auto flex w-full max-w-xl flex-col gap-3 pb-3 pt-3">
-      {/* HUD plate: back key, level number with its difficulty pips, move counter. */}
+      {/* HUD plate: level details (back key, level number, difficulty) on the left; run stats (moves, time) on the right. */}
       <div className="plate plate-night flex items-center justify-between gap-3 px-3 py-2.5">
         <PlateKey
           to={custom ? "/my-maps" : "/levels"}
@@ -324,18 +385,39 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             {t(`difficulty.${level.difficulty}` as const)}
           </span>
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
-            {t("hud.moves")}
-          </span>
-          <span className="well px-2.5 py-1.5">
-            <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={26} />
-          </span>
-          <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
+        {/* Run stats: moves and time share one recessed panel, so they read as one group and the
+            level details on the left read as another. The divider is a shape cue, not just spacing. */}
+        <div className="well flex items-stretch divide-x divide-paper/15">
+          <div className="flex flex-col items-center gap-1 px-2.5 py-1.5">
+            <span aria-hidden="true" className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
+              {t("hud.moves")}
+            </span>
+            <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={24} />
+            <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
+            {/* Personal record for this level. A dash until the level is first solved, so the
+                panel keeps its size when the first record appears. */}
+            <span className="text-[0.65rem] font-semibold tabular-nums text-muted">
+              {t("hud.best", { value: record ? record.bestMoves : "–" })}
+            </span>
+          </div>
+          {settings.showTimer ? (
+            <div className="flex flex-col items-center gap-1 px-2.5 py-1.5">
+              <span aria-hidden="true" className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
+                {t("hud.time")}
+              </span>
+              {/* Same lit-segment look as the move counter. The text label is not live: announcing
+                  every second would drown out the game messages. */}
+              <SegmentClock ms={watch.displayMs} tone="paper" height={24} />
+              <span className="sr-only">{t("game.time", { time: formatTime(watch.displayMs) })}</span>
+              <span dir="ltr" className="text-[0.65rem] font-semibold tabular-nums text-muted">
+                {t("hud.best", { value: record?.bestTimeMs !== undefined ? formatTime(record.bestTimeMs) : "–" })}
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <div inert={showComplete} className="board-region min-h-0 flex-1">
+      <div inert={showComplete || paused} className="board-region min-h-0 flex-1">
         <GameBoard
           handleRef={boardRef}
           level={level}
@@ -352,7 +434,18 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           onExitComplete={() => {
             playSound("level-complete");
             setCelebrated(true);
-            recordCompletion(level.id, present.moveCount);
+            // The clock stopped when the level was solved, so this is the run's final time.
+            const timeMs = Math.round(watch.read());
+            const previous = progressRef.current[level.id];
+            const comparison = compareRun(previous, present.moveCount, timeMs);
+            setResult({
+              ...comparison,
+              moves: present.moveCount,
+              timeMs,
+              bestMoves: Math.min(previous?.bestMoves ?? present.moveCount, present.moveCount),
+              bestTimeMs: Math.min(previous?.bestTimeMs ?? timeMs, timeMs),
+            });
+            recordCompletion(level.id, present.moveCount, timeMs);
           }}
           onKeyDown={handleKeyDown}
         />
@@ -410,6 +503,9 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             <PlateKey size="tile" icon="restart" onClick={() => runHistory("restart")}>
               <span className="deck-label">{t("game.restart")}</span>
             </PlateKey>
+            <PlateKey size="tile" icon="pause" disabled={solved} onClick={() => setPausedWithSound(true)}>
+              <span className="deck-label">{t("game.pause")}</span>
+            </PlateKey>
             <PlateKey
               size="tile"
               tone="sun"
@@ -423,9 +519,27 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         </div>
       </div>
 
-      {showComplete ? (
+      {paused && !solved ? (
+        <PauseDialog
+          elapsedMs={watch.displayMs}
+          leaveTo={custom ? "/my-maps" : "/levels"}
+          leaveLabel={t(custom ? "game.myMaps" : "game.levels")}
+          onResume={() => setPausedWithSound(false)}
+          onRestart={() => {
+            setPaused(false);
+            runHistory("restart");
+          }}
+        />
+      ) : null}
+
+      {showComplete && result ? (
         <CompletionDialog
-          moves={present.moveCount}
+          moves={result.moves}
+          timeMs={result.timeMs}
+          bestMoves={result.bestMoves}
+          bestTimeMs={result.bestTimeMs}
+          newMovesRecord={result.newMovesRecord}
+          newTimeRecord={result.newTimeRecord}
           optimal={optimal}
           nextLevelId={nextLevel?.id}
           custom={custom}
