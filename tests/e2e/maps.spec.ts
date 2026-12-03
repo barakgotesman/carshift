@@ -7,7 +7,9 @@ test.describe("map creator, sharing and import", () => {
     const title = "E2E round trip";
     await page.goto("/#/create");
     await page.getByRole("button", { name: en["edit.addCar"], exact: true }).click();
+    await page.getByRole("tab", { name: en["edit.details"] }).click();
     await page.getByLabel(en["edit.name"]).fill(title);
+    await page.getByRole("tab", { name: en["edit.tab.check"] }).click();
     await page.getByRole("button", { name: en["edit.check"], exact: true }).click();
     await expect(page.getByText(/Verified: solvable in \d+ move/)).toBeVisible();
     await page.getByRole("button", { name: en["edit.save"], exact: true }).click();

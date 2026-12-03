@@ -238,5 +238,8 @@
   "levels.prev": "העמוד הקודם",
   "levels.next": "העמוד הבא",
   "levels.pageN": "עמוד {n}",
-  "levels.pageOf": "עמוד {page} מתוך {pages}"
+  "levels.pageOf": "עמוד {page} מתוך {pages}",
+  "edit.panels": "כלי המפה",
+  "edit.tab.vehicles": "רכבים",
+  "edit.tab.check": "בדיקה ושמירה"
 }

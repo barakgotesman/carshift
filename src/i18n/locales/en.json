@@ -238,5 +238,8 @@
   "levels.prev": "Previous page",
   "levels.next": "Next page",
   "levels.pageN": "Page {n}",
-  "levels.pageOf": "Page {page} of {pages}"
+  "levels.pageOf": "Page {page} of {pages}",
+  "edit.panels": "Map tools",
+  "edit.tab.vehicles": "Vehicles",
+  "edit.tab.check": "Check & save"
 }

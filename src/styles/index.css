@@ -422,6 +422,18 @@ body {
   }
 }
 
+/*
+ * A side panel that stays in view while the other column scrolls, but only on
+ * screens tall enough to show it whole. A pinned panel taller than the viewport
+ * would stay cut off at the bottom for as long as the page scrolls.
+ */
+@media (min-width: 1024px) and (min-height: 40rem) {
+  .pin-when-tall {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
 /* Short phones: direction keys join the action row (six icon keys) so the board keeps the screen. */
 @media (max-height: 640px) and (orientation: portrait) {
   .deck {

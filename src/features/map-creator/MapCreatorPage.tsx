@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { Link, useParams } from "react-router-dom";
 import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
+import { TabList, TabPanel, type TabItem } from "../../components/common/Tabs";
 import { DIFFICULTY_ORDER } from "../../data/level-packs";
 import { validateLevel, type Difficulty, type ExitSide, type LevelDefinition, type Orientation } from "../../game/engine";
 import { verifyLevel, type VerificationResult } from "../../game/solver";
@@ -101,6 +102,8 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
   const [notice, setNotice] = useState("");
   const [checking, setChecking] = useState(false);
   const [saved, setSaved] = useState<boolean>(existing !== undefined);
+  // The four tool panels share one slot, so the page is a board plus one panel instead of a long scroll.
+  const [tab, setTab] = useState("vehicles");
   const [verification, setVerification] = useState<{ key: string; result: VerificationResult } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -184,6 +187,18 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
     }
   };
   const metrics = fresh?.analysis?.metrics;
+  // The Check tab carries the problem count and a check mark once verified, so the result is
+  // visible from any tab.
+  const tabs: TabItem[] = [
+    { id: "vehicles", label: t("edit.tab.vehicles") },
+    { id: "exit", label: t("edit.exit") },
+    { id: "details", label: t("edit.details") },
+    {
+      id: "check",
+      label: problems.length > 0 ? `${t("edit.tab.check")} (${problems.length})` : t("edit.tab.check"),
+      ...(fresh?.status === "verified" ? { icon: "check" as const } : {}),
+    },
+  ];
 
   /**
    * Adds a vehicle, or reports that the board is full.
@@ -212,8 +227,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
 
       {/* Wide screens pin the board and its history keys on the left; the tool panels scroll on the right. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-8">
-      {/* The board is capped by viewport height so it never needs scrolling to reach its keys. */}
-      <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:mx-auto lg:w-full lg:max-w-[max(26rem,calc(100dvh-16rem))]">
+      {/* The board is a square, so capping its width caps its height. 11rem covers the status line, the
+          history keys, the gaps and the pinned offset, so the whole column fits the viewport and nothing
+          is cut off while the panels scroll. The 15rem floor keeps the board usable on very short screens. */}
+      <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:mx-auto lg:w-full lg:max-w-[max(15rem,calc(100dvh-11rem))]">
       <EditorBoard
         draft={draft}
         selectedId={state.selectedId}
@@ -258,7 +275,9 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
       </div>
 
       <div className="flex flex-col gap-4">
-      <Plate title={t("edit.add")}>
+      <TabList tabs={tabs} active={tab} onChange={setTab} label={t("edit.panels")} />
+      <TabPanel id="vehicles" active={tab === "vehicles"}>
+      <Plate>
         <div className="flex gap-2" role="group" aria-label={t("edit.add")}>
           {(["horizontal", "vertical"] as const).map((o) => (
             <PlateKey key={o} pressed={orientation === o} onClick={() => setOrientation(o)} className="flex-1">
@@ -307,8 +326,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
           ))}
         </ul>
       </Plate>
+      </TabPanel>
 
-      <Plate title={t("edit.exit")}>
+      <TabPanel id="exit" active={tab === "exit"}>
+      <Plate>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t("edit.exitSide")}>
           {EXIT_SIDES.map((side: ExitSide) => (
             <PlateKey
@@ -333,8 +354,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
           ))}
         </div>
       </Plate>
+      </TabPanel>
 
-      <Plate title={t("edit.details")}>
+      <TabPanel id="details" active={tab === "details"}>
+      <Plate>
         <label className="flex flex-col gap-1 text-sm font-bold">
           {t("edit.name")}
           <input
@@ -390,8 +413,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
           </PlateKey>
         ) : null}
       </Plate>
+      </TabPanel>
 
-      <Plate title={t("edit.check")}>
+      <TabPanel id="check" active={tab === "check"}>
+      <Plate>
         {problems.length > 0 ? (
           <div role="alert" className="flex flex-col gap-1">
             <p className="text-sm font-bold uppercase tracking-wider text-sun">{t("edit.problems")}</p>
@@ -450,6 +475,7 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         </div>
         <p className="text-sm text-muted">{t("edit.saveNeedsCheck")}</p>
       </Plate>
+      </TabPanel>
 
       </div>
       </div>
