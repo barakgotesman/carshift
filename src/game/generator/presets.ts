@@ -67,68 +67,71 @@ type PresetFields = Pick<
  * measured difficulty score, never by these numbers.
  */
 export const GENERATOR_PRESETS: Record<Difficulty, PresetFields> = {
+  // Tuned to the bundled pack (see CLAUDE.md section 27): starter levels need 4-6 moves, easy 7-10,
+  // medium 11-15, hard 16-22, expert 23-33 and challenge 30-45, with 6 to 14 vehicles. The measured
+  // difficulty score still decides acceptance; these numbers only steer construction.
   starter: {
     difficulties: ["starter"],
-    minVehicles: 3,
-    maxVehicles: 4,
-    truckRatio: 0,
-    targetMoves: { min: 2, max: 3 },
-    minimumMoves: 2,
+    minVehicles: 4,
+    maxVehicles: 8,
+    truckRatio: 0.15,
+    targetMoves: { min: 3, max: 6 },
+    minimumMoves: 3,
     maxIdleRatio: 0.5,
-    // With only 3–4 vehicles, "one vehicle differs" covers a large share of
-    // all possible layouts, so only exact repeats count as duplicates.
     nearDuplicateDistance: 0,
   },
   easy: {
     difficulties: ["easy"],
-    minVehicles: 5,
-    maxVehicles: 6,
-    truckRatio: 0.15,
-    targetMoves: { min: 3, max: 5 },
-    minimumMoves: 3,
-    maxIdleRatio: 0.45,
+    minVehicles: 7,
+    maxVehicles: 11,
+    truckRatio: 0.25,
+    targetMoves: { min: 7, max: 10 },
+    minimumMoves: 6,
+    maxIdleRatio: 0.5,
     nearDuplicateDistance: 1,
   },
   medium: {
     difficulties: ["medium"],
-    minVehicles: 7,
-    maxVehicles: 9,
+    minVehicles: 8,
+    maxVehicles: 12,
     truckRatio: 0.3,
-    targetMoves: { min: 5, max: 9 },
-    minimumMoves: 3,
-    maxIdleRatio: 0.55,
+    targetMoves: { min: 11, max: 15 },
+    minimumMoves: 9,
+    maxIdleRatio: 0.5,
     nearDuplicateDistance: 1,
   },
   hard: {
     difficulties: ["hard"],
     minVehicles: 9,
-    maxVehicles: 11,
+    maxVehicles: 13,
     truckRatio: 0.3,
-    targetMoves: { min: 8, max: 14 },
-    minimumMoves: 5,
-    maxIdleRatio: 0.5,
+    targetMoves: { min: 16, max: 22 },
+    minimumMoves: 13,
+    maxIdleRatio: 0.45,
     nearDuplicateDistance: 1,
   },
   expert: {
     difficulties: ["expert"],
-    minVehicles: 11,
+    minVehicles: 10,
     maxVehicles: 13,
     truckRatio: 0.3,
-    targetMoves: { min: 10, max: 30 },
-    minimumMoves: 8,
-    maxIdleRatio: 0.3,
+    targetMoves: { min: 23, max: 33 },
+    minimumMoves: 20,
+    maxIdleRatio: 0.35,
     nearDuplicateDistance: 1,
   },
-  // The scorer never suggests "challenge" (it is hand-curated), so candidates
-  // for it are built like expert ones and must land in the expert band.
+  // Random construction practically never reaches challenge depth (7,478 attempts in two minutes
+  // found none): real challenge levels come from the offline state-space search (CLAUDE.md
+  // section 27). So this preset also accepts expert results, which are labelled by what was
+  // measured, and the player gets the hardest levels the generator can find rather than nothing.
   challenge: {
-    difficulties: ["expert"],
-    minVehicles: 12,
+    difficulties: ["challenge", "expert"],
+    minVehicles: 10,
     maxVehicles: 14,
     truckRatio: 0.3,
-    targetMoves: { min: 14, max: 40 },
-    minimumMoves: 10,
-    maxIdleRatio: 0.3,
+    targetMoves: { min: 30, max: 45 },
+    minimumMoves: 27,
+    maxIdleRatio: 0.35,
     nearDuplicateDistance: 1,
   },
 };
@@ -152,8 +155,9 @@ export function createGeneratorConfig(
     strategies: ["reverse-solve", "random-placement", "mutation"],
     maxAttemptsPerLevel: 200,
     timeBudgetMs: 20_000,
-    solverMaxVisitedStates: 60_000,
-    solverTimeLimitMs: 750,
+    // Same budget the game uses for hints: the bundled levels need at most about 35,000 states.
+    solverMaxVisitedStates: 150_000,
+    solverTimeLimitMs: 1500,
     ...GENERATOR_PRESETS[target],
     ...overrides,
   };

@@ -58,8 +58,14 @@ export interface DifficultyConfig {
 }
 
 /**
- * Default configuration. "challenge" is intentionally never suggested: it
- * is reserved for hand-curated puzzles chosen by an author.
+ * Default configuration, calibrated against the 170 bundled levels (the cut-off scores below are
+ * the ones that best reproduce their authored bands: 85% land in exactly the band they were
+ * authored in and all of them within one band; the misses are the genuine overlap between the
+ * expert band at 23-33 moves and the challenge band at 30-45 moves). To recalibrate after adding
+ * levels, run `tests/levels/calibrate.levels.ts` (see CLAUDE.md section 27).
+ *
+ * Maps made in the editor are classified with this configuration, including "challenge": the app
+ * decides, the author does not pick.
  */
 export const DEFAULT_DIFFICULTY_CONFIG: DifficultyConfig = {
   weights: {
@@ -73,12 +79,13 @@ export const DEFAULT_DIFFICULTY_CONFIG: DifficultyConfig = {
     averageBranchingFactor: 0.2,
   },
   thresholds: [
-    { below: 10, difficulty: "starter" },
-    { below: 16, difficulty: "easy" },
-    { below: 24, difficulty: "medium" },
-    { below: 34, difficulty: "hard" },
+    { below: 34, difficulty: "starter" },
+    { below: 51, difficulty: "easy" },
+    { below: 63, difficulty: "medium" },
+    { below: 88, difficulty: "hard" },
+    { below: 108, difficulty: "expert" },
   ],
-  top: "expert",
+  top: "challenge",
 };
 
 /** One line of the explainable score: value × weight = contribution. */

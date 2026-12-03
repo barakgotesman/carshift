@@ -228,8 +228,9 @@ explainable and tuneable. Do not classify difficulty using vehicle count
 or minimum moves alone. A level with a short solution can still be
 difficult if its dependencies are unintuitive.
 
-Allow level authors to override the suggested difficulty, but show the
-measured metrics in the editor.
+The map editor assigns the difficulty itself from the measured score (decision 2026-12-03:
+authors do not pick it, so a map cannot be mislabelled). The measured metrics and the band
+are shown on the Check tab. Existing maps keep their stored band until they are saved again.
 
 ### Age-friendly options
 
@@ -1526,3 +1527,20 @@ few minutes it reached 45 moves.
     modules (jsdom has no WebGL), and pure-logic test files start with
     `// @vitest-environment node`. If a test file is slow, time it with
     `scripts/test-timings.cjs` before changing it.
+
+### Difficulty classification and calibration
+
+-   `DEFAULT_DIFFICULTY_CONFIG` (`src/game/solver/difficulty.ts`) holds the cut-off scores. They were
+    fitted to the 170 bundled levels: starter below 34, easy below 51, medium below 63, hard
+    below 88, expert below 108, otherwise challenge. 85% of bundled levels land in exactly their
+    authored band and all of them within one band (expert and challenge genuinely overlap at 30-33
+    moves). The old thresholds were far off (nearly every level scored "expert").
+-   After adding levels or changing the score weights, recalibrate:
+    `npx vitest run -c vitest.levels.config.ts tests/levels/calibrate.levels.ts` writes
+    `tmp-levels/calibrate.txt` (score per band plus one CSV row per level) so the cut-offs can be
+    refitted. Do not hand-tune the numbers without that data.
+-   The in-app generator presets (`src/game/generator/presets.ts`) follow the pack: starter 3-6
+    moves, easy 7-10, medium 11-15, hard 16-22, expert 23-33. Random construction cannot reach
+    challenge depth (7,478 attempts in two minutes found none), so the challenge preset also accepts
+    expert results, labelled by what was measured. Real challenge levels come from the offline
+    state-space search above. Measure generation speed with `tests/levels/generator-probe.levels.ts`.
