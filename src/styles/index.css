@@ -358,11 +358,57 @@ body {
 }
 
 /*
- * Gameplay screen: exactly one viewport tall so the board never needs page
- * scrolling. Very short screens fall back to a minimum height and may scroll.
+ * Always reserve room for the vertical scrollbar. Without this, a page tall
+ * enough to scroll is narrower than one that is not, so the centred layout
+ * jumps sideways by the scrollbar's width when you move between them.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+/*
+ * Heights of the fixed bars. Screens that must fill the viewport (the home
+ * hero, the game) subtract these, so the numbers live in one place.
+ */
+:root {
+  --site-header-h: 4.5rem;
+  --site-footer-h: 3.5rem;
+  --game-header-h: 2.75rem;
+  --game-footer-h: 2rem;
+}
+
+/* The game footer only shows when there is height to spare: under 46rem the board needs it. */
+@media (max-height: 46rem) {
+  :root {
+    --game-footer-h: 0rem;
+  }
+  .game-footer {
+    display: none;
+  }
+}
+
+/* Phones turned sideways have no room for either bar. */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --game-header-h: 0rem;
+    --game-footer-h: 0rem;
+  }
+  .game-header,
+  .game-footer {
+    display: none;
+  }
+}
+
+/*
+ * Gameplay screen: exactly one viewport tall, minus the slim game bars, so the
+ * board never needs page scrolling. Very short screens fall back to a minimum
+ * height and may scroll.
  */
 .game-screen {
-  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  height: calc(
+    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--game-header-h) -
+      var(--game-footer-h)
+  );
   min-height: 34rem;
 }
 

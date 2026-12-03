@@ -1,22 +1,25 @@
-import { Link, Outlet, useMatch } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
 import { useI18n } from "../../hooks/useI18n";
-import { LanguageSwitcher } from "../common/LanguageSwitcher";
-import { Wordmark } from "../common/Wordmark";
 import { StorageNotice } from "../feedback/StorageNotice";
+import { GameFooter } from "./GameFooter";
+import { GameHeader } from "./GameHeader";
+import { SiteFooter } from "./SiteFooter";
+import { SiteHeader } from "./SiteHeader";
 
 /**
- * Page frame: skip link, wordmark + language switch, storage notice and the
- * routed content. The plate-grid ground comes from `body`. While a level is
- * open the header is dropped: the game HUD owns the top of the screen and the
- * board needs every pixel of height.
+ * Page frame: skip link, header, storage notice, the routed content and footer.
+ * The plate-grid ground comes from `body`. While a level is open the full
+ * header and footer give way to slim game bars (hidden on short screens): the
+ * game HUD owns the rest of the top and the board needs the height.
  *
  * @returns The app shell.
  */
 export function AppShell() {
   const { t } = useI18n();
   const playing = useMatch("/play/:levelId") !== null;
-  // Settings already carries a language plate, so the header switch would be a duplicate.
-  const onSettings = useMatch("/settings") !== null;
+  // The language switch lives on the landing page (here in the header) and in Settings (its own plate).
+  // Other screens do not repeat it, so they stay focused on their own task.
+  const onHome = useMatch("/") !== null;
   return (
     <div className="flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-paper">
       <a
@@ -25,18 +28,12 @@ export function AppShell() {
       >
         {t("app.skipToContent")}
       </a>
-      {playing ? null : (
-        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-3 lg:max-w-6xl lg:px-8 lg:py-5">
-          <Link to="/" aria-label={t("app.name")} className="rounded-xl">
-            <Wordmark />
-          </Link>
-          {onSettings ? null : <LanguageSwitcher />}
-        </header>
-      )}
+      {playing ? <GameHeader /> : <SiteHeader showLanguage={onHome} />}
       <StorageNotice />
-      <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-6xl px-3 lg:px-6" : "max-w-3xl px-4 pb-10 lg:max-w-6xl lg:px-8 lg:pb-14"}`}>
+      <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-6xl px-3 lg:px-6" : "max-w-3xl px-4 pb-10 lg:max-w-6xl lg:px-8 lg:pb-6"}`}>
         <Outlet />
       </main>
+      {playing ? <GameFooter /> : <SiteFooter />}
     </div>
   );
 }

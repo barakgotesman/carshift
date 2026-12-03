@@ -60,9 +60,9 @@ export function HomePage() {
   const solved = BUILT_IN_LEVELS.filter((level) => progress[level.id]).length;
 
   return (
-    // Wide screens: the title screen is exactly one viewport tall (the header and page padding take
-    // about 10rem), so there is no scrolling. The hero plate fills that height and its board scales to fit.
-    <div className="flex flex-col gap-5 pt-1 lg:grid lg:h-[calc(100dvh-10rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:gap-10 lg:pt-0">
+    // Wide screens: header, hero and footer together are exactly one viewport tall, so there is no
+    // scrolling. The 1.5rem is the page's bottom padding. The hero plate fills the height and its board scales to fit.
+    <div className="flex flex-col gap-5 pt-1 lg:grid lg:h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-1.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:gap-10 lg:pt-0">
       <section className="plate plate-night bolts flex flex-col gap-4 p-5 lg:min-h-0 lg:gap-5 lg:p-7">
         <div className="lg:flex lg:min-h-0 lg:flex-1 lg:items-center lg:justify-center">
           <BoardThumb level={HERO_LEVEL} slides={HERO_SLIDES} animateGate className="mx-auto w-full max-w-[22rem] lg:mx-0 lg:h-full lg:w-auto lg:max-w-full" />

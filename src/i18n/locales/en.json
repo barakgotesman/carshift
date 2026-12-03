@@ -241,5 +241,13 @@
   "levels.pageOf": "Page {page} of {pages}",
   "edit.panels": "Map tools",
   "edit.tab.vehicles": "Vehicles",
-  "edit.tab.check": "Check & save"
+  "edit.tab.check": "Check & save",
+  "nav.main": "Main navigation",
+  "footer.note": "Free to play. Your progress and maps stay on this device.",
+  "footer.copy": "© {year} {name}",
+  "game.keysHelp": "Enter: pick a car · Arrows: slide · Shift+Arrows: slide far · Esc: clear",
+  "game.soundOn": "Sound on",
+  "game.soundOff": "Sound off",
+  "footer.credit": "Made by {name}",
+  "footer.author": "Barak Gotesman"
 }

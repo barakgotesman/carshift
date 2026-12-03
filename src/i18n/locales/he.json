@@ -241,5 +241,13 @@
   "levels.pageOf": "עמוד {page} מתוך {pages}",
   "edit.panels": "כלי המפה",
   "edit.tab.vehicles": "רכבים",
-  "edit.tab.check": "בדיקה ושמירה"
+  "edit.tab.check": "בדיקה ושמירה",
+  "nav.main": "ניווט ראשי",
+  "footer.note": "חינם לשחק. ההתקדמות והמפות שלכם נשארות במכשיר הזה.",
+  "footer.copy": "© {year} {name}",
+  "game.keysHelp": "Enter: בחירת רכב · חיצים: החלקה · Shift+חיצים: החלקה עד הסוף · Esc: ביטול בחירה",
+  "game.soundOn": "הצלילים פועלים",
+  "game.soundOff": "הצלילים כבויים",
+  "footer.credit": "נוצר על ידי {name}",
+  "footer.author": "ברק גוטסמן"
 }
