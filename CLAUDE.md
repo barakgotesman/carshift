@@ -1498,3 +1498,17 @@ this one together.
     multi-heredoc shell commands have hung the shell. In Python, open
     files with `encoding="utf-8"`: the Windows default corrupted a
     non-ASCII character and broke the build once.
+
+### Solver references and goldens
+
+-   The solver and the generator's state-space explorer are optimised (compact arrays, numeric keys).
+    The original, simple versions are kept as references in `tests/solver/reference-solver.ts` and
+    `tests/generator/reference-walk.ts`. Never delete them, and never change the solver's answers:
+    same solution, same counters, same chosen boards for the same seed.
+-   The references are slow, so their answers are recorded once in `tests/goldens/goldens.json`
+    (every bundled level, a few cut-short searches, and several `pickStateByDistance` cases). The
+    equivalence tests compare against that file; a small live check keeps the references exercised.
+-   After changing a built-in level or a reference, rebuild with `npm run test:goldens` (about two
+    minutes) and commit the new `goldens.json`. A stale golden fails with a message saying so.
+-   To see where test time goes: `npx vitest run --reporter=json --outputFile=perf.json`, then
+    `node scripts/test-timings.cjs perf.json`. See `docs/solver-and-test-speed-plan.md`.

@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:goldens": "vitest run -c vitest.goldens.config.ts",
     "assets": "node scripts/render-icons.mjs"
   },
   "dependencies": {

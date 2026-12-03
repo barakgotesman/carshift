@@ -22,3 +22,5 @@ export type {
   ScoreComponent,
   ScoredMetric,
 } from "./difficulty";
+export { exploreStateSpace } from "./state-space";
+export type { StateSpace } from "./state-space";

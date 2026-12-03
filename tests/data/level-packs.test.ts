@@ -6,7 +6,7 @@ import {
   getNextLevel,
 } from "../../src/data/level-packs";
 import { validateLevel } from "../../src/game/engine";
-import { solveLevelSync, verifyLevelSync } from "../../src/game/solver";
+import { verifyLevelSync } from "../../src/game/solver";
 
 describe("built-in level pack", () => {
   it("has unique ids", () => {
@@ -18,9 +18,10 @@ describe("built-in level pack", () => {
     "%s is valid, solvable, and its solution replays through the engine",
     (_id, level) => {
       expect(validateLevel(level).valid).toBe(true);
+      // One search is enough: the verification already carries the solver result.
       const verification = verifyLevelSync(level);
       expect(verification.status).toBe("verified");
-      expect(solveLevelSync(level).minimumMoves).toBeGreaterThan(0);
+      expect(verification.solver?.minimumMoves).toBeGreaterThan(0);
     },
   );
 
