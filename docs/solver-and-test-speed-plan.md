@@ -218,6 +218,11 @@ reasonable if a step needs it (explain the addition, per CLAUDE.md).
   Slowest files now: level-select-page 18.8 s, generator.test 11.9 s, app-settings 8.5 s,
   map-creator-page 7.9 s, gameplay-page 7.7 s, generator-page 5.7 s.
 
+- **Step 2 done (2026-12-03).** `tests/solver/solver-edge-cases.test.ts` (7 tests, 4 s): string-key
+  fallback on a 12x12 board with 18 vehicles (arrangements above 2^53), compared with the reference
+  for both the solver and the explorer; malformed geometry returns "unsolvable, not truncated" and
+  no state space; an escape car that cannot use the exit. Gate green: 421 tests, 30 s.
+
 ## Files touched so far
 
 - New: `src/game/solver/compact.ts`, `src/game/solver/state-space.ts`,
