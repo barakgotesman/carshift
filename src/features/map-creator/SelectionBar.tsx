@@ -19,9 +19,9 @@ export interface SelectionBarProps {
  * delete it, or finish.
  *
  * It is one element that sits where it suits the screen: on a wide screen the board places it as a
- * small floating bar beside the selected vehicle; on a phone it sits directly under the board, so a
- * fingertip never covers the vehicle or the board. Every button is at least 44 px so it is easy to
- * hit by touch. Icons carry a text label (never icon-only).
+ * compact floating bar beside the selected vehicle (small buttons, since a mouse is precise); on a
+ * phone it sits directly under the board, so a fingertip never covers the vehicle or the board, and
+ * its buttons stay large (at least 44 px) for touch. Icons carry a text label (never icon-only).
  *
  * @param props - See {@link SelectionBarProps}.
  * @returns A labelled toolbar.
@@ -32,22 +32,22 @@ export function SelectionBar({ name, isEscape, onRotate, onMakeEscape, onDelete,
     <div
       role="toolbar"
       aria-label={t("edit.selectionTools", { name })}
-      className="plate plate-night flex items-stretch gap-1.5 p-1.5 lg:rounded-2xl"
+      className="plate plate-night flex items-stretch gap-1.5 p-1.5 lg:gap-1 lg:rounded-xl lg:p-1 lg:[&_.deck-label]:text-[0.6rem] lg:[&_.key-face]:min-h-[2.6rem] lg:[&_.key-face]:py-1 lg:[&_svg]:h-[18px] lg:[&_svg]:w-[18px]"
     >
-      <PlateKey size="tile" icon="restart" onClick={onRotate} className="lg:w-[4.4rem] lg:flex-none">
+      <PlateKey size="tile" icon="restart" onClick={onRotate} className="lg:w-[3.5rem] lg:flex-none">
         <span className="deck-label">{t("edit.rotate")}</span>
       </PlateKey>
       {isEscape ? null : (
         <>
-          <PlateKey size="tile" tone="orange" icon="star" onClick={onMakeEscape} className="lg:w-[4.4rem] lg:flex-none">
+          <PlateKey size="tile" tone="orange" icon="star" onClick={onMakeEscape} className="lg:w-[4.3rem] lg:flex-none">
             <span className="deck-label">{t("edit.makeEscapeShort")}</span>
           </PlateKey>
-          <PlateKey size="tile" tone="night" icon="trash" onClick={onDelete} className="lg:w-[4.4rem] lg:flex-none">
+          <PlateKey size="tile" tone="night" icon="trash" onClick={onDelete} className="lg:w-[3.5rem] lg:flex-none">
             <span className="deck-label">{t("edit.delete")}</span>
           </PlateKey>
         </>
       )}
-      <PlateKey size="tile" tone="green" icon="check" onClick={onDone} className="lg:w-[4.4rem] lg:flex-none">
+      <PlateKey size="tile" tone="green" icon="check" onClick={onDone} className="lg:w-[3.5rem] lg:flex-none">
         <span className="deck-label">{t("edit.done")}</span>
       </PlateKey>
     </div>
