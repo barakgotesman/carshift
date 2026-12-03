@@ -22,6 +22,7 @@ import { solveLevel } from "../../game/solver";
 import { levelRepository } from "../../storage/level-repository";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
+import { playSound } from "../../hooks/useSound";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { CompletionDialog } from "./CompletionDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
@@ -148,6 +149,10 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     (move: Move) => {
       if (!canApplyMove(level, session.present, move)) return;
       dispatch({ type: "move", move });
+      // Sound only after the engine accepted the move: a swoosh, then the settle "tock"
+      // scheduled to land roughly when the slide animation ends.
+      playSound("vehicle-slide");
+      playSound("vehicle-snap", { delay: 0.14 });
       setCelebrated(false);
       setMessage(t("game.moved", { name: nameOf(move.vehicleId), n: session.present.moveCount + 1 }));
     },
@@ -176,6 +181,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const handleBlocked = useCallback(
     (id: string, direction: -1 | 1 = 1) => {
       boardRef.current?.nudge(id, direction);
+      playSound("move-invalid");
       setMessage(t("game.blocked", { name: nameOf(id) }));
     },
     [t, nameOf],
@@ -256,6 +262,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
       return;
     }
     setHint({ move, key });
+    playSound("hint");
     setMessage(t("game.hintMove", { name: nameOf(move.vehicleId) }));
   };
 
@@ -266,6 +273,8 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
    */
   const runHistory = (type: "undo" | "redo" | "restart") => {
     dispatch({ type });
+    // The control deck is exempt from the global click sound, so history keys click here.
+    playSound("ui-click");
     setCelebrated(false);
     setSelectedId(null);
     setMessage("");
@@ -341,6 +350,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           onMove={handleMove}
           onBlocked={handleBlocked}
           onExitComplete={() => {
+            playSound("level-complete");
             setCelebrated(true);
             recordCompletion(level.id, present.moveCount);
           }}

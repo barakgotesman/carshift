@@ -29,7 +29,6 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   language: DEFAULT_LANGUAGE,
-  // Sounds arrive in a later phase; the preference is stored now.
   soundEnabled: true,
   volume: 0.5,
   motion: "system",

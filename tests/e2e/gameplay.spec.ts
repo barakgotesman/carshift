@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+import en from "../../src/i18n/locales/en.json";
+
+/**
+ * Turns a message template such as "Try moving {name} to the highlighted spot."
+ * into a regular expression, so tests do not hard-code interpolated values.
+ *
+ * @param template - A locale string with `{placeholders}`.
+ * @returns A matching pattern.
+ */
+function fromTemplate(template: string): RegExp {
+  const escaped = template.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  return new RegExp(escaped.replace(/\{\w+\}/g, ".+"));
+}
+
+test.describe("gameplay", () => {
+  test("solves level 1 from the keyboard and shows the completion dialog", async ({ page }) => {
+    await page.goto("/#/play/starter-01");
+    const board = page.getByRole("group", { name: en["game.boardLabel"] });
+    await board.focus();
+    // Enter picks the escape vehicle; Shift+Right slides it all the way to the exit.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+ArrowRight");
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(en["complete.title"])).toBeVisible({ timeout: 10_000 });
+    await expect(dialog.getByRole("link", { name: en["complete.next"] })).toBeVisible();
+  });
+
+  test("undo, redo and restart keep the move counter in step", async ({ page }) => {
+    await page.goto("/#/play/starter-02");
+    await page.getByRole("group", { name: en["game.boardLabel"] }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByText("Moves: 1")).toBeAttached();
+
+    await page.getByRole("button", { name: en["game.undo"] }).click();
+    await expect(page.getByText("Moves: 0")).toBeAttached();
+    await page.getByRole("button", { name: en["game.redo"] }).click();
+    await expect(page.getByText("Moves: 1")).toBeAttached();
+    await page.getByRole("button", { name: en["game.restart"] }).click();
+    await expect(page.getByText("Moves: 0")).toBeAttached();
+  });
+
+  test("a hint names a vehicle to move", async ({ page }) => {
+    await page.goto("/#/play/starter-02");
+    await page.getByRole("button", { name: en["game.hint"] }).click();
+    await expect(page.getByText(fromTemplate(en["game.hintMove"]))).toBeVisible();
+  });
+
+  test("dragging the board does not scroll the page", async ({ page }) => {
+    await page.goto("/#/play/starter-02");
+    const canvas = page.locator("canvas").first();
+    await expect(canvas).toBeVisible();
+    // This CSS property is what stops a finger drag from scrolling instead of sliding a vehicle.
+    await expect(canvas).toHaveCSS("touch-action", "none");
+  });
+});

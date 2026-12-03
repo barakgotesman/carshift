@@ -68,7 +68,7 @@
   "settings.title": "Settings",
   "settings.sound": "Sound effects",
   "settings.volume": "Volume",
-  "settings.soundNote": "Sound is coming in a later update. Your choice is saved until then.",
+  "settings.soundNote": "Short, quiet effects for moves, hints and winning. Browsers only play sound after your first tap or key press.",
   "settings.motion": "Animations",
   "settings.motionSystem": "Match my device",
   "settings.motionReduced": "Reduced",
