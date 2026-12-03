@@ -1,4 +1,5 @@
 import type { Difficulty, LevelDefinition } from "../game/engine";
+import { CHALLENGE_LEVELS } from "./built-in-levels/challenge";
 import { EASY_LEVELS } from "./built-in-levels/easy";
 import { EXPERT_LEVELS } from "./built-in-levels/expert";
 import { HARD_LEVELS } from "./built-in-levels/hard";
@@ -25,6 +26,7 @@ export const BUILT_IN_LEVELS: readonly LevelDefinition[] = [
   ...MEDIUM_LEVELS,
   ...HARD_LEVELS,
   ...EXPERT_LEVELS,
+  ...CHALLENGE_LEVELS,
 ];
 
 /**

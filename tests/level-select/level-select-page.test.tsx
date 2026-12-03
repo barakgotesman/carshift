@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
 import { BUILT_IN_LEVELS } from "../../src/data/level-packs";
+import { PAGE_SIZE } from "../../src/features/level-select/level-filter";
 import en from "../../src/i18n/locales/en.json";
 
 /**
@@ -24,10 +25,10 @@ describe("level browser", () => {
     window.location.hash = "#/levels";
     render(<App />);
     const total = BUILT_IN_LEVELS.length;
-    expect(await screen.findByText(`Showing 1-${total} of ${total} levels`)).toBeInTheDocument();
-    expect(cardCount()).toBe(total);
-    // The pack fits on one page, so there is no pager yet.
-    expect(screen.queryByRole("navigation", { name: en["levels.pagination"] })).toBeNull();
+    // The pack is larger than one page, so only the first page is listed and a pager is shown.
+    expect(await screen.findByText(`Showing 1-${PAGE_SIZE} of ${total} levels`)).toBeInTheDocument();
+    expect(cardCount()).toBe(PAGE_SIZE);
+    expect(screen.getByRole("navigation", { name: en["levels.pagination"] })).toBeInTheDocument();
   });
 
   it("filters by difficulty, keeps level numbers, and writes the filter to the URL", async () => {
@@ -53,7 +54,7 @@ describe("level browser", () => {
     await user.click(await screen.findByRole("button", { name: en["levels.statusDone"] }));
     expect(await screen.findByText(en["levels.empty"], { selector: "p:not([role])" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: en["levels.clear"] }));
-    expect(await screen.findByText(`Showing 1-${BUILT_IN_LEVELS.length} of ${BUILT_IN_LEVELS.length} levels`)).toBeInTheDocument();
+    expect(await screen.findByText(`Showing 1-${PAGE_SIZE} of ${BUILT_IN_LEVELS.length} levels`)).toBeInTheDocument();
   });
 
   it("jumps to a level by number, and explains a number that does not exist", async () => {

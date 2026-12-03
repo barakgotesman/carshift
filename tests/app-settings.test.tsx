@@ -28,7 +28,7 @@ describe("settings and progress in the app", () => {
       "carshift.progress",
       JSON.stringify({
         schemaVersion: 1,
-        levels: { "starter-01": { bestMoves: 1, completedAt: "2026-01-01T00:00:00Z", completions: 1 } },
+        levels: { "starter-01": { bestMoves: 4, completedAt: "2026-01-01T00:00:00Z", completions: 1 } },
         lastPlayed: "starter-01",
       }),
     );
@@ -37,7 +37,7 @@ describe("settings and progress in the app", () => {
     const cont = await screen.findByRole("link", { name: en["home.continue"] });
     expect(cont).toHaveAttribute("href", "#/play/starter-02");
     window.location.hash = "#/levels";
-    const done = await screen.findByRole("link", { name: /Play level 1.*Solved, best 1 move$/ });
+    const done = await screen.findByRole("link", { name: /Play level 1.*Solved, best 4 moves$/ });
     expect(done).toBeInTheDocument();
   });
 });

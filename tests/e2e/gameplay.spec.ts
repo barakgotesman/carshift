@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { getLevelById } from "../../src/data/level-packs";
 import en from "../../src/i18n/locales/en.json";
+import { keyPlan } from "../helpers/keyboard-solution";
 
 /**
  * Turns a message template such as "Try moving {name} to the highlighted spot."
@@ -18,9 +20,10 @@ test.describe("gameplay", () => {
     await page.goto("/#/play/starter-01");
     const board = page.getByRole("group", { name: en["game.boardLabel"] });
     await board.focus();
-    // Enter picks the escape vehicle; Shift+Right slides it all the way to the exit.
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Shift+ArrowRight");
+    // Replay the shortest solution from the keyboard, whatever the layout is.
+    for (const move of keyPlan(getLevelById("starter-01")!)) {
+      for (const key of [...move.select, ...move.steps]) await page.keyboard.press(key);
+    }
 
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(en["complete.title"])).toBeVisible({ timeout: 10_000 });
@@ -30,9 +33,8 @@ test.describe("gameplay", () => {
   test("undo, redo and restart keep the move counter in step", async ({ page }) => {
     await page.goto("/#/play/starter-02");
     await page.getByRole("group", { name: en["game.boardLabel"] }).focus();
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("ArrowUp");
+    const [first] = keyPlan(getLevelById("starter-02")!);
+    for (const key of [...first!.select, first!.steps[0]!]) await page.keyboard.press(key);
     await expect(page.getByText("Moves: 1")).toBeAttached();
 
     await page.getByRole("button", { name: en["game.undo"] }).click();

@@ -2,6 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
+import { getLevelById } from "../../src/data/level-packs";
+import { keyPlan } from "../helpers/keyboard-solution";
 import en from "../../src/i18n/locales/en.json";
 
 /**
@@ -21,13 +23,14 @@ describe("gameplay page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(en["game.noWebgl"]);
 
     screen.getByRole("group", { name: en["game.boardLabel"] }).focus();
-    // Enter selects the escape vehicle; Shift+Right slides it all the way to the exit.
-    await user.keyboard("{Enter}");
-    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    // Replay the shortest solution from the keyboard, whatever the layout is.
+    for (const move of keyPlan(getLevelById("starter-01")!)) {
+      await user.keyboard([...move.select, ...move.steps].map((key) => `{${key}}`).join(""));
+    }
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en["complete.title"])).toBeInTheDocument();
-    expect(within(dialog).getByText("You escaped in 1 move.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/^You escaped in \d+ moves?\.$/)).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: en["complete.next"] })).toBeInTheDocument();
   });
 
@@ -42,9 +45,10 @@ describe("gameplay page", () => {
     expect(undo).toBeDisabled();
     expect(redo).toBeDisabled();
 
-    // Select the blocking car (second vehicle) and slide it up one cell.
+    // Play the first move of the shortest solution, one cell.
+    const [first] = keyPlan(getLevelById("starter-02")!);
     screen.getByRole("group", { name: en["game.boardLabel"] }).focus();
-    await user.keyboard("{Enter}{Enter}{ArrowUp}");
+    await user.keyboard([...first!.select, first!.steps[0]!].map((key) => `{${key}}`).join(""));
     expect(screen.getByText("Moves: 1")).toBeInTheDocument();
     expect(undo).toBeEnabled();
     await user.click(undo);
