@@ -1434,7 +1434,7 @@ so read this before adding or changing built-in levels.
     A new level goes at the end of its band and must not be easier than
     the one before it.
 
-### Current pack (70 levels, files in `src/data/built-in-levels/`)
+### Current pack (170 levels, files in `src/data/built-in-levels/`)
 
   Band        Levels   Optimal moves
   ----------- -------- ---------------
@@ -1442,36 +1442,43 @@ so read this before adding or changing built-in levels.
   easy        12       7-10
   medium      14       11-15
   hard        14       16-22
-  expert      12       23-31
-  challenge   10       about 30-34
+  expert      37       23-33
+  challenge   85       30-45 (ordered easiest first; the last levels are the hardest)
 
-The band windows, counts and minimum vehicle counts are defined in
-`BANDS` inside `scripts/build-level-pack.mjs`. Update that table and
-this one together.
+The first 70 levels came from `scripts/build-level-pack.mjs`; the expert and challenge
+bands then grew by 100 levels from the state-space search below (ids continue the
+numbering: `expert-13` to `expert-37`, `challenge-11` to `challenge-85`). Existing ids
+never change, because progress is saved by level id.
 
-### Adding harder levels
+### Adding harder levels (state-space search, fast)
 
-1.  Find the current ceiling: run the solver on the last level of the
-    band (or read the table above) and note its optimal moves.
-2.  Run `node scripts/search-levels.mjs <seed> <min> <max> <seconds>
-    <out.json> [seed-candidates.json]` with `min` above that ceiling.
-    The last argument restarts the climb from the best earlier layouts.
-    Run several seeds in parallel; raw output goes in `tmp-levels/`,
-    which is git-ignored.
-3.  Rebuild with `node scripts/build-level-pack.mjs tmp-levels`. It
-    rewrites the band files, so check `git diff` and keep existing level
-    ids stable where possible (progress is stored by level id).
-4.  Verify with the real engine and solver: the data tests re-check
-    every bundled level. Do not ship a level the solver has not verified.
-5.  Update the level tests and the table above if counts change.
+The old hill-climbing search plateaued at 34 moves. The current method maps EVERY reachable board
+of a layout with the fast explorer (`exploreStateSpace`) and labels each with its exact distance
+to a solved board, so the deepest boards of a layout are known hardest puzzles with an exact
+minimum move count. A hill climb edits layouts to find components with deeper boards. In a
+few minutes it reached 45 moves.
+
+1.  Find the current ceiling: read the table above (or run `tests/levels/report.levels.ts`).
+2.  Search, several processes in parallel (each about 8 minutes is plenty):
+    `SEED=1 SECONDS=480 npx vitest run -c vitest.levels.config.ts tests/levels/build.levels.ts`
+    Results go to the git-ignored `tmp-levels/`. Do not run the full test suite at the same time.
+3.  Assemble: edit the targets at the top of `tests/levels/assemble.levels.ts` (`EXPERT`,
+    `CHALLENGE`: how many new levels and from which move counts), reset the band files
+    (`git checkout src/data/built-in-levels/expert.ts src/data/built-in-levels/challenge.ts`) and run
+    `npx vitest run -c vitest.levels.config.ts tests/levels/assemble.levels.ts`. It de-duplicates,
+    re-verifies each level with the real solver after rotating it onto another exit side, keeps
+    searches under 150k states (in-game hints use a 200k budget), draws round-robin across move
+    counts and appends the new levels easiest first. New levels must not be easier than the band's
+    last existing level.
+4.  Check the result with `tests/levels/report.levels.ts` (writes `tmp-levels/report.txt`).
+5.  Rebuild the goldens (`npm run test:goldens`, about 4 minutes) and run the full suite.
 
 ### Known limits
 
--   The hill-climbing search plateaus around 34 moves on 6x6, and
-    candidates from one run are near-identical. The challenge band uses a
-    looser similarity filter (`minDiff: 2`) for that reason. Going much
-    harder needs a better search (for example reverse-solving from solved
-    states, or simulated annealing), not just more time.
+-   The old `scripts/search-levels.mjs` hill climb plateaued at 34 moves; use the state-space
+    search above instead. The 6x6 board can hold harder puzzles than 45 moves (the known hardest
+    needs 51), but the search has not found them yet: more seeds, longer runs and a cap above
+    250k boards per layout are the next levers.
 -   The search script has its own copy of the move rules. The test-suite
     is what proves a level works in the real engine.
 -   The solver tests are slow (about 3 minutes for the full suite) and
