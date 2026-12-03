@@ -16,7 +16,7 @@ export const VEHICLE_PALETTE = [
 ] as const;
 
 /** Colour of the escape vehicle: signal orange, plus an arrow and stripes so colour is never the only cue. */
-export const ESCAPE_COLOR = "#ff5a1f";
+export const ESCAPE_COLOR = "#ff5a00";
 
 /** Roof mark kinds; every palette slot gets one so neighbours differ by shape, not only colour. */
 export const ROOF_MARKS = ["none", "bar", "pair", "diamond", "ring"] as const;

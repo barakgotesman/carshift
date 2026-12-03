@@ -93,8 +93,15 @@ export class VehicleMeshFactory {
     }
 
     this.addWheels(pivot, bodyLength, spec.length === 3);
+    if (spec.kind === "escape") {
+      // The escape car is the one that matters: a thick white rim inside a navy edge makes
+      // it stand out whatever colours its neighbours have. White, not yellow: yellow is the
+      // selection ring, and the two must never be confused.
+      pivot.add(this.rect(bodyLength + 0.3, BODY_WIDTH + 0.3, 0.34, NAVY, 1, 0.012));
+      pivot.add(this.rect(bodyLength + 0.22, BODY_WIDTH + 0.22, 0.3, PAPER, 1, 0.02));
+    }
     // A darker enamel rim under the body gives the pictogram its crisp, plate-like edge.
-    pivot.add(this.rect(bodyLength + 0.06, BODY_WIDTH + 0.06, 0.24, base.clone().multiplyScalar(0.62), 1, 0.02));
+    pivot.add(this.rect(bodyLength + 0.06, BODY_WIDTH + 0.06, 0.24, base.clone().multiplyScalar(0.62), 1, 0.025));
 
     if (spec.length === 3) this.addTruck(pivot, bodyLength, base);
     else this.addCar(pivot, bodyLength, base);
@@ -367,7 +374,8 @@ export class VehicleMeshFactory {
       for (const side of [-1, 1]) {
         pivot.add(this.rect(bodyLength - 0.28, 0.06, 0.01, PAPER, 1, 0.065, 0, side * 0.22));
       }
-      const arrow = this.shape("arrow", () => arrowShape(0.34, 0.2, 0.09), PAPER, 1);
+      // Larger than before so the heading of the escape car reads at a glance.
+      const arrow = this.shape("arrow-escape", () => arrowShape(0.46, 0.28, 0.12), PAPER, 1);
       arrow.position.set(roofX, 0, z);
       pivot.add(arrow);
       return;

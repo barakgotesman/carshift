@@ -54,6 +54,13 @@ export function VehicleGlyph({ kind, length, orientation, col, row, color, index
       {axles.map((x) => (
         <rect key={x} x={x - 0.15} y={-(BODY_WIDTH + 0.12) / 2} width={0.3} height={BODY_WIDTH + 0.12} rx={0.05} fill={TYRE} />
       ))}
+      {kind === "escape" ? (
+        <>
+          {/* Same white-in-navy rim as the Three.js board (never yellow: that is the selection colour). */}
+          <rect x={-(bl + 0.3) / 2} y={-(BODY_WIDTH + 0.3) / 2} width={bl + 0.3} height={BODY_WIDTH + 0.3} rx={0.34} fill={NAVY} />
+          <rect x={-(bl + 0.22) / 2} y={-(BODY_WIDTH + 0.22) / 2} width={bl + 0.22} height={BODY_WIDTH + 0.22} rx={0.3} fill={PAPER} />
+        </>
+      ) : null}
       <rect x={-(bl + 0.06) / 2} y={-(BODY_WIDTH + 0.06) / 2} width={bl + 0.06} height={BODY_WIDTH + 0.06} rx={0.24} fill={rim} />
       {truck ? <TruckBody bl={bl} base={base} roof={roof} /> : <CarBody bl={bl} base={base} roof={roof} />}
       <RoofMark kind={kind} index={index} bl={bl} roofX={roofX} />
