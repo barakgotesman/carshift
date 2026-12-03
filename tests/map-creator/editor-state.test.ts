@@ -2,6 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { validateLevel } from "../../src/game/engine";
 import {
+  nearestExit,
+  stepExit,
+  withEscapeAligned,
   ESCAPE_ID,
   createEditorState,
   createTemplateDraft,
@@ -11,6 +14,7 @@ import {
   type EditorState,
 } from "../../src/features/map-creator/editor-state";
 import { BUILT_IN_LEVELS } from "../../src/data/level-packs";
+import { vehicle } from "../engine/fixtures";
 
 /** Applies a list of actions to a fresh editor state. */
 function run(actions: Parameters<typeof editorReducer>[1][], start: EditorState = createEditorState()): EditorState {
@@ -98,5 +102,65 @@ describe("editor reducer", () => {
     const draft = createTemplateDraft({ side: "top", index: 3 });
     expect(draft.vehicles[0]).toMatchObject({ orientation: "vertical", col: 3 });
     expect(validateLevel(draftToLevel(draft, "x", "t")).valid).toBe(true);
+  });
+});
+
+describe("exit gate", () => {
+  it("lines the escape vehicle up with a moved exit as one undo step", () => {
+    const start = createEditorState();
+    const moved = editorReducer(start, { type: "setExit", exit: { side: "right", index: 4 }, alignEscape: true });
+    const escape = moved.present.vehicles.find((v) => v.id === ESCAPE_ID)!;
+    expect(escape).toMatchObject({ row: 4, orientation: "horizontal" });
+    expect(validateLevel(draftToLevel(moved.present, "x", "t")).valid).toBe(true);
+    // Exit and car revert together.
+    expect(editorReducer(moved, { type: "undo" }).present).toEqual(start.present);
+  });
+
+  it("turns the escape vehicle when the exit moves to a top or bottom edge", () => {
+    const moved = editorReducer(createEditorState(), { type: "setExit", exit: { side: "top", index: 3 }, alignEscape: true });
+    const escape = moved.present.vehicles.find((v) => v.id === ESCAPE_ID)!;
+    expect(escape).toMatchObject({ col: 3, orientation: "vertical" });
+    expect(validateLevel(draftToLevel(moved.present, "x", "t")).valid).toBe(true);
+  });
+
+  it("leaves the escape vehicle alone when its lane has no free spot", () => {
+    // Two trucks and a car fill row 4 completely, so the escape car cannot move into that lane.
+    const base = createEditorState().present;
+    const full = {
+      ...base,
+      vehicles: [
+        ...base.vehicles,
+        vehicle("a", "truck", 4, 0, "h"),
+        vehicle("b", "truck", 4, 3, "h"),
+      ],
+      exit: { side: "right" as const, index: 4 },
+    };
+    const result = withEscapeAligned(full);
+    expect(result).toBe(full);
+    expect(result.vehicles.find((v) => v.id === ESCAPE_ID)).toMatchObject({ row: 2, col: 0 });
+  });
+
+  it("never moves the vehicles when asked not to align", () => {
+    const moved = editorReducer(createEditorState(), { type: "setExit", exit: { side: "right", index: 4 } });
+    expect(moved.present.vehicles.find((v) => v.id === ESCAPE_ID)).toMatchObject({ row: 2 });
+  });
+
+  it("snaps a drag point to the nearest edge cell", () => {
+    expect(nearestExit(6.4, 2.5, 6, 6)).toEqual({ side: "right", index: 2 });
+    expect(nearestExit(-0.3, 4.9, 6, 6)).toEqual({ side: "left", index: 4 });
+    expect(nearestExit(1.2, -0.4, 6, 6)).toEqual({ side: "top", index: 1 });
+    expect(nearestExit(3.2, 6.3, 6, 6)).toEqual({ side: "bottom", index: 3 });
+    // Far off the board still lands on a valid cell.
+    expect(nearestExit(99, 99, 6, 6).index).toBeLessThanOrEqual(5);
+  });
+
+  it("steps clockwise and counter-clockwise around the edge, wrapping", () => {
+    expect(stepExit({ side: "right", index: 5 }, 1, 6, 6)).toEqual({ side: "bottom", index: 5 });
+    expect(stepExit({ side: "top", index: 0 }, -1, 6, 6)).toEqual({ side: "left", index: 0 });
+    expect(stepExit({ side: "left", index: 0 }, 1, 6, 6)).toEqual({ side: "top", index: 0 });
+    // A full lap returns to the start.
+    let exit = { side: "right", index: 2 } as ReturnType<typeof stepExit>;
+    for (let i = 0; i < 24; i++) exit = stepExit(exit, 1, 6, 6);
+    expect(exit).toEqual({ side: "right", index: 2 });
   });
 });

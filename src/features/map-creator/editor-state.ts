@@ -47,7 +47,7 @@ export type EditorAction =
   | { type: "delete"; id: string }
   | { type: "setEscape"; id: string }
   | { type: "select"; id: string | null }
-  | { type: "setExit"; exit: ExitDefinition }
+  | { type: "setExit"; exit: ExitDefinition; alignEscape?: boolean }
   | { type: "setMeta"; meta: Partial<Pick<EditorDraft, "title" | "description" | "difficulty" | "tags">> }
   | { type: "clear" }
   | { type: "template" }
@@ -280,7 +280,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const limit = action.exit.side === "left" || action.exit.side === "right" ? draft.rows : draft.cols;
       if (action.exit.index < 0 || action.exit.index >= limit) return state;
       if (action.exit.side === draft.exit.side && action.exit.index === draft.exit.index) return state;
-      return commit(state, { ...draft, exit: action.exit }, state.selectedId);
+      const moved = { ...draft, exit: action.exit };
+      // Moving the exit and lining the escape car up with it is ONE undo step.
+      return commit(state, action.alignEscape ? withEscapeAligned(moved) : moved, state.selectedId);
     }
     case "setMeta":
       return commit(state, { ...draft, ...action.meta }, state.selectedId);
@@ -303,6 +305,91 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return { past: [...state.past, draft], present: next, future: rest, selectedId: null };
     }
   }
+}
+
+/**
+ * Moves the escape vehicle into the exit's lane (and turns it to match the exit's side) when
+ * there is room, so dragging the exit does not leave the map invalid. If no free spot exists in
+ * the lane the draft is returned unchanged and the validation panel explains the problem.
+ *
+ * @param draft - Draft whose exit has just changed.
+ * @returns A draft with the escape vehicle lined up with the exit, or `draft` itself.
+ */
+export function withEscapeAligned(draft: EditorDraft): EditorDraft {
+  const escape = draft.vehicles.find((v) => v.kind === "escape");
+  if (!escape) return draft;
+  const horizontal = draft.exit.side === "left" || draft.exit.side === "right";
+  const orientation: Orientation = horizontal ? "horizontal" : "vertical";
+  const lane = draft.exit.index;
+  const room = (horizontal ? draft.cols : draft.rows) - escape.length;
+  // Keep the car near where it was along the lane: try that spot first, then the nearest others.
+  const along = Math.max(0, Math.min(room, horizontal ? escape.col : escape.row));
+  const candidates = Array.from({ length: room + 1 }, (_, pos) => pos).sort(
+    (a, b) => Math.abs(a - along) - Math.abs(b - along) || a - b,
+  );
+  for (const pos of candidates) {
+    const row = horizontal ? lane : pos;
+    const col = horizontal ? pos : lane;
+    const moved: VehicleDefinition = { ...escape, orientation, row, col };
+    if (!canPlace(draft, moved, row, col)) continue;
+    if (moved.row === escape.row && moved.col === escape.col && moved.orientation === escape.orientation) return draft;
+    return { ...draft, vehicles: draft.vehicles.map((v) => (v.id === escape.id ? moved : v)) };
+  }
+  return draft;
+}
+
+/**
+ * Finds the exit position nearest to a point on the board, so dragging the exit gate snaps to
+ * the closest edge cell.
+ *
+ * @param u - Horizontal position in cells from the board's left edge (may be outside the board).
+ * @param v - Vertical position in cells from the board's top edge (may be outside the board).
+ * @param rows - Board rows.
+ * @param cols - Board columns.
+ * @returns The side and index of the nearest edge cell.
+ */
+export function nearestExit(u: number, v: number, rows: number, cols: number): ExitDefinition {
+  const toTop = Math.abs(v);
+  const toBottom = Math.abs(v - rows);
+  const toLeft = Math.abs(u);
+  const toRight = Math.abs(u - cols);
+  const nearest = Math.min(toTop, toBottom, toLeft, toRight);
+  const clamp = (x: number, size: number) => Math.max(0, Math.min(size - 1, Math.floor(x)));
+  if (nearest === toTop) return { side: "top", index: clamp(u, cols) };
+  if (nearest === toBottom) return { side: "bottom", index: clamp(u, cols) };
+  if (nearest === toLeft) return { side: "left", index: clamp(v, rows) };
+  return { side: "right", index: clamp(v, rows) };
+}
+
+/**
+ * Lists every exit position around the board's edge in clockwise order, starting at the top-left.
+ *
+ * @param rows - Board rows.
+ * @param cols - Board columns.
+ * @returns One entry per edge cell.
+ */
+export function exitSlots(rows: number, cols: number): ExitDefinition[] {
+  return [
+    ...Array.from({ length: cols }, (_, i): ExitDefinition => ({ side: "top", index: i })),
+    ...Array.from({ length: rows }, (_, i): ExitDefinition => ({ side: "right", index: i })),
+    ...Array.from({ length: cols }, (_, i): ExitDefinition => ({ side: "bottom", index: cols - 1 - i })),
+    ...Array.from({ length: rows }, (_, i): ExitDefinition => ({ side: "left", index: rows - 1 - i })),
+  ];
+}
+
+/**
+ * Moves the exit one step around the board's edge (the keyboard way to drag the gate).
+ *
+ * @param exit - Current exit.
+ * @param delta - +1 for clockwise, -1 for counter-clockwise.
+ * @param rows - Board rows.
+ * @param cols - Board columns.
+ * @returns The neighbouring exit position (wraps around).
+ */
+export function stepExit(exit: ExitDefinition, delta: 1 | -1, rows: number, cols: number): ExitDefinition {
+  const slots = exitSlots(rows, cols);
+  const at = slots.findIndex((slot) => slot.side === exit.side && slot.index === exit.index);
+  return slots[(Math.max(0, at) + delta + slots.length) % slots.length] ?? exit;
 }
 
 /** Cells a vehicle covers, re-exported so UI code needs only this module. */

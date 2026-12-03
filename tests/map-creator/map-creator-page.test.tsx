@@ -47,7 +47,8 @@ describe("Map Creator", () => {
     expect(await screen.findByText(en["edit.saved"])).toBeInTheDocument();
     const saved = await levelRepository.list();
     expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ title: "My first map", difficulty: "easy" });
+    // The app decides the difficulty from the solver's measurement: a one-move map is a starter.
+    expect(saved[0]).toMatchObject({ title: "My first map", difficulty: "starter" });
 
     window.location.hash = "#/my-maps";
     const heading = await screen.findByRole("heading", { level: 2, name: "My first map" });
@@ -64,14 +65,134 @@ describe("Map Creator", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
-    // Move the exit so the escape car no longer lines up with it.
-    await user.click(screen.getByRole("tab", { name: en["edit.exit"] }));
-    await user.click(screen.getByRole("button", { name: "Position 5" }));
-    // The Check tab shows how many problems there are even while another tab is open.
-    await user.click(screen.getByRole("tab", { name: /Check & save \(1\)/ }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/does not align/);
+    // Jam the exit lane for good: vertical trucks fill the board in reading order, and the seventh
+    // lands under the first in column 2, so neither can ever move out of the escape car's way.
+    await user.click(screen.getByRole("button", { name: en["edit.vertical"] }));
+    for (let i = 0; i < 7; i++) await user.click(screen.getByRole("button", { name: en["edit.addTruck"] }));
+    await user.click(screen.getByRole("tab", { name: en["edit.tab.check"] }));
+    await user.click(screen.getByRole("button", { name: en["edit.check"] }));
+    expect(await screen.findByText(en["edit.unsolvable"])).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: en["edit.save"] }));
     expect(await levelRepository.list()).toHaveLength(0);
+  });
+
+  it("shows actions for the selected vehicle: rotate, make escape, delete and done", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    // Nothing is selected yet, so there is no toolbar.
+    expect(screen.queryByRole("toolbar")).toBeNull();
+
+    // A newly added vehicle is selected, so its actions appear at once.
+    await user.click(screen.getByRole("button", { name: en["edit.addCar"] }));
+    const bar = await screen.findByRole("toolbar", { name: "Actions for Car 1" });
+    for (const name of [en["edit.rotate"], en["edit.makeEscapeShort"], en["edit.delete"], en["edit.done"]]) {
+      expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+    }
+
+    // Rotate turns the car (it has room), and the list stays the same.
+    await user.click(within(bar).getByRole("button", { name: en["edit.rotate"] }));
+    expect(screen.getByRole("toolbar")).toBeInTheDocument();
+
+    // Done closes the toolbar.
+    await user.click(within(bar).getByRole("button", { name: en["edit.done"] }));
+    expect(screen.queryByRole("toolbar")).toBeNull();
+
+    // Select it again from the list, then delete it.
+    await user.click(screen.getByRole("button", { name: /^Car 1,/ }));
+    await user.click(within(await screen.findByRole("toolbar")).getByRole("button", { name: en["edit.delete"] }));
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.getByRole("list", { name: en["edit.vehicles"] })).not.toHaveTextContent("Car 1");
+  });
+
+  it("gives the escape vehicle only Rotate and Done, and can promote another vehicle", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${en["edit.escapeName"]},`) }));
+    const bar = await screen.findByRole("toolbar", { name: `Actions for ${en["edit.escapeName"]}` });
+    expect(within(bar).getByRole("button", { name: en["edit.rotate"] })).toBeInTheDocument();
+    // The escape vehicle can neither be deleted nor made the escape vehicle again.
+    expect(within(bar).queryByRole("button", { name: en["edit.delete"] })).toBeNull();
+    expect(within(bar).queryByRole("button", { name: en["edit.makeEscapeShort"] })).toBeNull();
+
+    // Promote a new car: the toolbar follows it, and now offers only Rotate and Done.
+    await user.click(screen.getByRole("button", { name: en["edit.addCar"] }));
+    await user.click(within(await screen.findByRole("toolbar", { name: "Actions for Car 1" })).getByRole("button", { name: en["edit.makeEscapeShort"] }));
+    expect(await screen.findByRole("toolbar", { name: `Actions for ${en["edit.escapeName"]}` })).toBeInTheDocument();
+  });
+
+  it("hides the vehicle actions on the other panels", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    await user.click(screen.getByRole("button", { name: en["edit.addCar"] }));
+    expect(await screen.findByRole("toolbar")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: en["edit.exit"] }));
+    expect(screen.queryByRole("toolbar")).toBeNull();
+  });
+
+  it("leaves the vehicles alone while the exit is being edited", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    await user.click(screen.getByRole("tab", { name: en["edit.exit"] }));
+    // The board's vehicle shortcuts are off: Enter would normally pick the first vehicle.
+    screen.getByRole("group", { name: en["edit.boardLabel"] }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByText(/^Selected: /)).toBeNull();
+    // Back on the vehicles panel they work again.
+    await user.click(screen.getByRole("tab", { name: en["edit.tab.vehicles"] }));
+    screen.getByRole("group", { name: en["edit.boardLabel"] }).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText(/^Selected: /)).toBeInTheDocument();
+  });
+
+  it("lists vehicles by readable names, not by their internal ids", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    const list = screen.getByRole("list", { name: en["edit.vehicles"] });
+    expect(list).toHaveTextContent(en["edit.escapeName"]);
+    // The internal id of the escape vehicle is "escape"; it must not be what the player reads.
+    expect(list).not.toHaveTextContent(/(^|\s)escape(\s|$)/);
+    await user.click(screen.getByRole("button", { name: en["edit.addCar"] }));
+    await user.click(screen.getByRole("button", { name: en["edit.addTruck"] }));
+    expect(list).toHaveTextContent(`${en["edit.addCar"]} 1`);
+    expect(list).toHaveTextContent(`${en["edit.addTruck"]} 1`);
+    expect(list).not.toHaveTextContent("car-1");
+    expect(list).not.toHaveTextContent("truck-1");
+  });
+
+  it("moves the exit gate with the keyboard, lines the escape car up and announces it", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    await user.click(screen.getByRole("tab", { name: en["edit.exit"] }));
+    // There are no side or position buttons any more: the gate is the control.
+    expect(screen.queryByRole("button", { name: /^Position \d/ })).toBeNull();
+    expect(screen.getByText("Exit: right side, position 3")).toBeInTheDocument();
+
+    const gate = screen.getByRole("button", { name: /^Exit gate: right side, position 3/ });
+    gate.focus();
+    // Clockwise from the right side, position 3 is position 4.
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByText("Exit: right side, position 4")).toBeInTheDocument();
+    expect(
+      screen.getByText("Exit moved to the right side, position 4. The escape car was lined up with it."),
+    ).toBeInTheDocument();
+    // The map stays valid: no problems are listed on the Check tab label.
+    expect(screen.getByRole("tab", { name: en["edit.tab.check"] })).toBeInTheDocument();
+
+    // One undo reverts the exit and the car together.
+    await user.click(screen.getByRole("button", { name: en["game.undo"] }));
+    expect(screen.getByText("Exit: right side, position 3")).toBeInTheDocument();
   });
 
   it("shows one tool panel at a time and keeps what you typed when switching tabs", async () => {

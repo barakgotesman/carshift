@@ -15,6 +15,8 @@ export type IconName =
   | "check"
   | "lock"
   | "pause"
+  | "trash"
+  | "star"
   | "sound"
   | "mute";
 
@@ -44,6 +46,8 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
   },
   check: { paint: "stroke", d: "m4 17 8 8L28 7" },
   pause: { paint: "fill", d: "M6 4h7v24H6Zm13 0h7v24h-7Z" },
+  trash: { paint: "fill", d: "M4 7h24v4H4Zm7-4h10v4H11ZM7 13h18l-1.6 16H8.6Z" },
+  star: { paint: "fill", d: "M16 2.5l4 8.4 9.2 1.2-6.7 6.4 1.7 9.1L16 23l-8.2 4.6 1.7-9.1-6.7-6.4 9.2-1.2Z" },
   sound: { paint: "stroke", d: "M4 12h5l8-6v20l-8-6H4ZM22 11a7 7 0 0 1 0 10M26 7a12 12 0 0 1 0 18" },
   mute: { paint: "stroke", d: "M4 12h5l8-6v20l-8-6H4ZM22 12l8 8M30 12l-8 8" },
   lock: { paint: "fill", d: "M9 14V10a7 7 0 0 1 14 0v4h3v15H6V14Zm4 0h6v-4a3 3 0 0 0-6 0Z" },

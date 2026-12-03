@@ -121,6 +121,12 @@ export interface ValidationIssue {
   message: string;
   /** Vehicle the problem refers to, when applicable. */
   vehicleId?: string;
+  /**
+   * The facts the message is built from (vehicle ids, sizes, positions). UIs use them with the
+   * `code` to write the sentence in the player's language; `message` stays English for logs and
+   * for callers that do not translate.
+   */
+  params?: Record<string, string | number>;
 }
 
 /** Result of validating untrusted level data. */

@@ -4,15 +4,16 @@ import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
 import { TabList, TabPanel, type TabItem } from "../../components/common/Tabs";
 import { DIFFICULTY_ORDER } from "../../data/level-packs";
-import { validateLevel, type Difficulty, type ExitSide, type LevelDefinition, type Orientation } from "../../game/engine";
+import { validateLevel, type Difficulty, type LevelDefinition, type Orientation } from "../../game/engine";
 import { verifyLevel, type VerificationResult } from "../../game/solver";
 import { useI18n } from "../../hooks/useI18n";
 import { toStorageError } from "../../storage/errors";
 import { levelRepository } from "../../storage/level-repository";
 import { ShareActions } from "../sharing/ShareActions";
 import { EditorBoard } from "./EditorBoard";
+import { SelectionBar } from "./SelectionBar";
+import { describeProblem } from "./problem-text";
 import {
-  EXIT_SIDES,
   createEditorState,
   draftFromLevel,
   draftToLevel,
@@ -115,7 +116,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
     return result.valid ? [] : result.errors;
   }, [candidate]);
   const fresh = verification && verification.key === draftKey ? verification.result : null;
-  const suggested = fresh?.analysis?.suggestedDifficulty;
+  // The measured difficulty of the arrangement that was last checked (the author never picks it).
+  const measured = fresh?.analysis?.suggestedDifficulty;
+  // The difficulty stored with the map: set when it is saved, from the solver's measurement.
+  const [difficulty, setDifficulty] = useState<Difficulty>(existing?.difficulty ?? "easy");
   const selected = draft.vehicles.find((v) => v.id === state.selectedId);
 
   // Stop any running search when leaving the screen.
@@ -152,7 +156,10 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
     const result = fresh ?? (await check());
     if (!result || result.status !== "verified") return;
     try {
-      await levelRepository.save({ ...candidate, difficulty: draft.difficulty }, "created");
+      // The app decides the difficulty from what it measured; the author does not pick it.
+      const decided = result.analysis?.suggestedDifficulty ?? difficulty;
+      await levelRepository.save({ ...candidate, difficulty: decided }, "created");
+      setDifficulty(decided);
       setSaved(true);
       say(t("edit.saved"));
     } catch (error) {
@@ -161,11 +168,11 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
   };
 
   /**
-   * Edits title, description, difficulty or tags.
+   * Edits title, description or tags (difficulty is measured, never typed in).
    *
    * @param meta - Fields to change.
    */
-  const setMeta = (meta: Partial<Pick<EditorDraft, "title" | "description" | "difficulty" | "tags">>) => {
+  const setMeta = (meta: Partial<Pick<EditorDraft, "title" | "description" | "tags">>) => {
     dispatch({ type: "setMeta", meta });
     setSaved(false);
   };
@@ -199,6 +206,51 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
       ...(fresh?.status === "verified" ? { icon: "check" as const } : {}),
     },
   ];
+
+  /**
+   * Gives a vehicle a name a person can read, in the current language. The editor numbers the
+   * vehicles it creates `car-1`, `truck-2` and so on, and the escape vehicle is `escape`; those are
+   * internal ids, so they are shown as "Car 1", "Truck 2" and "Escape car" (or the Hebrew
+   * equivalents). Any other id (from an imported map) is shown as it is.
+   *
+   * @param vehicle - Vehicle to name.
+   * @returns A localised display name.
+   */
+  const vehicleName = (vehicle: { id: string; kind: string }): string => {
+    if (vehicle.kind === "escape") return t("edit.escapeName");
+    const made = /^(car|truck)-(\d+)$/.exec(vehicle.id);
+    if (made) return `${t(made[1] === "truck" ? "edit.addTruck" : "edit.addCar")} ${made[2]}`;
+    return vehicle.id;
+  };
+
+  /**
+   * Names an exit side for use inside a sentence ("right", not "Right").
+   *
+   * @param side - Exit side.
+   * @returns The localised, lower-case side name.
+   */
+  const sideWord = (side: EditorDraft["exit"]["side"]): string => t(`edit.side.${side}` as const).toLowerCase();
+
+  /**
+   * Moves the exit gate (dragged on the board or stepped with the arrow keys) and lines the
+   * escape car up with it when there is room. Both happen as one undo step, and the change is
+   * announced so the car never moves without the player being told.
+   *
+   * @param exit - New exit side and index.
+   */
+  const moveExit = (exit: EditorDraft["exit"]) => {
+    const action = { type: "setExit", exit, alignEscape: true } as const;
+    const next = editorReducer(state, action);
+    if (next === state) return;
+    dispatch(action);
+    setSaved(false);
+    const before = draft.vehicles.find((v) => v.kind === "escape");
+    const after = next.present.vehicles.find((v) => v.kind === "escape");
+    const aligned =
+      before && after && (before.row !== after.row || before.col !== after.col || before.orientation !== after.orientation);
+    const moved = t("edit.exitMoved", { side: sideWord(exit.side), n: exit.index + 1 });
+    say(aligned ? `${moved} ${t("edit.exitAligned")}` : moved);
+  };
 
   /**
    * Adds a vehicle, or reports that the board is full.
@@ -238,7 +290,7 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         onSelect={(id) => {
           dispatch({ type: "select", id });
           const v = draft.vehicles.find((x) => x.id === id);
-          say(v ? t("edit.selected", { name: v.id }) : "");
+          say(v ? t("edit.selected", { name: vehicleName(v) }) : "");
         }}
         onPlace={(id, row, col) => {
           dispatch({ type: "place", id, row, col });
@@ -253,6 +305,39 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
           setSaved(false);
         }}
         onInvalid={() => say(t("edit.invalidMove"))}
+        selectionBar={
+          // Only on the Vehicles panel: while the exit is edited the vehicles are locked.
+          selected && tab === "vehicles" ? (
+            <SelectionBar
+              name={vehicleName(selected)}
+              isEscape={selected.kind === "escape"}
+              onRotate={() => {
+                const action = { type: "rotate", id: selected.id } as const;
+                // Rotating pivots around the vehicle's top-left cell, so it can be blocked.
+                if (editorReducer(state, action) === state) {
+                  say(t("edit.cannotRotate"));
+                  return;
+                }
+                dispatch(action);
+                setSaved(false);
+              }}
+              onMakeEscape={() => {
+                dispatch({ type: "setEscape", id: selected.id });
+                setSaved(false);
+                say(t("edit.nowEscape", { name: vehicleName(selected) }));
+              }}
+              onDelete={() => {
+                dispatch({ type: "delete", id: selected.id });
+                setSaved(false);
+                say(t("edit.deleted", { name: vehicleName(selected) }));
+              }}
+              onDone={() => dispatch({ type: "select", id: null })}
+            />
+          ) : null
+        }
+        exitFocus={tab === "exit"}
+        exitHandleLabel={t("edit.exitHandle", { side: sideWord(draft.exit.side), n: draft.exit.index + 1 })}
+        onExitChange={moveExit}
       />
 
       <p aria-live="polite" className="well flex min-h-11 items-center px-3.5 py-1.5 text-sm font-medium">
@@ -293,21 +378,7 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
             {t("edit.addTruck")}
           </PlateKey>
         </div>
-        {selected ? (
-          <div className="flex flex-wrap gap-2">
-            <PlateKey onClick={() => dispatch({ type: "rotate", id: selected.id })}>{t("edit.rotate")}</PlateKey>
-            {selected.kind === "escape" ? null : (
-              <>
-                <PlateKey tone="orange" onClick={() => dispatch({ type: "setEscape", id: selected.id })}>
-                  {t("edit.makeEscape")}
-                </PlateKey>
-                <PlateKey tone="night" onClick={() => dispatch({ type: "delete", id: selected.id })}>
-                  {t("edit.delete")}
-                </PlateKey>
-              </>
-            )}
-          </div>
-        ) : null}
+        <p className="text-sm text-muted">{t("edit.vehiclesHint")}</p>
         {/* A list gives screen-reader and keyboard users a direct way to pick any vehicle. */}
         <ul aria-label={t("edit.vehicles")} className="flex flex-wrap gap-2">
           {draft.vehicles.map((v) => (
@@ -315,11 +386,11 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
               <button
                 type="button"
                 aria-pressed={v.id === state.selectedId}
-                aria-label={t("edit.vehicleItem", { name: v.id, row: v.row + 1, col: v.col + 1 })}
+                aria-label={t("edit.vehicleItem", { name: vehicleName(v), row: v.row + 1, col: v.col + 1 })}
                 onClick={() => dispatch({ type: "select", id: v.id })}
                 className={`well min-h-11 px-3 text-sm font-bold ${v.id === state.selectedId ? "ring-2 ring-sun" : ""}`}
               >
-                {v.id}
+                {vehicleName(v)}
                 {v.kind === "escape" ? " ★" : ""}
               </button>
             </li>
@@ -330,29 +401,13 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
 
       <TabPanel id="exit" active={tab === "exit"}>
       <Plate>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t("edit.exitSide")}>
-          {EXIT_SIDES.map((side: ExitSide) => (
-            <PlateKey
-              key={side}
-              pressed={draft.exit.side === side}
-              onClick={() => dispatch({ type: "setExit", exit: { side, index: Math.min(draft.exit.index, 5) } })}
-            >
-              {t(`edit.side.${side}` as const)}
-            </PlateKey>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t("edit.exitPosition")}>
-          {Array.from({ length: draft.exit.side === "left" || draft.exit.side === "right" ? draft.rows : draft.cols }, (_, i) => (
-            <PlateKey
-              key={i}
-              pressed={draft.exit.index === i}
-              label={t("edit.position", { n: i + 1 })}
-              onClick={() => dispatch({ type: "setExit", exit: { ...draft.exit, index: i } })}
-            >
-              {i + 1}
-            </PlateKey>
-          ))}
-        </div>
+        {/* No buttons: the gate itself is the control. Drag it on the board (any time, from any
+            panel), or focus it and use the arrow keys. */}
+        <p className="font-semibold">{t("edit.exitHint")}</p>
+        <p className="well px-3.5 py-2 text-sm font-medium">
+          {t("edit.exitNow", { side: sideWord(draft.exit.side), n: draft.exit.index + 1 })}
+        </p>
+        <p className="text-sm text-muted">{t("edit.exitAlignNote")}</p>
       </Plate>
       </TabPanel>
 
@@ -393,25 +448,6 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
             className="well min-h-11 px-3 text-base font-normal"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-bold">
-          {t("edit.difficulty")}
-          <select
-            value={draft.difficulty}
-            onChange={(e) => setMeta({ difficulty: e.target.value as Difficulty })}
-            className="well min-h-11 px-3 text-base font-normal"
-          >
-            {DIFFICULTY_ORDER.map((band) => (
-              <option key={band} value={band}>
-                {t(`difficulty.${band}` as const)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {suggested && suggested !== draft.difficulty ? (
-          <PlateKey tone="sun" onClick={() => setMeta({ difficulty: suggested })}>
-            {t("edit.suggested", { band: t(`difficulty.${suggested}` as const) })} · {t("edit.useSuggested")}
-          </PlateKey>
-        ) : null}
       </Plate>
       </TabPanel>
 
@@ -422,7 +458,12 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
             <p className="text-sm font-bold uppercase tracking-wider text-sun">{t("edit.problems")}</p>
             <ul className="list-disc ps-5 text-sm">
               {problems.map((p, i) => (
-                <li key={i}>{p.message}</li>
+                <li key={i}>
+                  {describeProblem(p, t, (id) => {
+                    const found = draft.vehicles.find((v) => v.id === id);
+                    return found ? vehicleName(found) : id;
+                  })}
+                </li>
               ))}
             </ul>
           </div>
@@ -430,6 +471,27 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         <p aria-live="polite" className="well px-3.5 py-2 font-semibold">
           {verdict()}
         </p>
+        {/* The app measures the difficulty from the solver's numbers; the author does not choose it. */}
+        <div className="well flex items-center justify-between gap-3 px-3.5 py-2">
+          <span className="text-sm text-muted">{t("edit.difficulty")}</span>
+          {measured ? (
+            <span className="flex items-center gap-2 font-bold">
+              <span aria-hidden="true" className="flex gap-0.5">
+                {DIFFICULTY_ORDER.map((band, i) => (
+                  <span
+                    key={band}
+                    className="h-2 w-2 rounded-[1px] bg-sun"
+                    style={{ opacity: i <= DIFFICULTY_ORDER.indexOf(measured) ? 1 : 0.2 }}
+                  />
+                ))}
+              </span>
+              {t(`difficulty.${measured}` as const)}
+            </span>
+          ) : (
+            <span className="text-sm text-muted">{t("edit.difficultyUnknown")}</span>
+          )}
+        </div>
+        {measured ? <p className="text-sm text-muted">{t("edit.difficultyNote")}</p> : null}
         {metrics ? (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">{t("edit.metric.vehicles")}</dt>
@@ -469,7 +531,7 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
                 {t("edit.playTest")}
               </PlateKey>
               {/* Only the saved, solver-verified version is shared, never unsaved edits. */}
-              <ShareActions level={{ ...candidate, difficulty: draft.difficulty }} />
+              <ShareActions level={{ ...candidate, difficulty }} />
             </>
           ) : null}
         </div>

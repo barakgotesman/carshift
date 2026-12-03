@@ -88,6 +88,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
     issues.push({
       code: "board-size",
       message: `Board must be between ${MIN_BOARD_SIZE}x${MIN_BOARD_SIZE} and ${MAX_BOARD_SIZE}x${MAX_BOARD_SIZE} (got ${rows}x${cols}).`,
+      params: { min: MIN_BOARD_SIZE, max: MAX_BOARD_SIZE, rows, cols },
     });
     // Bounds checks below would be meaningless on a nonsensical board.
     return issues;
@@ -99,6 +100,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
     issues.push({
       code: "exit-out-of-range",
       message: `Exit index ${exit.index} is outside the board (valid: 0 to ${exitLimit - 1}).`,
+      params: { index: exit.index, max: exitLimit - 1 },
     });
   }
 
@@ -110,6 +112,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
         code: "duplicate-vehicle-id",
         message: `Vehicle id "${vehicle.id}" is used more than once.`,
         vehicleId: vehicle.id,
+        params: { id: vehicle.id },
       });
     }
     seen.add(vehicle.id);
@@ -125,6 +128,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
         code: "vehicle-length-mismatch",
         message: `Vehicle ${vehicle.id} is a ${vehicle.kind} but has length ${vehicle.length}.`,
         vehicleId: vehicle.id,
+        params: { id: vehicle.id, kind: vehicle.kind, length: vehicle.length },
       });
     }
     const cells = getVehicleCells(vehicle, vehicle);
@@ -133,6 +137,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
         code: "out-of-bounds",
         message: `Vehicle ${vehicle.id} extends beyond the board.`,
         vehicleId: vehicle.id,
+        params: { id: vehicle.id },
       });
     }
   }
@@ -156,6 +161,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
             code: "overlap",
             message: `Vehicle ${other} overlaps vehicle ${vehicle.id}.`,
             vehicleId: vehicle.id,
+            params: { a: other, b: vehicle.id },
           });
         }
       }
@@ -170,6 +176,7 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
     issues.push({
       code: "escape-multiple",
       message: `The level has ${escapes.length} escape vehicles; exactly one is required.`,
+      params: { count: escapes.length },
     });
   }
   const declared = level.vehicles.find((v) => v.id === level.escapeVehicleId);
@@ -177,14 +184,16 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
     issues.push({
       code: "escape-mismatch",
       message: `escapeVehicleId "${level.escapeVehicleId}" does not match a vehicle of kind "escape".`,
+      params: { id: level.escapeVehicleId },
     });
   } else {
     const misalignment = describeExitMisalignment(declared, level);
     if (misalignment) {
       issues.push({
         code: "escape-misaligned",
-        message: misalignment,
+        message: misalignment.message,
         vehicleId: declared.id,
+        params: misalignment.params,
       });
     }
   }
@@ -197,21 +206,32 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
  *
  * @param escape - The escape vehicle.
  * @param level - The level (for its exit definition).
- * @returns A message, or `undefined` when the vehicle lines up with the exit.
+ * @returns The message and its facts, or `undefined` when the vehicle lines up with the exit.
  */
 function describeExitMisalignment(
   escape: VehicleDefinition,
   level: LevelDefinition,
-): string | undefined {
+): { message: string; params: Record<string, string | number> } | undefined {
   const { exit } = level.board;
   const horizontalExit = exit.side === "left" || exit.side === "right";
   if (horizontalExit !== (escape.orientation === "horizontal")) {
-    return `The escape vehicle does not align with the exit: it is ${escape.orientation} but the ${exit.side} exit needs a ${horizontalExit ? "horizontal" : "vertical"} vehicle.`;
+    return {
+      message: `The escape vehicle does not align with the exit: it is ${escape.orientation} but the ${exit.side} exit needs a ${horizontalExit ? "horizontal" : "vertical"} vehicle.`,
+      params: {
+        variant: "orientation",
+        orientation: escape.orientation,
+        side: exit.side,
+        needed: horizontalExit ? "horizontal" : "vertical",
+      },
+    };
   }
   // A horizontal vehicle shares the exit's row; a vertical one its column.
   const lane = horizontalExit ? escape.row : escape.col;
   if (lane !== exit.index) {
-    return `The escape vehicle does not align with the exit: it is in ${horizontalExit ? "row" : "column"} ${lane} but the exit is at ${exit.index}.`;
+    return {
+      message: `The escape vehicle does not align with the exit: it is in ${horizontalExit ? "row" : "column"} ${lane} but the exit is at ${exit.index}.`,
+      params: { variant: "lane", axis: horizontalExit ? "row" : "column", lane, exit: exit.index },
+    };
   }
   return undefined;
 }
