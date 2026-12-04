@@ -21,8 +21,15 @@ export interface SoundService {
   unlock(): Promise<void>;
   /** Plays a sound; silently does nothing if audio is locked, muted or missing. */
   play(name: SoundName, options?: PlayOptions): void;
-  /** Mutes or unmutes everything without losing the volume. */
+  /** Mutes or unmutes everything (effects and music) without losing the volume. */
   setMuted(muted: boolean): void;
+  /**
+   * Turns the looping background music on or off. It starts once audio is unlocked
+   * and the track has loaded; before that, or if the file is missing, it stays silent.
+   */
+  setMusicEnabled(enabled: boolean): void;
+  /** Sets the music volume from 0 to 1, on top of the master volume. */
+  setMusicVolume(volume: number): void;
   /** Sets the master volume from 0 to 1. */
   setVolume(volume: number): void;
   /** Releases the audio context and decoded buffers. */
@@ -64,6 +71,9 @@ export const MIN_GAP_MS: Record<SoundName, number> = {
   hint: 300,
 };
 
+/** File name of the background music loop under `<baseUrl>audio/`. */
+export const MUSIC_FILE = "music-loop.wav";
+
 /**
  * Builds a sound service. Web Audio starts only on `unlock()` (browsers block
  * audio before a user gesture), files load lazily, and every failure path ends
@@ -82,6 +92,14 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
   const buffers = new Map<SoundName, AudioBuffer | null>();
   const loading = new Map<SoundName, Promise<void>>();
   const lastPlayed = new Map<SoundName, number>();
+  let musicEnabled = false;
+  /** Decoded music loop; `null` marks a file that failed so we do not retry forever. */
+  let musicBuffer: AudioBuffer | null | undefined;
+  let musicLoading: Promise<void> | undefined;
+  let musicSource: AudioBufferSourceNode | undefined;
+  /** Gain node of the playing loop, kept so the volume slider can change it live. */
+  let musicGain: GainNode | undefined;
+  let musicVolume = 0.5;
 
   /**
    * Computes the master gain. Squaring the slider makes it track perceived
@@ -90,6 +108,14 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
    * @returns Gain from 0 to 1.
    */
   const masterGain = (): number => (muted ? 0 : volume * volume);
+
+  /**
+   * Computes the music gain. Squared like the master volume so the slider tracks
+   * perceived loudness; the music sits under the effects at the default setting.
+   *
+   * @returns Gain from 0 to 1.
+   */
+  const musicGainValue = (): number => musicVolume * musicVolume;
 
   /** Pushes the current mute/volume to the live gain node, if any. */
   const applyGain = (): void => {
@@ -119,6 +145,65 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
     return task;
   };
 
+  /**
+   * Loads and decodes the music loop once. A missing or broken file is recorded as
+   * `null`, so the game simply plays without music.
+   *
+   * @returns A promise that always resolves.
+   */
+  const loadMusic = (): Promise<void> => {
+    if (musicLoading) return musicLoading;
+    musicLoading = (async () => {
+      try {
+        const bytes = await deps.loadBytes(`${deps.baseUrl}audio/${MUSIC_FILE}`);
+        if (!context || disposed) return;
+        musicBuffer = await context.decodeAudioData(bytes);
+      } catch {
+        musicBuffer = null;
+      }
+    })();
+    return musicLoading;
+  };
+
+  /** Stops the music loop if it is playing. Safe to call at any time. */
+  const stopMusic = (): void => {
+    const source = musicSource;
+    musicSource = undefined;
+    musicGain = undefined;
+    try {
+      source?.stop();
+    } catch {
+      // Already stopped: nothing to do.
+    }
+  };
+
+  /**
+   * Starts the looping music when everything is ready: audio unlocked and running, the
+   * setting on, and the track decoded. Does nothing if it is already playing.
+   */
+  const startMusic = async (): Promise<void> => {
+    if (disposed || !musicEnabled || musicSource || !context || !master) return;
+    if (context.state !== "running") return;
+    await loadMusic();
+    // The player may have switched music off, or the service closed, while it loaded.
+    if (disposed || !musicEnabled || musicSource || !context || !master || !musicBuffer) return;
+    try {
+      const source = context.createBufferSource();
+      source.buffer = musicBuffer;
+      // The file is written as a seamless loop, so the browser can repeat it forever.
+      source.loop = true;
+      const gain = context.createGain();
+      gain.gain.value = musicGainValue();
+      source.connect(gain);
+      gain.connect(master);
+      source.start();
+      musicSource = source;
+      musicGain = gain;
+    } catch {
+      // Music failing must never affect gameplay.
+    }
+  };
+
   return {
     async unlock() {
       if (disposed) return;
@@ -137,6 +222,7 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
       }
       // Fetch everything now so the first move already has its sound ready.
       for (const name of Object.keys(SOUND_FILES) as SoundName[]) void load(name);
+      void startMusic();
     },
 
     play(name, options = {}) {
@@ -169,6 +255,17 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
       applyGain();
     },
 
+    setMusicEnabled(next) {
+      musicEnabled = next;
+      if (next) void startMusic();
+      else stopMusic();
+    },
+
+    setMusicVolume(next) {
+      musicVolume = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
+      if (musicGain) musicGain.gain.value = musicGainValue();
+    },
+
     setVolume(next) {
       volume = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
       applyGain();
@@ -176,6 +273,7 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
 
     dispose() {
       disposed = true;
+      stopMusic();
       buffers.clear();
       loading.clear();
       void context?.close().catch(() => undefined);

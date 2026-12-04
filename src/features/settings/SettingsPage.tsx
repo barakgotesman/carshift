@@ -120,6 +120,17 @@ export function SettingsPage() {
           disabled={!settings.soundEnabled}
           onChange={(value) => update({ volume: value / 100 })}
         />
+        <LeverSwitch
+          label={t("settings.music")}
+          checked={settings.musicEnabled}
+          onChange={(musicEnabled) => update({ musicEnabled })}
+        />
+        <VolumeMeter
+          label={t("settings.musicVolume")}
+          value={Math.round(settings.musicVolume * 100)}
+          disabled={!settings.soundEnabled || !settings.musicEnabled}
+          onChange={(value) => update({ musicVolume: value / 100 })}
+        />
         <p className="text-sm text-muted">{t("settings.soundNote")}</p>
       </Plate>
 

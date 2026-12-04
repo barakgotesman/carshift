@@ -76,6 +76,33 @@ describe("settingsRepository", () => {
       motion: "full",
       highContrast: true,
       showTimer: true,
+      musicEnabled: true,
+      musicVolume: 0.5,
+    });
+  });
+
+  it("migrates version 3 data and turns the music on at the default volume", () => {
+    window.localStorage.setItem(
+      "carshift.settings",
+      JSON.stringify({
+        schemaVersion: 3,
+        language: "en",
+        soundEnabled: true,
+        volume: 0.4,
+        motion: "system",
+        highContrast: false,
+        showTimer: false,
+      }),
+    );
+    expect(settingsRepository.load()).toEqual({
+      language: "en",
+      soundEnabled: true,
+      volume: 0.4,
+      motion: "system",
+      highContrast: false,
+      showTimer: false,
+      musicEnabled: true,
+      musicVolume: 0.5,
     });
   });
 

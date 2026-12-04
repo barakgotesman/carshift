@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   MIN_GAP_MS,
+  MUSIC_FILE,
   SOUND_FILES,
   createSoundService,
   type SoundName,
@@ -153,7 +154,7 @@ describe("generated sound assets", () => {
 
   it("ships a valid, short, small WAV for every sound name", () => {
     expect(readdirSync(dir).filter((f) => f.endsWith(".wav")).sort()).toEqual(
-      Object.values(SOUND_FILES).sort(),
+      [...Object.values(SOUND_FILES), MUSIC_FILE].sort(),
     );
     for (const name of names) {
       const path = join(dir, SOUND_FILES[name]);
@@ -180,5 +181,171 @@ describe("generated sound assets", () => {
       expect(peak / 32768).toBeLessThan(0.6);
       expect(peak / 32768).toBeGreaterThan(0.3);
     }
+  });
+});
+
+/**
+ * Returns a value that the test expects to exist, failing clearly if it does not.
+ *
+ * @param value - An array element or lookup result.
+ * @returns The same value, narrowed to non-undefined.
+ */
+function must<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("expected a value but found undefined");
+  return value;
+}
+
+describe("background music", () => {
+  /** A fake context that records every looping source and gain node it creates. */
+  function musicSetup() {
+    const sources: { loop: boolean; started: boolean; stopped: boolean }[] = [];
+    const gains: { gain: { value: number } }[] = [];
+    const context = {
+      state: "suspended" as AudioContextState,
+      currentTime: 0,
+      destination: {},
+      resume: vi.fn(async () => {
+        context.state = "running";
+      }),
+      close: vi.fn(async () => undefined),
+      createGain: vi.fn(() => {
+        const node = { gain: { value: 1 }, connect: vi.fn() };
+        gains.push(node);
+        return node;
+      }),
+      createBufferSource: vi.fn(() => {
+        const source = {
+          buffer: null as unknown,
+          loop: false,
+          started: false,
+          stopped: false,
+          connect: vi.fn(),
+          start() {
+            source.started = true;
+          },
+          stop() {
+            source.stopped = true;
+          },
+        };
+        sources.push(source);
+        return source;
+      }),
+      decodeAudioData: vi.fn(async () => ({}) as AudioBuffer),
+    };
+    const loadBytes = vi.fn<(url: string) => Promise<ArrayBuffer>>(async () => new ArrayBuffer(8));
+    const service = createSoundService({
+      createContext: () => context as unknown as AudioContext,
+      loadBytes,
+      now: () => 0,
+      baseUrl: "/",
+    });
+    return { service, context, sources, gains, loadBytes };
+  }
+
+  it("plays nothing until audio is unlocked, then starts a looping track", async () => {
+    const { service, sources } = musicSetup();
+    service.setMusicEnabled(true);
+    await flush();
+    expect(sources).toHaveLength(0);
+    await service.unlock();
+    await flush();
+    expect(sources).toHaveLength(1);
+    expect(must(sources[0])).toMatchObject({ loop: true, started: true });
+  });
+
+  it("does not load or play the music while it is switched off", async () => {
+    const { service, sources, loadBytes } = musicSetup();
+    await service.unlock();
+    await flush();
+    expect(sources).toHaveLength(0);
+    expect(loadBytes.mock.calls.map(([url]) => url)).not.toContain(`/audio/${MUSIC_FILE}`);
+  });
+
+  it("stops when switched off and starts again when switched back on", async () => {
+    const { service, sources } = musicSetup();
+    await service.unlock();
+    service.setMusicEnabled(true);
+    await flush();
+    service.setMusicEnabled(false);
+    expect(must(sources[0]).stopped).toBe(true);
+    service.setMusicEnabled(true);
+    await flush();
+    expect(sources).toHaveLength(2);
+    expect(must(sources[1]).started).toBe(true);
+  });
+
+  it("does not start a second copy while the music is already playing", async () => {
+    const { service, sources } = musicSetup();
+    await service.unlock();
+    service.setMusicEnabled(true);
+    service.setMusicEnabled(true);
+    await flush();
+    expect(sources).toHaveLength(1);
+  });
+
+  it("applies the music volume live, clamped and curved", async () => {
+    const { service, gains } = musicSetup();
+    service.setMusicVolume(0.5);
+    await service.unlock();
+    service.setMusicEnabled(true);
+    await flush();
+    // gains[0] is the master; the music gain node is created last.
+    const musicGain = must(gains[gains.length - 1]);
+    expect(musicGain.gain.value).toBeCloseTo(0.25);
+    service.setMusicVolume(1);
+    expect(musicGain.gain.value).toBe(1);
+    service.setMusicVolume(Number.NaN);
+    expect(musicGain.gain.value).toBe(0);
+  });
+
+  it("stays silent, without throwing, when the music file is missing", async () => {
+    const { service, sources } = musicSetup();
+    const missing = createSoundService({
+      createContext: () => undefined,
+      loadBytes: async () => {
+        throw new Error("404");
+      },
+      now: () => 0,
+      baseUrl: "/",
+    });
+    missing.setMusicEnabled(true);
+    await expect(missing.unlock()).resolves.toBeUndefined();
+    expect(sources).toHaveLength(0);
+    expect(service).toBeDefined();
+  });
+
+  it("stops the music on dispose", async () => {
+    const { service, sources } = musicSetup();
+    await service.unlock();
+    service.setMusicEnabled(true);
+    await flush();
+    service.dispose();
+    expect(must(sources[0]).stopped).toBe(true);
+  });
+
+  it("ships a quiet, seamless, mono 16-bit loop that is not tiny or huge", () => {
+    const path = join(__dirname, "..", "..", "public", "audio", MUSIC_FILE);
+    const bytes = readFileSync(path);
+    expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(bytes.toString("ascii", 8, 12)).toBe("WAVE");
+    const channels = bytes.readUInt16LE(22);
+    const rate = bytes.readUInt32LE(24);
+    const bits = bytes.readUInt16LE(34);
+    expect([channels, bits]).toEqual([1, 16]);
+    const seconds = (bytes.length - 44) / (rate * channels * (bits / 8));
+    expect(seconds).toBeGreaterThan(15);
+    expect(seconds).toBeLessThan(60);
+    // "Keep audio files small."
+    expect(statSync(path).size).toBeLessThan(2 * 1024 * 1024);
+    let peak = 0;
+    for (let i = 44; i + 1 < bytes.length; i += 2) peak = Math.max(peak, Math.abs(bytes.readInt16LE(i)));
+    // Quieter than the effects (which peak near 0.55): it must stay underneath them.
+    expect(peak / 32768).toBeLessThan(0.5);
+    expect(peak / 32768).toBeGreaterThan(0.2);
+    // The loop is rendered on a circle, so the last sample must flow into the first
+    // without a jump (a jump would be an audible click every 24 seconds).
+    const first = bytes.readInt16LE(44);
+    const last = bytes.readInt16LE(bytes.length - 2);
+    expect(Math.abs(first - last) / 32768).toBeLessThan(0.05);
   });
 });

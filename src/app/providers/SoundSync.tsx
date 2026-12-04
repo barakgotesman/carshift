@@ -3,7 +3,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { soundService } from "../../services/audio/sound-service";
 
 /**
- * Keeps the sound service in step with Settings, unlocks audio on the first
+ * Keeps the sound service (effects and music) in step with Settings, unlocks audio on the first
  * user gesture (browsers refuse to play before one), and gives every button
  * and link a click sound. Renders nothing.
  *
@@ -15,7 +15,9 @@ export function SoundSync() {
   useEffect(() => {
     soundService.setMuted(!settings.soundEnabled);
     soundService.setVolume(settings.volume);
-  }, [settings.soundEnabled, settings.volume]);
+    soundService.setMusicEnabled(settings.musicEnabled);
+    soundService.setMusicVolume(settings.musicVolume);
+  }, [settings.soundEnabled, settings.volume, settings.musicEnabled, settings.musicVolume]);
 
   useEffect(() => {
     /**

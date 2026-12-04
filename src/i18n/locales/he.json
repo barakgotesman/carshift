@@ -68,6 +68,8 @@
   "settings.title": "הגדרות",
   "settings.sound": "אפקטי קול",
   "settings.volume": "עוצמת קול",
+  "settings.music": "מוזיקת רקע",
+  "settings.musicVolume": "עוצמת מוזיקה",
   "settings.soundNote": "אפקטים קצרים ושקטים לתנועות, רמזים וניצחון. הדפדפן משמיע צליל רק אחרי ההקשה או לחיצת המקש הראשונה שלכם.",
   "settings.motion": "אנימציות",
   "settings.motionSystem": "לפי המכשיר שלי",

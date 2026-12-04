@@ -27,3 +27,25 @@ python tools/audio/generate_sounds.py --out DIR  # write elsewhere
 Peak level is capped at 0.55 and the app applies the player's volume on top, so
 sounds stay quiet by default. The names match `SoundName` in
 `src/services/audio/sound-service.ts`; if you add a sound, add it in both places.
+
+## Background music
+
+`generate_music.py` composes the looping soundtrack and writes
+`public/audio/music-loop.wav` (24 s, mono, 22.05 kHz, 16-bit, about 1 MB).
+
+```
+python tools/audio/generate_music.py             # writes public/audio/music-loop.wav
+python tools/audio/generate_music.py --out FILE  # write elsewhere
+```
+
+- **Original and deterministic.** A soft pad, bass, a plucked arpeggio and a sparse bell
+  melody over a calm C - Am - F - G progression at 80 BPM, built from sine tones in code.
+  No randomness and no samples, so re-running gives an identical file.
+- **Seamless loop.** Every note is written into a circular buffer, so tails that ring past
+  the end wrap into the start. The file is kept as WAV on purpose: MP3/OGG encoders add
+  silent padding that would put a gap in the loop.
+- **Quiet.** Peak is capped at 0.40, below the effects. In the app it plays through its
+  own volume (Settings, "Music volume") on top of the master volume, and the master
+  "Sound effects" switch mutes it too.
+- To change the mood, edit `BPM`, `CHORDS`, `MELODY` and the level constants at the top of
+  the script, run it, and listen. Keep the loop length a whole number of bars.

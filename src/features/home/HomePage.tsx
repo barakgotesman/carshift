@@ -39,7 +39,9 @@ const HERO_SLIDES: Record<string, LaneSlide> = {
   truck: { distance: 1, duration: 6.6 },
   a: { distance: 2, duration: 7.4 },
   c: { distance: 2, duration: 6 },
-  e: { distance: 1, duration: 8 },
+  // Slides left (negative): car "f" is parked in the bottom-right corner, so a rightward
+  // slide would drive "e" into it. The bottom row to the left is empty.
+  e: { distance: -2, duration: 8 },
 };
 
 /**
