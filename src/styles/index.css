@@ -501,10 +501,15 @@ html {
 @media (max-height: 640px) and (orientation: portrait) {
   .deck {
     flex-direction: row !important;
+    /* Seven keys at 44 px are about 345 px wide: on the narrowest phones they cannot share one row,
+       so the direction keys wrap onto their own line instead of pushing the page sideways. */
+    flex-wrap: wrap;
     gap: 0.4rem !important;
   }
   .deck > div {
     gap: 0.4rem !important;
+    /* Let each group grow to fill its line when it wraps. */
+    flex: 1 1 auto;
   }
   .deck-label {
     position: absolute;

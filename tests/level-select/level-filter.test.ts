@@ -117,6 +117,46 @@ describe("pageSlots", () => {
     expect(pageSlots(5, 20)).toEqual([1, "gap", 4, 5, 6, "gap", 20]);
   });
 
+  describe("compact (phone) layout", () => {
+    /** Counts the numbered buttons in a bar, ignoring gaps. */
+    const numbers = (slots: ReturnType<typeof pageSlots>) => slots.filter((s) => s !== "gap").length;
+
+    it("shows every page when there are four or fewer", () => {
+      expect(pageSlots(1, 1, true)).toEqual([1]);
+      expect(pageSlots(2, 4, true)).toEqual([1, 2, 3, 4]);
+    });
+
+    it("shows only the first, current and last pages, with gaps between", () => {
+      expect(pageSlots(4, 8, true)).toEqual([1, "gap", 4, "gap", 8]);
+      expect(pageSlots(100, 209, true)).toEqual([1, "gap", 100, "gap", 209]);
+    });
+
+    it("adds the neighbouring page on the first and last page so there is a visible next step", () => {
+      expect(pageSlots(1, 8, true)).toEqual([1, 2, "gap", 8]);
+      expect(pageSlots(8, 8, true)).toEqual([1, "gap", 7, 8]);
+    });
+
+    it("keeps a one-page gap as a gap, so the bar never grows to four numbers", () => {
+      expect(pageSlots(3, 8, true)).toEqual([1, "gap", 3, "gap", 8]);
+    });
+
+    it("never shows more than three numbered buttons and always includes first, current and last", () => {
+      for (const count of [5, 8, 20, 209]) {
+        for (let page = 1; page <= count; page++) {
+          const slots = pageSlots(page, count, true);
+          expect(numbers(slots)).toBeLessThanOrEqual(3);
+          expect(slots).toContain(1);
+          expect(slots).toContain(page);
+          expect(slots).toContain(count);
+        }
+      }
+    });
+
+    it("is shorter than the wide layout whenever there are enough pages to collapse", () => {
+      expect(pageSlots(4, 8, true).length).toBeLessThan(pageSlots(4, 8).length);
+    });
+  });
+
   it("always includes the first, current and last pages in order", () => {
     for (const [page, count] of [[2, 30], [15, 30], [29, 30], [4, 8]] as const) {
       const slots = pageSlots(page, count);

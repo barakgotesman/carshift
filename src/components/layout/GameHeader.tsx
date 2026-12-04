@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { useI18n } from "../../hooks/useI18n";
+import { useFullscreen } from "../../hooks/useFullscreen";
 import { useSettings } from "../../hooks/useSettings";
 import { Icon } from "../common/Icon";
 import { Wordmark } from "../common/Wordmark";
 
 /**
- * Slim bar above the board: the wordmark (a link home), a sound toggle and a
- * link to Settings. It is kept to one short row because the board needs the
+ * Slim bar above the board: the wordmark (a link home), a sound toggle, a full-screen
+ * toggle (only where the browser supports it) and a link to Settings. It is kept to one short row because the board needs the
  * height; the level, move counter and controls stay in the game's own HUD. It
  * is hidden on short landscape screens (see `.game-header` in the styles).
  *
@@ -16,6 +17,7 @@ export function GameHeader() {
   const { t } = useI18n();
   const { settings, update } = useSettings();
   const on = settings.soundEnabled;
+  const fullscreen = useFullscreen();
   return (
     <header className="game-header mx-auto flex h-[var(--game-header-h)] w-full max-w-6xl items-center justify-between gap-2 px-3 lg:px-6">
       <Link to="/" aria-label={t("app.name")} className="rounded-xl">
@@ -33,6 +35,18 @@ export function GameHeader() {
         >
           <Icon name={on ? "sound" : "mute"} size={22} />
         </button>
+        {fullscreen.supported ? (
+          <button
+            type="button"
+            aria-pressed={fullscreen.active}
+            aria-label={t("game.fullscreen")}
+            title={t(fullscreen.active ? "game.exitFullscreen" : "game.fullscreen")}
+            onClick={fullscreen.toggle}
+            className="grid h-11 w-11 place-items-center rounded-lg text-paper hover:bg-paper/10"
+          >
+            <Icon name={fullscreen.active ? "exit-fullscreen" : "fullscreen"} size={22} />
+          </button>
+        ) : null}
         <Link
           to="/settings"
           aria-label={t("home.settings")}

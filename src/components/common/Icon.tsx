@@ -18,7 +18,9 @@ export type IconName =
   | "trash"
   | "star"
   | "sound"
-  | "mute";
+  | "mute"
+  | "fullscreen"
+  | "exit-fullscreen";
 
 /** How a pictogram is drawn: as square-capped strokes or as solid shapes. */
 type Paint = "stroke" | "fill";
@@ -50,6 +52,9 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
   star: { paint: "fill", d: "M16 2.5l4 8.4 9.2 1.2-6.7 6.4 1.7 9.1L16 23l-8.2 4.6 1.7-9.1-6.7-6.4 9.2-1.2Z" },
   sound: { paint: "stroke", d: "M4 12h5l8-6v20l-8-6H4ZM22 11a7 7 0 0 1 0 10M26 7a12 12 0 0 1 0 18" },
   mute: { paint: "stroke", d: "M4 12h5l8-6v20l-8-6H4ZM22 12l8 8M30 12l-8 8" },
+  // Four corner brackets pointing out (enter) or in (leave), like the other square-capped strokes.
+  fullscreen: { paint: "stroke", d: "M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8" },
+  "exit-fullscreen": { paint: "stroke", d: "M12 4v8H4M28 12h-8V4M20 28v-8h8M4 20h8v8" },
   lock: { paint: "fill", d: "M9 14V10a7 7 0 0 1 14 0v4h3v15H6V14Zm4 0h6v-4a3 3 0 0 0-6 0Z" },
 };
 

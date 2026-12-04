@@ -18,9 +18,12 @@ import {
   type LevelDefinition,
   type Move,
 } from "../../game/engine";
+import { formatCountdown } from "../../game/hints/hint-stock";
 import { solveLevel } from "../../game/solver";
 import { levelRepository } from "../../storage/level-repository";
+import { useHints } from "../../hooks/useHints";
 import { useI18n } from "../../hooks/useI18n";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useProgress } from "../../hooks/useProgress";
 import { playSound } from "../../hooks/useSound";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -103,6 +106,12 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const reducedMotion = useReducedMotion();
   const { markPlayed, recordCompletion, progress } = useProgress();
   const { settings } = useSettings();
+  const hints = useHints();
+  // Phones up to 419 px wide cannot fit level info and stats side by side at full size, so the
+  // digits shrink a little and the decorative difficulty squares (the text says it too) are hidden.
+  const narrow = useMediaQuery("(max-width: 419px)");
+  const levelDigitHeight = narrow ? 22 : 26;
+  const statDigitHeight = narrow ? 20 : 24;
   const watch = useStopwatch();
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -293,10 +302,26 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     }
   };
 
-  /** Asks the solver for the next move from the current arrangement. */
+  /** Tells the player no hints are left and when the next one arrives. */
+  const announceNoHints = () => {
+    setMessage(t("game.hintNoneLeft", { time: formatCountdown(hints.msUntilNext ?? 0) }));
+    playSound("move-invalid");
+  };
+
+  /**
+   * Asks the solver for the next move from the current arrangement. Each new hint costs one
+   * from the allowance (see `useHints`); showing the hint that is already on the board again
+   * is free, and a position with no hint costs nothing.
+   */
   const requestHint = async () => {
     if (solved) return;
     const key = presentKey;
+    // A hint already on the board for this exact arrangement is shown again at no cost.
+    const free = activeHint !== null;
+    if (!free && hints.count <= 0) {
+      announceNoHints();
+      return;
+    }
     setMessage(t("game.hintLoading"));
     const result = await solveLevel(levelAtState(level, session.present), HINT_BUDGET);
     // Ignore the answer if the player has already changed the board.
@@ -304,6 +329,12 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     const move = result.solution?.[0];
     if (!move) {
       setMessage(t("game.hintNone"));
+      return;
+    }
+    // Charge only once a hint is really delivered. spend() re-reads the saved stock, so it can
+    // refuse even when this screen still showed a hint (for example after another tab used it).
+    if (!free && !hints.spend()) {
+      announceNoHints();
       return;
     }
     setHint({ move, key });
@@ -347,9 +378,11 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const rank = DIFFICULTY_ORDER.indexOf(level.difficulty);
 
   return (
-    <div className="game-screen mx-auto flex w-full max-w-xl flex-col gap-3 pb-3 pt-3">
+    <div className="game-screen mx-auto flex w-full max-w-xl flex-col gap-3 pb-3 pt-3 tall:gap-5 tall:pb-5">
       {/* HUD plate: level details (back key, level number, difficulty) on the left; run stats (moves, time) on the right. */}
-      <div className="plate plate-night flex items-center justify-between gap-3 px-3 py-2.5">
+      {/* flex-wrap: if the three groups still do not fit on one line (a 320 px phone), the stats drop to
+          their own line instead of overlapping the level details. */}
+      <div className="plate plate-night flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-2.5 sm:gap-x-3 tall:py-4">
         <PlateKey
           to={custom ? "/my-maps" : "/levels"}
           icon="back"
@@ -358,7 +391,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           label={t(custom ? "game.myMaps" : "game.levels")}
           className="rtl:[&_svg]:-scale-x-100"
         />
-        <div className="flex min-w-0 flex-col items-center gap-1.5">
+        <div className="flex min-w-0 flex-col items-center gap-1.5 tall:gap-2.5">
           {custom ? (
             // User-made maps have no pack number; their title is the heading.
             <h1 className="well max-w-[11rem] truncate px-2.5 py-1.5 text-sm font-bold">{level.title}</h1>
@@ -368,12 +401,12 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
                 {t("hud.level")}
               </span>
               <span className="well px-2.5 py-1.5">
-                <SegmentDisplay value={number} digits={2} tone="paper" height={26} />
+                <SegmentDisplay value={number} digits={2} tone="paper" height={levelDigitHeight} />
               </span>
             </h1>
           )}
           <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <span aria-hidden="true" className="flex gap-0.5">
+            <span aria-hidden="true" className="flex gap-0.5 max-[419px]:hidden">
               {DIFFICULTY_ORDER.map((band, i) => (
                 <span
                   key={band}
@@ -387,29 +420,29 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         </div>
         {/* Run stats: moves and time share one recessed panel, so they read as one group and the
             level details on the left read as another. The divider is a shape cue, not just spacing. */}
-        <div className="well flex items-stretch divide-x divide-paper/15">
-          <div className="flex flex-col items-center gap-1 px-2.5 py-1.5">
-            <span aria-hidden="true" className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
+        <div className="well flex grow items-stretch justify-center divide-x divide-paper/15">
+          <div className="flex flex-col items-center gap-1.5 px-2.5 py-2">
+            <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
               {t("hud.moves")}
             </span>
-            <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={24} />
+            <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={statDigitHeight} />
             <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
             {/* Personal record for this level. A dash until the level is first solved, so the
                 panel keeps its size when the first record appears. */}
-            <span className="text-[0.65rem] font-semibold tabular-nums text-muted">
+            <span className="text-xs font-semibold tabular-nums text-muted">
               {t("hud.best", { value: record ? record.bestMoves : "–" })}
             </span>
           </div>
           {settings.showTimer ? (
-            <div className="flex flex-col items-center gap-1 px-2.5 py-1.5">
-              <span aria-hidden="true" className="text-[0.65rem] font-bold uppercase tracking-wider text-muted">
+            <div className="flex flex-col items-center gap-1.5 px-2.5 py-2">
+              <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
                 {t("hud.time")}
               </span>
               {/* Same lit-segment look as the move counter. The text label is not live: announcing
                   every second would drown out the game messages. */}
-              <SegmentClock ms={watch.displayMs} tone="paper" height={24} />
+              <SegmentClock ms={watch.displayMs} tone="paper" height={statDigitHeight} />
               <span className="sr-only">{t("game.time", { time: formatTime(watch.displayMs) })}</span>
-              <span dir="ltr" className="text-[0.65rem] font-semibold tabular-nums text-muted">
+              <span dir="ltr" className="text-xs font-semibold tabular-nums text-muted">
                 {t("hud.best", { value: record?.bestTimeMs !== undefined ? formatTime(record.bestTimeMs) : "–" })}
               </span>
             </div>
@@ -461,8 +494,8 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         </p>
 
         {/* Control deck. The board is never mirrored, so neither are its direction keys. */}
-        <div className="deck plate plate-night flex flex-col gap-3 p-3">
-          <div dir="ltr" className="flex gap-3">
+        <div className="deck plate plate-night flex flex-col gap-3 p-3 tall:gap-4 tall:p-4">
+          <div dir="ltr" className="flex gap-3 tall:gap-4">
             <PlateKey
               size="tile"
               tone="blue"
@@ -482,7 +515,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
               <span className="deck-label">{t(horizontal ? "game.moveRight" : "game.moveDown")}</span>
             </PlateKey>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 tall:gap-3">
             <PlateKey
               size="tile"
               icon="undo"
@@ -507,12 +540,24 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             </PlateKey>
             <PlateKey
               size="tile"
-              tone="sun"
+              // Empty stock turns the key from yellow to plain paper, so the state is not colour alone:
+              // the count badge says it in text as well. The countdown to the next hint is on the
+              // levels screen, not here.
+              tone={hints.count > 0 ? "sun" : "paper"}
               icon="hint"
               disabled={solved}
+              className="relative"
               onClick={() => void requestHint()}
             >
-              <span className="deck-label">{t("game.hint")}</span>
+              {/* Visible count (hidden from assistive tech: the sr-only line below says it in words). */}
+              <span
+                aria-hidden="true"
+                className="absolute end-1.5 top-1 text-xs font-black tabular-nums leading-none"
+              >
+                {hints.count}
+              </span>
+              <span className="deck-label">{t("game.hint")}</span>{" "}
+              <span className="sr-only">{t("game.hintsLeft", { n: hints.count, max: hints.max })}</span>
             </PlateKey>
           </div>
         </div>

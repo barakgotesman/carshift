@@ -6,6 +6,8 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Height-based breakpoint: roomier spacing only when the window is tall enough to afford it.
+      screens: { tall: { raw: "(min-height: 46rem)" } },
       colors: {
         night: "rgb(var(--c-night) / <alpha-value>)",
         "night-2": "rgb(var(--c-night-2) / <alpha-value>)",

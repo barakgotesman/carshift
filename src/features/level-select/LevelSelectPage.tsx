@@ -8,8 +8,10 @@ import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { BUILT_IN_LEVELS, DIFFICULTY_ORDER } from "../../data/level-packs";
 import { useI18n } from "../../hooks/useI18n";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useProgress } from "../../hooks/useProgress";
 import type { MessageKey } from "../../i18n";
+import { HintsStatus } from "./HintsStatus";
 import {
   countByBand,
   filterLevels,
@@ -45,6 +47,8 @@ const STATUSES: { value: StatusFilter; label: MessageKey }[] = [
 export function LevelSelectPage() {
   const { t } = useI18n();
   const { progress } = useProgress();
+  // Phones get a shorter page bar (see pageSlots); 40rem is Tailwind's sm breakpoint.
+  const compactPager = useMediaQuery("(max-width: 639px)");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const resultsRef = useRef<HTMLElement>(null);
@@ -112,6 +116,7 @@ export function LevelSelectPage() {
           max={BUILT_IN_LEVELS.length}
           label={t("levels.overall", { done: solved, total: BUILT_IN_LEVELS.length })}
         />
+        <HintsStatus />
       </div>
 
       {/* Filters sit beside the list on wide screens and above it on phones. */}
@@ -226,7 +231,7 @@ export function LevelSelectPage() {
           )}
 
           {page.pageCount > 1 ? (
-            <nav aria-label={t("levels.pagination")} className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            <nav aria-label={t("levels.pagination")} className="flex flex-wrap items-center justify-center gap-1.5 pt-2 sm:gap-2">
               <PlateKey
                 icon="back"
                 label={t("levels.prev")}
@@ -236,7 +241,7 @@ export function LevelSelectPage() {
                 onClick={() => update({ page: page.page - 1 })}
                 className="rtl:[&_svg]:-scale-x-100"
               />
-              {pageSlots(page.page, page.pageCount).map((slot, i) =>
+              {pageSlots(page.page, page.pageCount, compactPager).map((slot, i) =>
                 slot === "gap" ? (
                   <span key={`gap-${i}`} aria-hidden="true" className="px-1 font-bold text-muted">
                     …

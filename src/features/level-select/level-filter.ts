@@ -162,9 +162,29 @@ export type PageSlot = number | "gap";
  *
  * @param page - Current page (1-based).
  * @param pageCount - Total pages.
+ * @param compact - Phone layout: at most three page numbers (first, current, last, plus the
+ *   neighbour at either end) with every other stretch collapsed into a gap, so the bar fits
+ *   on one line even on a 320 px screen.
  * @returns Page numbers and gaps, in order.
  */
-export function pageSlots(page: number, pageCount: number): PageSlot[] {
+export function pageSlots(page: number, pageCount: number, compact = false): PageSlot[] {
+  if (compact) {
+    // Up to four pages fit as plain numbers; beyond that only the anchors are shown.
+    if (pageCount <= 4) return Array.from({ length: pageCount }, (_, i) => i + 1);
+    const wanted = new Set([1, page, pageCount]);
+    // On the first or last page add its neighbour, so the bar offers a visible next step.
+    if (page === 1) wanted.add(2);
+    if (page === pageCount) wanted.add(pageCount - 1);
+    const shown = [...wanted].sort((a, b) => a - b);
+    const slots: PageSlot[] = [];
+    shown.forEach((n, i) => {
+      const previous = shown[i - 1];
+      // Unlike the wide layout, a one-page gap stays a gap here: showing it would add a fourth button.
+      if (previous !== undefined && n - previous > 1) slots.push("gap");
+      slots.push(n);
+    });
+    return slots;
+  }
   if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
   const wanted = new Set([1, pageCount, page - 1, page, page + 1]);
   // Near either end, show a longer run so the bar keeps a steady width.

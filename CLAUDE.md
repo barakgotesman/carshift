@@ -458,6 +458,14 @@ destination. - Optionally animate the suggested move.
 Hints must use a verified solver solution. Do not hard-code hints per
 level.
 
+Hint allowance (decision 2026-12-04, project owner): a player holds at most **5 hints**
+and one new hint recharges every **2 hours** while below 5 (rules in
+`src/game/hints/hint-stock.ts`, saved in localStorage by `src/storage/hint-repository.ts`).
+A hint is spent only when a new one is actually shown; re-showing the hint already on the
+board and positions with no hint are free. The game screen's hint key shows only the count;
+the countdown to the next hint and the rule are on the level list (`HintsStatus`). The
+allowance is local to the browser, so it is a pacing mechanic, not anti-cheat.
+
 ------------------------------------------------------------------------
 
 ## 8. Procedural Level Generator
