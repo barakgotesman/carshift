@@ -369,5 +369,6 @@
   "privacy.delete": "In Settings, choose Delete my account to permanently remove your cloud save and your sign-in. Data on your device stays until you clear your browser data.",
   "privacy.back": "Back to Settings",
   "footer.privacy": "Privacy",
-  "footer.noteCloud": "Free to play. Your progress and maps are saved on this device, and in the cloud if you sign in."
+  "footer.noteCloud": "Free to play. Your progress and maps are saved on this device, and in the cloud if you sign in.",
+  "cloud.error.notConfigured": "Cloud save isn't fully set up yet: Google sign-in isn't enabled for this app or for this web address. Your progress is safe on this device."
 }

@@ -19,6 +19,7 @@ export function statusMessageKey(status: SyncStatus): MessageKey | undefined {
     case "error":
       if (status.code === "permission") return "cloud.error.permission";
       if (status.code === "quota") return "cloud.error.quota";
+      if (status.code === "not-configured") return "cloud.error.notConfigured";
       if (status.code === "backup-failed") return "cloud.error.backupFailed";
       return "cloud.error.unknown";
     default:

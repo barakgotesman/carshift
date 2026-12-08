@@ -1,0 +1,133 @@
+# Cloud save: how it works and how to run it
+
+Optional sync of a player's progress, settings, hints and maps through a Google account. The decision is in `docs/decisions/0003-optional-cloud-save.md`; the original design, with the reasoning behind each rule, is in `docs/cloud-sync-plan.md`. This page is the working guide.
+
+## The idea in four lines
+
+1. The game always runs from the data in the browser (localStorage and IndexedDB). That never changes.
+2. Signing in adds a copy in the cloud. Changes are merged in both directions.
+3. When this device and the cloud disagree, the player chooses. Nothing is replaced silently.
+4. Without sign-in, or in a build without Firebase settings, the app behaves exactly as it did before cloud save existed.
+
+## Where the code is
+
+| Area | Files |
+| --- | --- |
+| Merge rules (pure) | `src/services/cloud/merge.ts` |
+| Documents and validation | `src/services/cloud/snapshot.ts` |
+| Summaries, the "ask or not" rule, the choices | `src/services/cloud/save-summary.ts` |
+| Sync engine (no Firebase, no React) | `src/services/cloud/sync-engine.ts`, `cloud-store.ts` |
+| This device's save | `src/services/cloud/local-save.ts` |
+| Firebase backend | `firebase-backend.ts` (sign-in), `firestore-store.ts` (data), `firebase-errors.ts`, `map-plan.ts` |
+| Loading and config | `load-backend.ts`, `cloud-config.ts`, `cloud-backend.ts` |
+| Change events and bookkeeping | `src/storage/change-events.ts`, `sync-meta-repository.ts`, `device-backup-repository.ts` |
+| React wiring | `src/app/providers/CloudSyncProvider.tsx`, `src/hooks/useCloudSync.ts` |
+| Screens | `src/features/settings/CloudSavePanel.tsx`, `src/features/cloud/*`, `src/features/privacy/PrivacyPage.tsx` |
+| Security rules | `firestore.rules` |
+
+Only `firebase-backend.ts` and `firestore-store.ts` import Firebase. Everything else works against the `CloudStore` and `CloudAuth` interfaces, which is why the engine is tested with an in-memory fake (`tests/helpers/fake-cloud.ts`).
+
+## What is stored
+
+Local, as before: progress in `carshift.progress`, hints in `carshift.hints`, settings in `carshift.settings`, maps in IndexedDB. Cloud save adds two small localStorage keys:
+
+- `carshift.sync-meta`: the account this device belongs to, when each kind of data last changed, deleted-map records, whether the player is signed in, and whether the sign-in invitation was dismissed.
+- `carshift.device-backup`: the 7 day safety copy made before "use my cloud save" replaces this device's data.
+
+In Firestore, all under `users/{uid}`:
+
+- `sync/state`: progress, last played, settings, hints, deletion records (one small document).
+- `maps/{id}`: one document per map; the level is stored as JSON text. The id is the level id encoded with `encodeURIComponent` (imported ids are untrusted and could contain `/`).
+- `backups/{time}` and `backups/{time}/maps/{id}`: the 30 day safety copy made before "keep this device's progress" replaces the cloud save.
+
+Everything read back from the cloud is untrusted: it goes through Zod schemas and, for maps, `validateLevel`. A damaged `sync/state` document is an error, never treated as empty.
+
+## Merge rules
+
+| Data | Rule |
+| --- | --- |
+| Progress, per level | fewest moves, fastest time, earliest first clear, most completions |
+| Last played, settings, hints | newest change time wins (settings as one unit) |
+| Maps | union by id; the newer save time wins when both sides have the map |
+| Deleted maps | a deletion record beats any copy saved before it; records expire after 180 days |
+
+Settings and hints use device clocks. A badly wrong clock can win a conflict it should lose. Progress does not depend on clocks.
+
+## When the player is asked
+
+On sign-in, the app compares this device with the cloud save:
+
+| Situation | Result |
+| --- | --- |
+| This device has no data | cloud save is loaded, no question |
+| Cloud is empty and this device has never synced | this device is uploaded |
+| Same account as last time | quiet merge |
+| Both have data and this device never synced | **dialog** |
+| A different account signs in on a device that holds someone else's data | **dialog** (even if the new account's cloud is empty) |
+
+The dialog shows both saves side by side and suggests one answer without preselecting it. The choices are use cloud save, combine both, keep this device (needs a second confirmation) and cancel. Before a replace, the replaced side is backed up; if the device backup cannot be made, nothing is replaced.
+
+## When it syncs
+
+- After sign-in (above).
+- About 3 seconds after a local change (a finished level, a setting, a map saved or deleted). Bursts become one upload.
+- When the page is hidden, a waiting change is uploaded immediately.
+- When the tab becomes visible again or the network returns, other devices' changes are pulled (at most once a minute).
+- Offline or unknown failures retry after 5 s, 15 s, 1 min and then every 5 min. Permission and quota errors are not retried.
+
+Uploads run as one Firestore transaction on `sync/state`, so two devices uploading at the same moment cannot overwrite each other. Syncs never overlap.
+
+## Setting up a Firebase project (once)
+
+Done for production: project `carshift-game`, region `europe-west1`, a web app, the Firestore database and the deployed rules. To set up another project (for example a separate one for development):
+
+1. Create the project and a **web app**; note the four web settings.
+2. Create a Firestore database. Choose the region carefully: it cannot be changed later.
+3. Deploy the rules: `firebase deploy --only firestore` (uses `firestore.rules`; the default project is in `.firebaserc`).
+4. In Authentication, enable the **Google** provider and fill in the support email and app name.
+5. In Authentication, Settings, **Authorized domains**, add `localhost` and the production domain (for example `carshift-roan.vercel.app`).
+6. In Firestore, add a **TTL policy** on the collection group `backups`, field `expiresAt`, so old safety copies are removed automatically. (Not done yet for `carshift-game`.)
+7. Optional: set up **App Check** with reCAPTCHA Enterprise and put the site key in `VITE_FIREBASE_APPCHECK_SITE_KEY`; enforce it on Firestore and Authentication after a monitoring period. (Not done yet.)
+
+## Running it
+
+The four web settings are read at build time:
+
+```
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_APP_ID
+VITE_FIREBASE_APPCHECK_SITE_KEY   (optional)
+```
+
+- **Local development:** copy `.env.example` to `.env.local` and fill it in. `.env.local` is git-ignored. The dev server restarts when it changes. Vitest does not read `.env.local`, so tests always run with cloud save unavailable.
+- **Production (Vercel):** the same variables must exist in the project's Production environment, then redeploy (they are baked into the build). They are public identifiers, so they are stored as readable (non-sensitive) variables. `vercel env ls production` lists them.
+- **Without the settings,** cloud save is simply unavailable: the Settings panel says so, and no Firebase code is ever downloaded.
+
+Local development and production currently share one Firebase project, so test sign-ins sit next to real players' data. Create a second project and use its settings in `.env.local` if that matters.
+
+## Privacy
+
+The app stores only the Google account id. It never reads or shows the player's name, email or photo. Firebase Authentication keeps the account's email to run the sign-in. Firestore rules allow a signed-in player to read and write only `users/{their uid}/...`, check field lists and sizes, and deny everything else. The privacy page (`#/privacy`) says this in plain words in English and Hebrew; it is linked from the Cloud save panel and the footer. "Delete my account" removes all cloud documents and the sign-in account; data on the device is not touched.
+
+## Known limits
+
+- Two devices that edit the same map between syncs keep only the newer edit.
+- A map deleted on one device while another is offline can come back from the offline one if its deletion record is older than the other device's last save of that map.
+- Device clocks decide settings and hint conflicts.
+- The 30 day cloud safety copy is stored but has no in-app restore screen. The 7 day device copy can be restored from Settings.
+- Libraries of more than about 400 maps are written in several steps (the first 400 map writes share the transaction, the rest follow in batches); a failure in between is repaired by the next sync.
+- A sign-in that needs a full-page redirect (iOS home-screen apps, blocked popups) can fail in browsers that block cross-site storage unless `authDomain` is the app's own domain with a rewrite of `/__/auth/*` to Firebase. Not set up yet.
+- The Firestore code and the rules are not yet tested against a real or emulated database; the plan lists a two-browser manual test and emulator tests.
+
+## Tests
+
+`tests/cloud` covers the merge rules, document validation, the choice rules, the sync engine (including two devices writing at once, retries, sign-out and delete), the provider, the UI in English and Hebrew, and the Firebase helpers (error mapping, map write planning). Deliberately breaking a safety rule makes a test fail; keep it that way when changing the engine.
+
+## Troubleshooting
+
+- **The Cloud save panel says it is not available:** the `VITE_FIREBASE_*` settings were missing when the app was built. Check `.env.local` (local) or the Vercel Production variables and redeploy.
+- **The Google button does nothing or shows an error:** the Google provider is not enabled, or the page's domain is not in Authorized domains.
+- **"Cloud save refused the request":** the rules were not deployed, or the signed-in session expired. Sign out and in again.
+- **Everything shows "offline":** the device has no network, or the Firestore database does not exist yet.

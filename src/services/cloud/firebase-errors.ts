@@ -17,6 +17,18 @@ export function toCloudError(error: unknown): CloudError {
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request" || code === "auth/user-cancelled") {
     return new CloudError("sign-in-cancelled", message);
   }
+  // The project itself is not ready (Authentication never turned on, the Google provider is
+  // off, or this address is not in the authorized domains). Retrying cannot help, and the
+  // generic "something went wrong" message would hide the real problem.
+  if (
+    code === "auth/configuration-not-found" ||
+    code === "auth/operation-not-allowed" ||
+    code === "auth/unauthorized-domain" ||
+    code === "auth/invalid-api-key" ||
+    code === "auth/api-key-not-valid.-please-pass-a-valid-api-key."
+  ) {
+    return new CloudError("not-configured", message);
+  }
   // Network trouble: the request never reached the server, so retrying later makes sense.
   if (
     code === "unavailable" ||

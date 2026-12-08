@@ -10,6 +10,8 @@ export type CloudErrorCode =
   | "quota"
   /** The sign-in window was closed or blocked. */
   | "sign-in-cancelled"
+  /** The Firebase project is not set up for this: sign-in is off, or this web address is not allowed. Nothing a retry fixes. */
+  | "not-configured"
   /** Anything else. */
   | "unknown";
 

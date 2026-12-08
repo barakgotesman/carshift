@@ -2,7 +2,8 @@
 
 > **Product tagline:** Think smart. Move smart.\
 > **Project type:** Mobile-first vehicle-sliding logic puzzle\
-> **Initial release:** Frontend-only; no backend and no database\
+> **Architecture:** Frontend-only game; the only server component is the
+> optional Google cloud save (section 28)\
 > **Primary language of this document:** English\
 > **Supported game languages:** English and Hebrew (RTL)
 
@@ -74,6 +75,11 @@ Use the following stack:
 
 Do not introduce a backend, hosted API, cloud database, authentication
 service, or server-side dependency in the initial version.
+
+**Exception (owner decision, 2026-12-08):** the optional Google cloud save
+(Firebase Authentication and Firestore, section 28) is allowed. It is
+lazy-loaded and the game works fully without it. Do not add any other
+backend, hosted API, or server-side dependency without asking.
 
 ### Three.js visual direction
 
@@ -669,8 +675,9 @@ validator and solver must approve every imported map.
 
 ## 11. Persistence and Data Ownership
 
-The initial app has no backend or database. Use browser storage
-deliberately and document exactly what is stored where.
+The game runs entirely from browser storage and needs no backend. An
+optional cloud copy (section 28) is merged in only after a player signs in.
+Use browser storage deliberately and document exactly what is stored where.
 
 ### Storage strategy
 
@@ -713,6 +720,11 @@ large binary assets in localStorage.
                           TypeScript config       
   -----------------------------------------------------------------------
 
+Cloud copy (optional): Firebase Authentication and Firestore, only after
+Google sign-in; see section 28 and `docs/cloud-sync.md`. Sync bookkeeping
+(`carshift.sync-meta`) and the device safety copy (`carshift.device-backup`)
+live in localStorage.
+
 ### Storage modules
 
 Create a storage abstraction so components never access browser storage
@@ -739,7 +751,8 @@ interface ProgressRepository {
 
 Use IndexedDB through a small typed repository module (native IndexedDB
 or a lightweight library such as `idb`). Keep storage implementation
-replaceable in case a backend is introduced in a later phase.
+replaceable. The optional cloud save is a replica behind
+`src/services/cloud`; it does not replace these repositories.
 
 ### Reliability
 
@@ -747,9 +760,11 @@ replaceable in case a backend is introduced in a later phase.
 -   Catch quota errors and show a helpful message.
 -   Validate persisted data when reading it.
 -   Include data schema versions and migration functions.
--   Provide export/backup of user-created maps.
--   Do not claim data is synced across devices; it is local to the
-    browser/device.
+-   Players can keep maps safe with per-map export (My Maps) and the
+    optional cloud save. The bulk map backup in Settings was removed on
+    2026-12-08.
+-   Do not claim data is synced across devices unless the player is signed
+    in to cloud save; otherwise it is local to the browser/device.
 -   Explain that clearing browser data may remove local progress and
     maps.
 
@@ -858,7 +873,8 @@ to communicate state; also use outlines, icons, or patterns.
     -   Reduced motion.
     -   High contrast.
     -   Haptics toggle if supported.
-    -   Data backup / restore.
+    -   Cloud save (sign in, sync, sign out, delete account). The bulk
+        map backup / restore was removed on 2026-12-08.
 
 ### Mobile layout
 
@@ -1208,18 +1224,26 @@ scrolling during board drag.
 
 ## 21. Privacy and Security
 
-The first release should not collect personal information or send
-gameplay data to a server.
+By default CarShift does not collect personal information or send
+gameplay data to a server. The only exception is the optional Google cloud
+save (section 28): a player who signs in sends their own save to their
+private space in Firebase.
 
--   No accounts or authentication.
+-   No accounts unless the player chooses cloud save. Sign-in is optional,
+    for ages 13 and over, and the app stores only the Google account id
+    (never name, email or photo).
 -   No analytics SDK unless explicitly approved later.
--   No external map upload or remote level service.
+-   No external map upload or remote level service. Cloud save is private
+    to the player and never shared.
 -   Imported JSON is untrusted input.
 -   Validate types, ranges, lengths, and file size.
 -   Never execute imported strings.
 -   Render user-provided text as text, not HTML.
--   Do not include secrets or API keys in the frontend.
--   Clearly explain local-only storage and backup limitations.
+-   Do not include secrets or API keys in the frontend. The Firebase web
+    settings are not secrets (they only identify the project); access is
+    protected by sign-in and the Firestore rules.
+-   Clearly explain local-only storage and backup limitations, and what
+    cloud save stores (the privacy page).
 
 ------------------------------------------------------------------------
 
@@ -1345,8 +1369,9 @@ When working in this repository:
     jobs.
 13. Respect mobile-first, RTL, accessibility, and reduced-motion
     requirements.
-14. Do not add a backend, database, authentication, or remote service in
-    the initial version.
+14. Do not add a backend, database, authentication, or remote service
+    beyond the optional Firebase cloud save (section 28). Ask before adding
+    anything else.
 15. Do not add dependencies without a clear reason; explain meaningful
     additions.
 16. Do not copy proprietary game levels, assets, branding, or UI.
@@ -1552,3 +1577,88 @@ few minutes it reached 45 moves.
     challenge depth (7,478 attempts in two minutes found none), so the challenge preset also accepts
     expert results, labelled by what was measured. Real challenge levels come from the offline
     state-space search above. Measure generation speed with `tests/levels/generator-probe.levels.ts`.
+
+
+------------------------------------------------------------------------
+
+## 28. Optional Cloud Save (Google account)
+
+Owner decision 2026-12-08. Design and reasoning: `docs/cloud-sync-plan.md`.
+How it works and how to run it: `docs/cloud-sync.md`. Decision record:
+`docs/decisions/0003-optional-cloud-save.md`. Read these before changing
+anything under `src/services/cloud`.
+
+### Rules
+
+-   **Optional and local-first.** The game must work fully with no account,
+    no network, and in a build without Firebase settings. localStorage and
+    IndexedDB stay the source of truth; the cloud is a replica that is
+    merged in. Game code never reads the cloud directly.
+-   **Never lose data.** Merging keeps the better or newer value. When this
+    device and the cloud hold different progress the player chooses (use
+    cloud, combine, keep this device, cancel); never merge silently, and back
+    up whatever is replaced first (7 days on the device, 30 days in the cloud).
+-   **Firebase only behind the interfaces.** Only `firebase-backend.ts` and
+    `firestore-store.ts` import Firebase, and they are loaded only through the
+    dynamic `import()` in `load-backend.ts`. Everything else uses `CloudStore`
+    and `CloudAuth`, so the engine is tested with `tests/helpers/fake-cloud.ts`.
+-   **Merge rules are pure** (`merge.ts`) and symmetrical. Change them only
+    with tests; a deliberately broken safety rule must make a test fail.
+-   **Personal data.** Store and use only the Google account id. Never read,
+    store or show name, email or photo. Sign-in is for ages 13 and over.
+-   **Untrusted cloud data.** Validate everything read back with the Zod
+    schemas in `snapshot.ts` and `validateLevel`. A damaged `sync/state`
+    document is an error, never "empty".
+-   **No schema changes without a migration.** Cloud save added no changes to
+    the existing storage formats; its bookkeeping lives under
+    `carshift.sync-meta` and `carshift.device-backup`.
+-   **Security rules** (`firestore.rules`) let a player touch only
+    `users/{their uid}/...`. Redeploy them with `firebase deploy --only
+    firestore` after changing them.
+
+### Where things are
+
+-   `src/services/cloud`: merge, snapshot, save-summary, sync-engine,
+    cloud-store (interfaces), local-save, firebase-backend, firestore-store,
+    firebase-errors, map-plan, load-backend, cloud-config.
+-   `src/storage`: change-events, sync-meta-repository,
+    device-backup-repository (repositories announce their writes through
+    change-events, which is how sync knows something changed).
+-   `src/app/providers/CloudSyncProvider.tsx`, `src/hooks/useCloudSync.ts`.
+-   UI: `src/features/settings/CloudSavePanel.tsx`, `src/features/cloud/*`,
+    `src/features/privacy/PrivacyPage.tsx`, `src/components/common/ModalDialog.tsx`.
+-   Tests: `tests/cloud`.
+
+### Setup and operations
+
+-   Firebase project `carshift-game`, Firestore in `europe-west1` (cannot be
+    changed). Web settings go in `VITE_FIREBASE_*` (see `.env.example`): in
+    `.env.local` (git-ignored) locally, and in the Vercel Production variables
+    for the live site (redeploy after changing them). Vitest does not read
+    `.env.local`, so tests always run with cloud save unavailable.
+-   Manual console steps: enable the Google provider, check Authorized domains
+    (`localhost`, `carshift-roan.vercel.app`), add a TTL policy on the
+    `backups` collection group field `expiresAt`, and optionally set up App
+    Check. Status of each is tracked at the top of `docs/cloud-sync-plan.md`.
+-   Local development and production currently share one Firebase project.
+
+### Known limits
+
+-   Two devices editing the same map between syncs keep only the newer edit;
+    device clocks decide settings and hint conflicts.
+-   The 30 day cloud safety copy has no in-app restore screen yet.
+-   The Firestore store and the rules are not yet tested against a real or
+    emulated database; the plan lists the two-browser test and emulator tests.
+
+### Gotchas learned
+
+-   Tailwind `max-*` variants (for example `max-sm:hidden`) are not generated
+    in this project because the custom raw `tall` screen breaks them. Write
+    styles mobile-first with `sm:` and `lg:` overrides instead.
+-   `tsconfig` has `erasableSyntaxOnly`: no constructor parameter properties.
+-   Vercel Production variables are "sensitive" (write-only) by default; the
+    Firebase settings are public identifiers, so add them with
+    `--no-sensitive` so they can be checked.
+-   `firebase init` only writes `firebase.json`; Authentication and Firestore
+    are applied by `firebase deploy` (the Firebase MCP tool `firebase_deploy`
+    with `only: auth` or `firestore`).

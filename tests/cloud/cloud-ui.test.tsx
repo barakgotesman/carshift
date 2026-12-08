@@ -473,6 +473,7 @@ describe("status helpers", () => {
     expect(statusMessageKey({ kind: "offline" })).toBe("cloud.status.offline");
     expect(statusMessageKey({ kind: "error", code: "permission" })).toBe("cloud.error.permission");
     expect(statusMessageKey({ kind: "error", code: "quota" })).toBe("cloud.error.quota");
+    expect(statusMessageKey({ kind: "error", code: "not-configured" })).toBe("cloud.error.notConfigured");
     expect(statusMessageKey({ kind: "error", code: "backup-failed" })).toBe("cloud.error.backupFailed");
     expect(statusMessageKey({ kind: "error", code: "unknown" })).toBe("cloud.error.unknown");
     expect(statusMessageKey(synced)).toBeUndefined();

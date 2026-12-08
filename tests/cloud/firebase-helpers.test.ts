@@ -34,6 +34,12 @@ describe("toCloudError", () => {
     }
   });
 
+  it("maps a project that is not set up to not-configured, which is never retried", () => {
+    for (const value of ["auth/configuration-not-found", "auth/operation-not-allowed", "auth/unauthorized-domain", "auth/invalid-api-key"]) {
+      expect(toCloudError(code(value)).code).toBe("not-configured");
+    }
+  });
+
   it("maps a used-up allowance to quota", () => {
     expect(toCloudError(code("resource-exhausted")).code).toBe("quota");
     expect(toCloudError(code("auth/quota-exceeded")).code).toBe("quota");

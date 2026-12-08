@@ -1,6 +1,6 @@
 # CarShift
 
-*Think smart. Move smart.* — a mobile-first vehicle-sliding logic puzzle. Frontend-only: no backend, no database. See `CLAUDE.md` for the full product brief and phase plan.
+*Think smart. Move smart.* — a mobile-first vehicle-sliding logic puzzle. The game is frontend-only and works fully offline in the browser; the only server component is an optional Google cloud save (progress, settings and maps, see "Cloud save" below). See `CLAUDE.md` for the full product brief and phase plan.
 
 **Status:** Phases 1-9 done — app shell with English/Hebrew RTL, the pure game engine (`src/game/engine`), the BFS solver (`src/game/solver`), and a first playable game: a top-down Three.js board (`src/game/rendering`), drag/tap/keyboard input, GSAP animation, undo/redo/restart/hint, and a 16-level verified pack (`src/data`). Phase 5 adds local persistence: progress and settings in localStorage (versioned, migrated, validated), user maps in IndexedDB behind repositories (`src/storage`), a Settings screen (language, sound preference, animations, high contrast), and backup/restore of saved maps. All data stays in this browser; clearing site data removes it. Phase 6 adds the Map Creator (`src/features/map-creator`, route `#/create`): drag/tap/keyboard editing of a 6x6 board, exit settings, live engine validation, undo/redo, a solver check with measured difficulty and a replayable solution, and local save; saved maps are listed in My Maps (`#/my-maps`) where they can be played, edited, duplicated and deleted. Only solver-verified maps can be saved. Phase 7 adds the seeded level generator (`src/game/generator`, screen `#/generate`, details in `docs/generator.md`): reverse-solving construction, solver-verified and de-duplicated output, batch runs in a Web Worker with progress and cancel, and saving results to My Maps. Phase 8 adds JSON sharing (`src/services/import-export`, `src/services/sharing`, `src/features/sharing`, format in `docs/level-format.md`): Share map (Web Share API with a download fallback) and Copy JSON for saved maps, and Import map in My Maps by file or pasted JSON, with size limit, schema validation, solver verification and a preview before anything is saved. Existing maps are never overwritten. Phase 9 adds sound and E2E tests: six original sound effects generated offline by `tools/audio/generate_sounds.py` (Python standard library only; see `tools/audio/README.md`) and played through `src/services/audio` (Web Audio, unlocked on the first tap or key press, throttled, silent if anything fails), controlled by the Settings sound toggle and volume; and Playwright specs in `tests/e2e` for play, undo/redo/hint, create-share-import, language/RTL, settings and responsive widths.
 
@@ -27,7 +27,7 @@ npm run assets      # re-render the PNG/ICO brand assets from the SVGs (needs Ch
 
 ## Structure
 
-See section 16 of `CLAUDE.md`. Currently implemented: `src/game/engine`, `src/game/solver`, `src/app` (providers, routes), `src/components`, `src/features/home`, `src/i18n` (typed dictionaries in `locales/`), `src/storage/settings-repository.ts`, `src/styles`.
+See section 16 of `CLAUDE.md`. Currently implemented: `src/game/engine`, `src/game/solver`, `src/app` (providers, routes), `src/components`, `src/features/home`, `src/i18n` (typed dictionaries in `locales/`), `src/storage` (repositories and sync bookkeeping), `src/services/cloud` (optional cloud save), `src/features/cloud` and `src/features/settings` (its screens), `src/styles`.
 
 ## Languages and RTL
 
@@ -35,7 +35,20 @@ English (default) and Hebrew. The language is applied as `lang`/`dir` on `<html>
 
 ## Local data
 
-Only the chosen language is stored so far, in `localStorage` under `carshift.settings` (versioned, validated with Zod on read). Data is local to this browser; clearing browser data removes it.
+By default everything stays in this browser, on this device: progress in `localStorage` (`carshift.progress`), the hint allowance (`carshift.hints`), settings (`carshift.settings`) and My Maps in IndexedDB. All of it is versioned and validated with Zod on read. Clearing browser data removes it unless the player has turned on cloud save. The old Settings "back up my maps" file was removed when cloud save was added; single maps can still be exported from My Maps.
+
+## Cloud save (optional)
+
+Players can sign in with Google to keep their progress, best scores, hints, settings and maps safe and continue on another device. It is optional, for ages 13 and over, and the game works the same without it. Local storage stays the source of truth; the cloud copy is merged in, and when a device and the cloud hold different progress the player chooses which to keep (nothing is replaced silently, and what is replaced is backed up first). The app stores only the Google account id.
+
+It uses Firebase Authentication and Firestore (project `carshift-game`, region `europe-west1`), loaded lazily so players who never sign in download none of it. To enable it in a build, set the Firebase web settings (see `.env.example`):
+
+```bash
+cp .env.example .env.local   # then fill in the VITE_FIREBASE_* values; .env.local is git-ignored
+firebase deploy --only firestore   # deploys firestore.rules (needs the Firebase CLI and project access)
+```
+
+Without those settings the Cloud save panel in Settings says it is unavailable and no Firebase code runs. For production, set the same variables in the Vercel project's Production environment and redeploy. The Google sign-in provider and the authorized domains are turned on in the Firebase console. Full guide, merge rules, limits and troubleshooting: `docs/cloud-sync.md`; decision record: `docs/decisions/0003-optional-cloud-save.md`.
 
 ## SEO and brand assets
 
