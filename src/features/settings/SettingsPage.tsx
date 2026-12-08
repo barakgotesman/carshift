@@ -1,4 +1,3 @@
-import { useRef, useState, type ChangeEvent } from "react";
 import { LeverSwitch } from "../../components/common/LeverSwitch";
 import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
@@ -6,8 +5,7 @@ import { VolumeMeter } from "../../components/common/VolumeMeter";
 import { useI18n } from "../../hooks/useI18n";
 import { useSettings } from "../../hooks/useSettings";
 import { LANGUAGES, type MessageKey } from "../../i18n";
-import { BackupError, createBackupBlob, restoreBackup } from "../../services/import-export/backup";
-import { levelRepository } from "../../storage/level-repository";
+import { CloudSavePanel } from "./CloudSavePanel";
 import type { MotionPreference } from "../../storage/settings-repository";
 
 const MOTION_OPTIONS: { value: MotionPreference; label: MessageKey }[] = [
@@ -17,62 +15,14 @@ const MOTION_OPTIONS: { value: MotionPreference; label: MessageKey }[] = [
 ];
 
 /**
- * Settings screen: language, sound, animation and contrast preferences, plus
- * backup and restore of the local map library.
+ * Settings screen: language, sound, animation and contrast preferences, and the optional
+ * cloud save panel.
  *
  * @returns The settings page.
  */
 export function SettingsPage() {
   const { t, language, setLanguage } = useI18n();
   const { settings, update } = useSettings();
-  const [status, setStatus] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
-
-  /** Downloads every saved map as a backup file. */
-  const handleBackup = async () => {
-    try {
-      const levels = await levelRepository.list();
-      if (levels.length === 0) {
-        setStatus(t("settings.backupEmpty"));
-        return;
-      }
-      // Object URLs keep the data on this device; nothing is uploaded.
-      const url = URL.createObjectURL(createBackupBlob(levels));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "carshift-maps-backup.json";
-      link.click();
-      URL.revokeObjectURL(url);
-      setStatus("");
-    } catch {
-      setStatus(t("settings.storageFailed"));
-    }
-  };
-
-  /**
-   * Restores maps from a chosen backup file.
-   *
-   * @param event - File input change event.
-   */
-  const handleRestore = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-    // Reset so choosing the same file again still fires a change event.
-    input.value = "";
-    if (!file) return;
-    try {
-      const summary = await restoreBackup(levelRepository, await file.text());
-      setStatus(
-        t("settings.restored", {
-          added: summary.added,
-          skipped: summary.skippedExisting,
-          rejected: summary.rejected,
-        }),
-      );
-    } catch (error) {
-      setStatus(error instanceof BackupError ? t("settings.restoreFailed") : t("settings.storageFailed"));
-    }
-  };
 
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -160,23 +110,7 @@ export function SettingsPage() {
         <p className="text-sm text-muted">{t("settings.timerNote")}</p>
       </Plate>
 
-      <Plate title={t("settings.data")}>
-        <p className="text-sm text-muted">{t("settings.dataNote")}</p>
-        <PlateKey onClick={() => void handleBackup()}>{t("settings.backup")}</PlateKey>
-        <PlateKey onClick={() => fileInput.current?.click()}>{t("settings.restore")}</PlateKey>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          className="sr-only"
-          tabIndex={-1}
-          onChange={(event) => void handleRestore(event)}
-        />
-        {/* The live region stays mounted for screen readers; the recessed well only shows with a message. */}
-        <p role="status" className={status ? "well px-3.5 py-2.5 text-sm" : "sr-only"}>
-          {status}
-        </p>
-      </Plate>
+      <CloudSavePanel />
       </div>
     </div>
   );

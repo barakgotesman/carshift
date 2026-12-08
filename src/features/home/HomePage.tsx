@@ -4,9 +4,12 @@ import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
 import { BUILT_IN_LEVELS, getContinueLevel } from "../../data/level-packs";
 import type { LevelDefinition } from "../../game/engine";
+import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
 import type { MessageKey } from "../../i18n";
+import { CloudStatusIcon } from "../cloud/CloudStatusIcon";
+import { SignInPrompt } from "../cloud/SignInPrompt";
 
 /** Areas that stay locked until their phase is built. */
 const UPCOMING: MessageKey[] = ["home.featured"];
@@ -54,6 +57,7 @@ const HERO_SLIDES: Record<string, LaneSlide> = {
 export function HomePage() {
   const { t } = useI18n();
   const { progress, lastPlayed } = useProgress();
+  const { available: cloudAvailable } = useCloudSync();
   const hasProgress = lastPlayed !== undefined || Object.keys(progress).length > 0;
   // With saved progress the primary action resumes; otherwise it starts level 1.
   const target = hasProgress
@@ -138,7 +142,12 @@ export function HomePage() {
         </ul>
       </section>
 
-      <p className="text-sm text-muted">{t("home.localNote")}</p>
+      <SignInPrompt solved={solved} />
+
+      <div className="flex items-center gap-3">
+        <CloudStatusIcon />
+        <p className="text-sm text-muted">{t(cloudAvailable ? "home.localNoteCloud" : "home.localNote")}</p>
+      </div>
       </div>
     </div>
   );

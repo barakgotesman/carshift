@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 
 /** Where the author's other work lives. */
@@ -5,7 +7,7 @@ const AUTHOR_URL = "https://github.com/barakgotesman";
 
 /**
  * Footer for every screen except the game: the tagline, a short note on where
- * data lives, the copyright line and a credit to the author. The links to the
+ * data lives, the copyright line with a link to the privacy page, and a credit to the author. The links to the
  * main areas live in the header only, so nothing is listed twice. It is one
  * row on wide screens and stacks on phones.
  *
@@ -13,6 +15,7 @@ const AUTHOR_URL = "https://github.com/barakgotesman";
  */
 export function SiteFooter() {
   const { t } = useI18n();
+  const { available: cloudAvailable } = useCloudSync();
   // Split the sentence around the name so the link sits wherever the translation puts it.
   const marker = "";
   const [creditBefore = "", creditAfter = ""] = t("footer.credit", { name: marker }).split(marker);
@@ -24,7 +27,7 @@ export function SiteFooter() {
           <p className="font-display text-sm font-black uppercase tracking-wider text-sun rtl:tracking-normal">
             {t("app.tagline")}
           </p>
-          <p className="text-xs text-muted">{t("footer.note")}</p>
+          <p className="text-xs text-muted">{t(cloudAvailable ? "footer.noteCloud" : "footer.note")}</p>
         </div>
         <div className="flex flex-col gap-1 text-xs text-muted lg:items-end">
           <p>
@@ -40,7 +43,17 @@ export function SiteFooter() {
             </a>
             {creditAfter}
           </p>
-          <p>{t("footer.copy", { year: new Date().getFullYear(), name: t("app.name") })}</p>
+          {/* The privacy link shares the copyright line: a third line would not fit the wide-screen footer height. */}
+          <p>
+            {t("footer.copy", { year: new Date().getFullYear(), name: t("app.name") })}
+            {" · "}
+            <Link
+              to="/privacy"
+              className="inline-flex min-h-11 items-center font-bold text-paper underline underline-offset-4 hover:text-sun lg:min-h-0"
+            >
+              {t("footer.privacy")}
+            </Link>
+          </p>
         </div>
       </div>
     </footer>

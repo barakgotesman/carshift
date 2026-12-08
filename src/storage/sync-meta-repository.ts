@@ -23,6 +23,7 @@ const metaSchema = z.object({
   boundUid: z.string().max(200).optional(),
   lastSyncAt: isoString.optional(),
   signedIn: z.boolean().optional(),
+  promptDismissed: z.boolean().optional(),
   stamps: z.object({
     settings: isoString.optional(),
     hints: isoString.optional(),
@@ -42,6 +43,8 @@ export interface SyncMeta {
    * loading the Firebase code for players who never signed in.
    */
   signedIn?: boolean;
+  /** True once the player said "No thanks" to the one-time invitation to sign in. */
+  promptDismissed?: boolean;
   /** When each kind of data last changed on this device. Absent means "never changed". */
   stamps: { settings?: string; hints?: string; lastPlayed?: string };
   /** Maps deleted on this device: id to deletion time. */

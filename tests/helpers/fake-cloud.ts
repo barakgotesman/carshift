@@ -1,3 +1,5 @@
+import { vi } from "vitest";
+import type { CloudBackend, CloudUser } from "../../src/services/cloud/cloud-backend";
 import { CloudError, type CloudErrorCode, type CloudStore } from "../../src/services/cloud/cloud-store";
 import type { EngineDeps } from "../../src/services/cloud/sync-engine";
 import { EMPTY_SAVE, type SaveData } from "../../src/services/cloud/snapshot";
@@ -169,4 +171,38 @@ export function solved(count: number): SaveData {
       ]),
     ),
   };
+}
+
+/**
+ * A backend whose sign-in is a switch the test controls.
+ *
+ * @param store - The fake cloud the account's data lives in.
+ * @param options - Start already signed in, or make the sign-in window "close".
+ * @returns The backend and its auth spies.
+ */
+export function fakeBackend(store: FakeCloudStore, options: { startSignedIn?: boolean; cancelSignIn?: boolean } = {}) {
+  let listener: ((user: CloudUser | null) => void) | undefined;
+  let user: CloudUser | null = options.startSignedIn ? { uid: "me" } : null;
+  const auth = {
+    onAuthChange: (cb: (user: CloudUser | null) => void) => {
+      listener = cb;
+      cb(user);
+      return () => {
+        listener = undefined;
+      };
+    },
+    signInWithGoogle: vi.fn(async () => {
+      if (options.cancelSignIn) throw new CloudError("sign-in-cancelled", "closed");
+      user = { uid: "me" };
+      listener?.(user);
+    }),
+    signOut: vi.fn(async () => {
+      user = null;
+      listener?.(null);
+    }),
+    reauthenticate: vi.fn(async () => undefined),
+    deleteAccount: vi.fn(async () => undefined),
+  };
+  const backend: CloudBackend = { auth, createStore: () => store };
+  return { backend, auth };
 }

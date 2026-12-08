@@ -2,6 +2,7 @@ import { createHashRouter } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
 import { HomePage } from "../features/home/HomePage";
 import { NotFoundPage } from "../features/home/NotFoundPage";
+import { PrivacyPage } from "../features/privacy/PrivacyPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { LevelSelectPage } from "../features/level-select/LevelSelectPage";
 import { MyMapsPage } from "../features/my-maps/MyMapsPage";
@@ -14,6 +15,7 @@ export const router = createHashRouter([
       { path: "/", element: <HomePage /> },
       { path: "/levels", element: <LevelSelectPage /> },
       { path: "/settings", element: <SettingsPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
       { path: "/my-maps", element: <MyMapsPage /> },
       {
         path: "/create/:levelId?",

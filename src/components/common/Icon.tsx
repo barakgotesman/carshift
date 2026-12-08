@@ -20,7 +20,8 @@ export type IconName =
   | "sound"
   | "mute"
   | "fullscreen"
-  | "exit-fullscreen";
+  | "exit-fullscreen"
+  | "cloud";
 
 /** How a pictogram is drawn: as square-capped strokes or as solid shapes. */
 type Paint = "stroke" | "fill";
@@ -55,6 +56,8 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
   // Four corner brackets pointing out (enter) or in (leave), like the other square-capped strokes.
   fullscreen: { paint: "stroke", d: "M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8" },
   "exit-fullscreen": { paint: "stroke", d: "M12 4v8H4M28 12h-8V4M20 28v-8h8M4 20h8v8" },
+  // A flat-bottomed cloud: two bumps and a base, in the same blunt solid style as the other fills.
+  cloud: { paint: "fill", d: "M9 26a7 7 0 0 1-1.4-13.9A9 9 0 0 1 25 12.6 6.7 6.7 0 0 1 24 26Z" },
   lock: { paint: "fill", d: "M9 14V10a7 7 0 0 1 14 0v4h3v15H6V14Zm4 0h6v-4a3 3 0 0 0-6 0Z" },
 };
 

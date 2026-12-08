@@ -5,12 +5,11 @@ import { CloudSyncProvider } from "../../src/app/providers/CloudSyncProvider";
 import { ProgressProvider } from "../../src/app/providers/ProgressProvider";
 import { useCloudSync } from "../../src/hooks/useCloudSync";
 import { useProgress } from "../../src/hooks/useProgress";
-import type { CloudBackend, CloudUser } from "../../src/services/cloud/cloud-backend";
-import { CloudError } from "../../src/services/cloud/cloud-store";
+import type { CloudBackend } from "../../src/services/cloud/cloud-backend";
 import { closeDbForTests, DB_NAME } from "../../src/storage/indexed-db";
 import { progressRepository } from "../../src/storage/progress-repository";
 import { syncMetaRepository } from "../../src/storage/sync-meta-repository";
-import { FakeCloudStore, solved } from "../helpers/fake-cloud";
+import { FakeCloudStore, fakeBackend, solved } from "../helpers/fake-cloud";
 
 /** Closes the shared connection and deletes the database between tests. */
 async function wipe(): Promise<void> {
@@ -21,34 +20,6 @@ async function wipe(): Promise<void> {
     req.onerror = () => resolve();
     req.onblocked = () => resolve();
   });
-}
-
-/** A backend whose sign-in is a switch the test controls. */
-function fakeBackend(store: FakeCloudStore, options: { startSignedIn?: boolean; cancelSignIn?: boolean } = {}) {
-  let listener: ((user: CloudUser | null) => void) | undefined;
-  let user: CloudUser | null = options.startSignedIn ? { uid: "me" } : null;
-  const auth = {
-    onAuthChange: (cb: (user: CloudUser | null) => void) => {
-      listener = cb;
-      cb(user);
-      return () => {
-        listener = undefined;
-      };
-    },
-    signInWithGoogle: vi.fn(async () => {
-      if (options.cancelSignIn) throw new CloudError("sign-in-cancelled", "closed");
-      user = { uid: "me" };
-      listener?.(user);
-    }),
-    signOut: vi.fn(async () => {
-      user = null;
-      listener?.(null);
-    }),
-    reauthenticate: vi.fn(async () => undefined),
-    deleteAccount: vi.fn(async () => undefined),
-  };
-  const backend: CloudBackend = { auth, createStore: () => store };
-  return { backend, auth };
 }
 
 /** Shows cloud state and exposes the actions as buttons. */

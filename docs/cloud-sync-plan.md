@@ -5,7 +5,10 @@ Status: **in progress.** All open questions are answered.
 - Phase 1 (offline foundation): done and committed.
 - Phase 2 (sync routine and provider, against a fake store): done and committed.
 - Phase 3 (Firebase wiring): code, rules and project done. Firebase project `carshift-game` (europe-west1) exists with the web app and the deployed Firestore rules. Still to do by hand in the console: enable the Google sign-in provider and check the authorized domains. Not done yet: App Check, the `/__/auth` rewrite (only for the redirect fallback), and testing the rules against the emulator.
-- Phases 4 to 6: not started.
+- Phase 4 (UI): done, not yet committed. The Cloud save panel in Settings, the "which save do you want?" dialog, the sign-out and delete-account dialogs, the home-screen cloud icon, the one-time sign-in prompt, the privacy page (with a footer link), and English and Hebrew text.
+  - Decision (project owner, 2026-12-08): the old Settings "Your data" section (back up and restore maps as a file) was removed, because cloud save replaces it. The backup code (`services/import-export/backup.ts`) is still in the repo but nothing in the app calls it. A player who never signs in no longer has a bulk backup of their maps; per-map export in My Maps is unchanged.
+  - Known gap: the safety copy of this device's progress can be restored from Settings for 7 days, but the 30 day safety copy of a replaced cloud save is written to Firestore without an in-app restore screen yet.
+- Phases 5 and 6: not started. Phase 5 also has to update CLAUDE.md, which still lists "data backup / restore" under Settings.
 
 Refinement made while building phase 2: a device that holds another account's progress always asks before sending it to a new account, even when the new account's cloud save is empty (the table under "When the choice is shown" only lists the common cases).
 Revision 2 (2026-12-08): reviewed and corrected. See "Changes from revision 1" at the end.
