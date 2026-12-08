@@ -1,8 +1,9 @@
+import { FULL_HINT_STOCK } from "../../game/hints/hint-stock";
 import { hintRepository } from "../../storage/hint-repository";
 import { levelRepository } from "../../storage/level-repository";
 import { notifyRemoteApplied, withoutNotifications } from "../../storage/change-events";
 import { progressRepository } from "../../storage/progress-repository";
-import { settingsRepository } from "../../storage/settings-repository";
+import { DEFAULT_SETTINGS, settingsRepository } from "../../storage/settings-repository";
 import { syncMetaRepository } from "../../storage/sync-meta-repository";
 import { EPOCH_ISO, type MapRecord, type ProgressEntry, type SaveData } from "./snapshot";
 
@@ -79,6 +80,23 @@ export async function writeLocalSave(save: SaveData, binding?: { uid: string; at
       },
       ...(binding ? { boundUid: binding.uid, lastSyncAt: binding.at } : {}),
     });
+  });
+  notifyRemoteApplied();
+}
+
+/**
+ * Removes everything from this device: progress, maps, hints, settings and the sync
+ * bookkeeping. Used by "Remove it from this computer" at sign-out; the cloud copy is untouched.
+ * Settings go back to their defaults too (including the language), because they belong to
+ * the person who is leaving.
+ */
+export async function clearLocalSave(): Promise<void> {
+  await withoutNotifications(async () => {
+    await progressRepository.replaceAll({});
+    for (const record of await levelRepository.listRecords()) await levelRepository.delete(record.id);
+    settingsRepository.save(DEFAULT_SETTINGS);
+    hintRepository.save(FULL_HINT_STOCK);
+    syncMetaRepository.clear();
   });
   notifyRemoteApplied();
 }

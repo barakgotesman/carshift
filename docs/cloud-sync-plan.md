@@ -1,6 +1,12 @@
 # Cloud save with a Google account: plan
 
-Status: **approved in principle, not started.** All open questions are answered; nothing is implemented yet.
+Status: **in progress.** All open questions are answered.
+
+- Phase 1 (offline foundation): done and committed.
+- Phase 2 (sync routine and provider, against a fake store): done, not yet committed.
+- Phases 3 to 6: not started. Phase 3 needs the Firebase project.
+
+Refinement made while building phase 2: a device that holds another account's progress always asks before sending it to a new account, even when the new account's cloud save is empty (the table under "When the choice is shown" only lists the common cases).
 Revision 2 (2026-12-08): reviewed and corrected. See "Changes from revision 1" at the end.
 
 ## Decisions already made (project owner)

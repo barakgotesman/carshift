@@ -22,6 +22,7 @@ const metaSchema = z.object({
   schemaVersion: z.literal(CURRENT_VERSION),
   boundUid: z.string().max(200).optional(),
   lastSyncAt: isoString.optional(),
+  signedIn: z.boolean().optional(),
   stamps: z.object({
     settings: isoString.optional(),
     hints: isoString.optional(),
@@ -36,6 +37,11 @@ export interface SyncMeta {
   boundUid?: string;
   /** When this device last finished a sync (ISO-8601). */
   lastSyncAt?: string;
+  /**
+   * True while the player is signed in. Lets the app restore the session at start-up without
+   * loading the Firebase code for players who never signed in.
+   */
+  signedIn?: boolean;
   /** When each kind of data last changed on this device. Absent means "never changed". */
   stamps: { settings?: string; hints?: string; lastPlayed?: string };
   /** Maps deleted on this device: id to deletion time. */

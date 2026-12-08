@@ -1,0 +1,81 @@
+import type { SaveData } from "./snapshot";
+
+/** Why a cloud operation failed, in terms the player can act on. */
+export type CloudErrorCode =
+  /** No network, or the server could not be reached. Retried automatically. */
+  | "offline"
+  /** The account is not allowed to do this (rules, expired sign-in). */
+  | "permission"
+  /** The free allowance for today is used up. */
+  | "quota"
+  /** The sign-in window was closed or blocked. */
+  | "sign-in-cancelled"
+  /** Anything else. */
+  | "unknown";
+
+/** Thrown by cloud code. The sync routine turns it into a status the player can read. */
+export class CloudError extends Error {
+  readonly code: CloudErrorCode;
+
+  /**
+   * @param code - Machine-readable reason.
+   * @param message - Developer-facing description.
+   */
+  constructor(code: CloudErrorCode, message: string) {
+    super(message);
+    this.name = "CloudError";
+    this.code = code;
+  }
+}
+
+/**
+ * Where the cloud copy lives. The sync routine only talks to this interface, so it is
+ * tested with an in-memory fake and the real Firebase implementation is added separately.
+ * Every method acts on the signed-in player's own data.
+ */
+export interface CloudStore {
+  /**
+   * Reads the cloud save.
+   *
+   * @returns The save, or `undefined` when the account has nothing saved yet.
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  readSave(): Promise<SaveData | undefined>;
+
+  /**
+   * Changes the cloud save safely when another device may write at the same moment: reads
+   * the latest copy, passes it to `update`, and writes the result in one transaction
+   * (repeating the whole step if another device wrote in between). Without this, two
+   * devices uploading at once could overwrite each other's progress.
+   *
+   * @param update - Builds the new save from the latest cloud copy (empty when none exists).
+   * @returns The save that was written.
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  updateSave(update: (cloud: SaveData) => SaveData): Promise<SaveData>;
+
+  /**
+   * Replaces the cloud save outright (used when the player chooses "keep this computer's
+   * progress").
+   *
+   * @param save - What the cloud should hold afterwards.
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  replaceSave(save: SaveData): Promise<void>;
+
+  /**
+   * Keeps a copy of a save that is about to be replaced, so the player can get it back.
+   *
+   * @param save - The save to keep.
+   * @param createdAt - Time of the backup.
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  writeBackup(save: SaveData, createdAt: Date): Promise<void>;
+
+  /**
+   * Deletes everything stored for this account (saves, maps and backups).
+   *
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  deleteAll(): Promise<void>;
+}

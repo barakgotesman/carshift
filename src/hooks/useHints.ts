@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { MAX_HINTS, msUntilNextHint, refreshStock, spendHint } from "../game/hints/hint-stock";
+import { onRemoteApplied } from "../storage/change-events";
 import { hintRepository } from "../storage/hint-repository";
 
 /** What {@link useHints} returns. */
@@ -31,6 +32,9 @@ export function useHints(): HintsControl {
   const [now, setNow] = useState(() => Date.now());
   const current = refreshStock(stock, now);
   const full = current.count >= MAX_HINTS;
+
+  // A cloud sync may replace the saved allowance: read it again so the count follows.
+  useEffect(() => onRemoteApplied(() => setStock(hintRepository.load())), []);
 
   useEffect(() => {
     // A full stock has nothing to count down, so no timer runs.

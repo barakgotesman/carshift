@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { onRemoteApplied } from "../../storage/change-events";
 import { settingsRepository, type Settings } from "../../storage/settings-repository";
 import { SettingsContext, type SettingsValue } from "./settings-context";
 
@@ -12,6 +13,9 @@ import { SettingsContext, type SettingsValue } from "./settings-context";
  */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(() => settingsRepository.load());
+
+  // A cloud sync may replace the saved settings: read them again so the screen follows.
+  useEffect(() => onRemoteApplied(() => setSettings(settingsRepository.load())), []);
 
   useEffect(() => {
     const root = document.documentElement;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { onRemoteApplied } from "../../storage/change-events";
 import { toStorageError, type StorageErrorKind } from "../../storage/errors";
 import {
   progressRepository,
@@ -22,20 +23,25 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([progressRepository.getAllProgress(), progressRepository.getLastPlayed()])
-      .then(([all, last]) => {
-        if (cancelled) return;
-        setProgress(Object.fromEntries(all.map((entry) => [entry.levelId, entry])));
-        setLastPlayed(last);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setStorageError(toStorageError(error).kind);
-      })
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
+    /** Reads progress from storage; runs at start-up and again after a cloud sync replaces it. */
+    const load = () =>
+      Promise.all([progressRepository.getAllProgress(), progressRepository.getLastPlayed()])
+        .then(([all, last]) => {
+          if (cancelled) return;
+          setProgress(Object.fromEntries(all.map((entry) => [entry.levelId, entry])));
+          setLastPlayed(last);
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) setStorageError(toStorageError(error).kind);
+        })
+        .finally(() => {
+          if (!cancelled) setLoaded(true);
+        });
+    void load();
+    const stopListening = onRemoteApplied(() => void load());
     return () => {
       cancelled = true;
+      stopListening();
     };
   }, []);
 

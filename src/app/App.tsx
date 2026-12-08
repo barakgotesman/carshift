@@ -1,4 +1,6 @@
 import { RouterProvider } from "react-router-dom";
+import { CLOUD_AVAILABLE, loadCloudBackend } from "../services/cloud/load-backend";
+import { CloudSyncProvider } from "./providers/CloudSyncProvider";
 import { I18nProvider } from "./providers/I18nProvider";
 import { ProgressProvider } from "./providers/ProgressProvider";
 import { SettingsProvider } from "./providers/SettingsProvider";
@@ -7,7 +9,7 @@ import { router } from "./routes";
 
 /**
  * Application root: settings first (language and display preferences),
- * then translations, then progress, then the router.
+ * then translations, then cloud save, then progress, then the router.
  *
  * @returns The app element tree.
  */
@@ -16,9 +18,11 @@ export function App() {
     <SettingsProvider>
       <I18nProvider>
         <SoundSync />
-        <ProgressProvider>
-          <RouterProvider router={router} />
-        </ProgressProvider>
+        <CloudSyncProvider available={CLOUD_AVAILABLE} loadBackend={loadCloudBackend}>
+          <ProgressProvider>
+            <RouterProvider router={router} />
+          </ProgressProvider>
+        </CloudSyncProvider>
       </I18nProvider>
     </SettingsProvider>
   );
