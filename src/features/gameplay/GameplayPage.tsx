@@ -578,6 +578,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
 
       {showComplete && result ? (
         <CompletionDialog
+          levelNumber={custom ? undefined : number}
           moves={result.moves}
           timeMs={result.timeMs}
           bestMoves={result.bestMoves}

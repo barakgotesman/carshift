@@ -7,6 +7,8 @@ import { formatTime } from "../../utils/format-time";
 
 /** Props of {@link CompletionDialog}. */
 export interface CompletionDialogProps {
+  /** Number of the level just cleared; omitted for user-made maps, which have no pack number. */
+  levelNumber?: number;
   /** Moves the player used. */
   moves: number;
   /** How long the run took, in milliseconds. */
@@ -88,6 +90,7 @@ function RecordTag({ label }: { label: string }) {
  * @returns An accessible modal dialog.
  */
 export function CompletionDialog({
+  levelNumber,
   moves,
   timeMs,
   optimal,
@@ -132,6 +135,12 @@ export function CompletionDialog({
           >
             {t("complete.title")}
           </h2>
+          {/* Which level was cleared; the HUD behind the dialog is dimmed, so say it here too. */}
+          {levelNumber !== undefined ? (
+            <p className="font-display text-lg font-black uppercase leading-none tracking-wide">
+              {t("game.levelHeading", { n: levelNumber })}
+            </p>
+          ) : null}
         </div>
 
         <div className="plate plate-night flex flex-col gap-3 p-4">
