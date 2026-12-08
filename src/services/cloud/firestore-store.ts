@@ -11,7 +11,7 @@ import {
 } from "firebase/firestore/lite";
 import { CloudError, type CloudStore } from "./cloud-store";
 import { toCloudError } from "./firebase-errors";
-import { chunk, planMapWrites, type MapOp } from "./map-plan";
+import { BACKUP_TTL_MS, chunk, isBackupExpired, planMapWrites, type MapOp } from "./map-plan";
 import {
   EMPTY_SAVE,
   mapDocId,
@@ -25,8 +25,11 @@ import {
 
 /** Writes per batch or transaction. Firestore allows 500; this leaves room for the state document. */
 const WRITE_LIMIT = 400;
-/** How long a safety copy of a replaced cloud save is kept (30 days); a Firestore TTL policy on `expiresAt` removes it. */
-export const CLOUD_BACKUP_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/**
+ * Safety copies are kept for 30 days. Each records its `expiresAt`, and `deleteExpiredBackups` removes
+ * old ones (Firestore's own TTL auto-delete needs billing, so the app does it at sign-in).
+ */
+export const CLOUD_BACKUP_TTL_MS = BACKUP_TTL_MS;
 
 /**
  * Opens one account's data in Firestore (Lite client: smaller than the full SDK, and the
@@ -168,7 +171,7 @@ export function createFirestoreStore(db: Firestore, uid: string): CloudStore {
         batch.set(backupRef, {
           schemaVersion: 1,
           createdAt: createdAt.toISOString(),
-          // A Firestore TTL policy on this field removes old safety copies by itself.
+          // When this passes, deleteExpiredBackups removes the copy (it runs at sign-in).
           expiresAt: Timestamp.fromMillis(createdAt.getTime() + CLOUD_BACKUP_TTL_MS),
           state: toCloudState(save),
         });
@@ -179,6 +182,24 @@ export function createFirestoreStore(db: Firestore, uid: string): CloudStore {
           for (const map of group) mapBatch.set(doc(db, "users", uid, "backups", id, "maps", mapDocId(map.level.id)), toCloudMap(map));
           await mapBatch.commit();
         }
+      }),
+
+    deleteExpiredBackups: (now) =>
+      guard(async () => {
+        const backups = await getDocs(collection(db, "users", uid, "backups"));
+        let removed = 0;
+        for (const backup of backups.docs) {
+          const data = backup.data();
+          const expiresAt: unknown = data.expiresAt;
+          if (!isBackupExpired({ ...(expiresAt instanceof Timestamp ? { expiresAtMs: expiresAt.toMillis() } : {}), createdAt: data.createdAt }, now.getTime())) continue;
+          // The maps inside a copy are separate documents: delete them with it, or they would be left behind.
+          await deleteCollection(collection(db, "users", uid, "backups", backup.id, "maps"));
+          const batch = writeBatch(db);
+          batch.delete(backup.ref);
+          await batch.commit();
+          removed += 1;
+        }
+        return removed;
       }),
 
     deleteAll: () =>

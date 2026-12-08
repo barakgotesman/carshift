@@ -40,7 +40,7 @@ service cloud.firestore {
     }
 
     // Safety copies made before "keep this computer's progress" replaces the cloud save.
-    // They are written once and never edited; a TTL policy on expiresAt removes them.
+    // They are written once and never edited. The app deletes them after 30 days (at sign-in).
     match /users/{uid}/backups/{backupId} {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid)

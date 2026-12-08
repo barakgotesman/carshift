@@ -12,6 +12,10 @@ export class FakeCloudStore implements CloudStore {
   data: SaveData | undefined;
   backups: SaveData[] = [];
   deleted = false;
+  /** Times the engine asked to delete expired safety copies. */
+  purgeCalls: Date[] = [];
+  /** Set to make the cleanup fail. */
+  failPurge = false;
   updateCalls = 0;
   /** Highest number of operations that were running at once (a sync must never overlap). */
   maxConcurrent = 0;
@@ -86,6 +90,14 @@ export class FakeCloudStore implements CloudStore {
   writeBackup(save: SaveData) {
     return this.track(() => {
       this.backups.push(save);
+    });
+  }
+
+  deleteExpiredBackups(now: Date) {
+    return this.track(() => {
+      this.purgeCalls.push(now);
+      if (this.failPurge) throw new CloudError("unknown", "purge failed");
+      return 0;
     });
   }
 

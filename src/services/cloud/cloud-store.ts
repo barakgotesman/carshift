@@ -75,6 +75,17 @@ export interface CloudStore {
   writeBackup(save: SaveData, createdAt: Date): Promise<void>;
 
   /**
+   * Deletes the safety copies that are past their 30 days, together with the maps stored inside
+   * them. Firestore's own auto-delete needs billing turned on for the project, so the app does
+   * this itself whenever a player signs in.
+   *
+   * @param now - Current time.
+   * @returns How many safety copies were deleted.
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  deleteExpiredBackups(now: Date): Promise<number>;
+
+  /**
    * Deletes everything stored for this account (saves, maps and backups).
    *
    * @throws CloudError when the cloud cannot be reached or refuses.

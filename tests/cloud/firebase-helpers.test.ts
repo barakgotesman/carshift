@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BUILT_IN_LEVELS } from "../../src/data/level-packs";
 import { CloudError } from "../../src/services/cloud/cloud-store";
 import { toCloudError } from "../../src/services/cloud/firebase-errors";
-import { chunk, planMapWrites } from "../../src/services/cloud/map-plan";
+import { BACKUP_TTL_MS, chunk, isBackupExpired, planMapWrites } from "../../src/services/cloud/map-plan";
 import type { MapRecord } from "../../src/services/cloud/snapshot";
 
 const map = (id: string, savedAt: string, source: MapRecord["source"] = "created"): MapRecord => ({
@@ -93,5 +93,38 @@ describe("chunk", () => {
     expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
     expect(chunk([], 3)).toEqual([]);
     expect(chunk([1, 2], 5)).toEqual([[1, 2]]);
+  });
+});
+
+describe("isBackupExpired", () => {
+  const NOW = Date.parse("2026-12-08T12:00:00.000Z");
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("uses the recorded expiry time", () => {
+    expect(isBackupExpired({ expiresAtMs: NOW - 1 }, NOW)).toBe(true);
+    expect(isBackupExpired({ expiresAtMs: NOW }, NOW)).toBe(true);
+    expect(isBackupExpired({ expiresAtMs: NOW + 1 }, NOW)).toBe(false);
+  });
+
+  it("is 30 days", () => {
+    expect(BACKUP_TTL_MS).toBe(30 * DAY);
+  });
+
+  it("falls back to the creation time plus 30 days when there is no usable expiry", () => {
+    const created = (daysAgo: number) => new Date(NOW - daysAgo * DAY).toISOString();
+    expect(isBackupExpired({ createdAt: created(31) }, NOW)).toBe(true);
+    expect(isBackupExpired({ createdAt: created(29) }, NOW)).toBe(false);
+    expect(isBackupExpired({ expiresAtMs: Number.NaN, createdAt: created(31) }, NOW)).toBe(true);
+  });
+
+  it("keeps a copy it cannot date, rather than deleting it", () => {
+    expect(isBackupExpired({}, NOW)).toBe(false);
+    expect(isBackupExpired({ createdAt: "not a date" }, NOW)).toBe(false);
+    expect(isBackupExpired({ createdAt: 12345 }, NOW)).toBe(false);
+  });
+
+  it("trusts the recorded expiry over the creation time", () => {
+    const longAgo = new Date(NOW - 90 * DAY).toISOString();
+    expect(isBackupExpired({ expiresAtMs: NOW + DAY, createdAt: longAgo }, NOW)).toBe(false);
   });
 });

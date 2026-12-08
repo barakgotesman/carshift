@@ -1640,10 +1640,15 @@ anything under `src/services/cloud`.
     `.env.local` (git-ignored) locally, and in the Vercel Production variables
     for the live site (redeploy after changing them). Vitest does not read
     `.env.local`, so tests always run with cloud save unavailable.
--   Manual console steps: enable the Google provider, check Authorized domains
-    (`localhost`, `carshift-roan.vercel.app`), add a TTL policy on the
-    `backups` collection group field `expiresAt`, and optionally set up App
-    Check. Status of each is tracked at the top of `docs/cloud-sync-plan.md`.
+-   Manual console steps: enable the Google provider (done through
+    `firebase deploy --only auth`), check Authorized domains (`localhost`,
+    `carshift-roan.vercel.app`), and optionally set up App Check. Status of each
+    is tracked at the top of `docs/cloud-sync-plan.md`.
+-   Old safety copies (30 days) are deleted by the app, not by a Firestore TTL
+    policy: TTL needs billing turned on for the project, which is an owner
+    decision. `deleteExpiredBackups` runs once per session after the first
+    successful sync. If billing is ever enabled, a TTL policy on
+    `backups.expiresAt` would make it automatic for players who never sign in.
 -   Local development and production currently share one Firebase project.
 
 ### Known limits

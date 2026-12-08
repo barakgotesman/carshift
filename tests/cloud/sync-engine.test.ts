@@ -334,3 +334,38 @@ describe("signing out and deleting", () => {
     expect(t.meta.current.boundUid).toBe("me");
   });
 });
+
+describe("cleaning up old safety copies", () => {
+  it("deletes expired safety copies once after the first successful sync of a session", async () => {
+    const t = setup({ cloud: solved(1), boundUid: "me" });
+    await t.engine.signIn("me");
+    expect(t.store.purgeCalls).toHaveLength(1);
+    expect(t.store.purgeCalls[0]?.getTime()).toBe(Date.now());
+    await t.engine.syncNow();
+    await t.engine.syncNow();
+    expect(t.store.purgeCalls).toHaveLength(1);
+  });
+
+  it("waits for the player's choice: nothing is cleaned up while the dialog is open", async () => {
+    const t = setup({ local: solved(2), cloud: solved(400) });
+    await t.engine.signIn("me");
+    expect(t.store.purgeCalls).toHaveLength(0);
+    await t.engine.resolveChoice("combine");
+    expect(t.store.purgeCalls).toHaveLength(1);
+  });
+
+  it("never lets a failing cleanup disturb the sync", async () => {
+    const t = setup({ cloud: solved(1), boundUid: "me" });
+    t.store.failPurge = true;
+    const status = await t.engine.signIn("me");
+    expect(status.kind).toBe("synced");
+    expect(t.engine.getStatus().kind).toBe("synced");
+  });
+
+  it("does not run when the sync itself failed", async () => {
+    const t = setup({ cloud: solved(1), boundUid: "me" });
+    t.store.failWith("offline");
+    await t.engine.signIn("me");
+    expect(t.store.purgeCalls).toHaveLength(0);
+  });
+});

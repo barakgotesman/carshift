@@ -38,9 +38,15 @@ In Firestore, all under `users/{uid}`:
 
 - `sync/state`: progress, last played, settings, hints, deletion records (one small document).
 - `maps/{id}`: one document per map; the level is stored as JSON text. The id is the level id encoded with `encodeURIComponent` (imported ids are untrusted and could contain `/`).
-- `backups/{time}` and `backups/{time}/maps/{id}`: the 30 day safety copy made before "keep this device's progress" replaces the cloud save.
+- `backups/{time}` and `backups/{time}/maps/{id}`: the safety copy made before "keep this device's progress" replaces the cloud save. It records an `expiresAt` 30 days ahead, and the app deletes it after that (see "Safety copies").
 
 Everything read back from the cloud is untrusted: it goes through Zod schemas and, for maps, `validateLevel`. A damaged `sync/state` document is an error, never treated as empty.
+
+## Safety copies
+
+Before a choice replaces something, the replaced side is backed up: this device's data stays on the device for 7 days (`carshift.device-backup`), and the old cloud save goes to `users/{uid}/backups/{time}` for 30 days. Nothing deletes the cloud copy by itself on the server, because Firestore's TTL auto-delete needs billing turned on for the project (a decision for the project owner). Instead, once per session, after the first successful sync, the app calls `deleteExpiredBackups`: it lists the account's backups, and deletes those past their `expiresAt` together with the maps stored inside them (Firestore never deletes documents under a deleted document). This runs in the background and its failure is ignored. The rule for "expired" is `isBackupExpired` in `map-plan.ts`: the recorded expiry, or the creation time plus 30 days, and a copy that cannot be dated is kept.
+
+The effect: an old backup is removed the next time that player signs in, not at the exact 30 day mark. Backups only exist when a player chose "keep this device's progress", and "Delete my account" removes them all.
 
 ## Merge rules
 
@@ -86,7 +92,7 @@ Done for production: project `carshift-game`, region `europe-west1`, a web app, 
 3. Deploy the rules: `firebase deploy --only firestore` (uses `firestore.rules`; the default project is in `.firebaserc`).
 4. In Authentication, enable the **Google** provider and fill in the support email and app name.
 5. In Authentication, Settings, **Authorized domains**, add `localhost` and the production domain (for example `carshift-roan.vercel.app`).
-6. In Firestore, add a **TTL policy** on the collection group `backups`, field `expiresAt`, so old safety copies are removed automatically. (Not done yet for `carshift-game`.)
+6. Old safety copies are removed by the app itself (see "Safety copies" below), so no console step is needed. Firestore's own TTL auto-delete would need billing turned on for the project; it is optional and not enabled.
 7. Optional: set up **App Check** with reCAPTCHA Enterprise and put the site key in `VITE_FIREBASE_APPCHECK_SITE_KEY`; enforce it on Firestore and Authentication after a monitoring period. (Not done yet.)
 
 ## Running it

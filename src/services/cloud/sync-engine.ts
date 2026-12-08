@@ -73,6 +73,8 @@ export class CloudSyncEngine {
   private pushTimer: ReturnType<typeof setTimeout> | undefined;
   private retryCount = 0;
   private lastPullAt = Number.NEGATIVE_INFINITY;
+  /** Whether this session has already removed expired safety copies (once is enough). */
+  private cleanedBackups = false;
 
   private readonly deps: EngineDeps;
 
@@ -278,6 +280,12 @@ export class CloudSyncEngine {
 
   /** Records success: status, retry counter and the time of this sync. */
   private markSynced(): void {
+    // Housekeeping, once per session: delete safety copies older than 30 days. It runs in the
+    // background and its failure is ignored: the player's sync already succeeded.
+    if (!this.cleanedBackups) {
+      this.cleanedBackups = true;
+      void this.deps.store.deleteExpiredBackups(this.deps.now()).catch(() => undefined);
+    }
     this.retryCount = 0;
     this.lastPullAt = this.deps.now().getTime();
     this.setStatus({ kind: "synced", at: this.deps.now().toISOString() });
