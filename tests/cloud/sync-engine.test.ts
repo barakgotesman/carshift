@@ -369,3 +369,39 @@ describe("cleaning up old safety copies", () => {
     expect(t.store.purgeCalls).toHaveLength(0);
   });
 });
+
+describe("hints given by friends", () => {
+  it("credits claimed gifts to this device after a successful sync", async () => {
+    const t = setup({ local: solved(2), boundUid: "me" });
+    t.store.pendingGifts = 2;
+    const heard: number[] = [];
+    t.engine.subscribeGifts((n) => heard.push(n));
+    await t.engine.signIn("me");
+    expect(t.state.gifted).toBe(2);
+    expect(heard).toEqual([2]);
+    expect(t.store.pendingGifts).toBe(0);
+  });
+
+  it("credits nothing when there are no gifts", async () => {
+    const t = setup({ local: solved(1), boundUid: "me" });
+    await t.engine.signIn("me");
+    expect(t.state.gifted).toBe(0);
+  });
+
+  it("never claims gifts while the player still has to choose a save", async () => {
+    const t = setup({ local: solved(3), cloud: solved(9) });
+    t.store.pendingGifts = 3;
+    const status = await t.engine.signIn("me");
+    expect(status.kind).toBe("needs-choice");
+    expect(t.store.claimCalls).toBe(0);
+    expect(t.state.gifted).toBe(0);
+  });
+
+  it("does not turn a failed claim into a sync error", async () => {
+    const t = setup({ local: solved(1), boundUid: "me" });
+    t.store.claimGifts = () => Promise.reject(new Error("boom"));
+    const status = await t.engine.signIn("me");
+    expect(status.kind).toBe("synced");
+    expect(t.state.gifted).toBe(0);
+  });
+});

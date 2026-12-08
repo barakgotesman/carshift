@@ -4,6 +4,9 @@ import {
   FULL_HINT_STOCK,
   HINT_RECHARGE_MS,
   MAX_HINTS,
+  addHints,
+  FRIEND_HINT_WINDOW_MS,
+  MAX_FRIEND_HINTS_PER_WINDOW,
   formatCountdown,
   msUntilNextHint,
   refreshStock,
@@ -14,8 +17,8 @@ import {
 const T0 = 1_700_000_000_000;
 
 describe("hint allowance rules", () => {
-  it("holds 5 hints and recharges one every 2 hours", () => {
-    expect(MAX_HINTS).toBe(5);
+  it("holds 7 hints and recharges one every 2 hours", () => {
+    expect(MAX_HINTS).toBe(7);
     expect(HINT_RECHARGE_MS).toBe(2 * 60 * 60 * 1000);
   });
 
@@ -26,7 +29,7 @@ describe("hint allowance rules", () => {
 
   it("spends one hint at a time and starts the recharge clock on the first spend", () => {
     const first = spendHint(FULL_HINT_STOCK, T0);
-    expect(first).toEqual({ count: 4, anchorMs: T0 });
+    expect(first).toEqual({ count: 6, anchorMs: T0 });
     expect(msUntilNextHint(first as HintStock, T0)).toBe(HINT_RECHARGE_MS);
   });
 
@@ -42,7 +45,7 @@ describe("hint allowance rules", () => {
     // One hour later the player spends another: the original cycle must keep running.
     const later = T0 + HINT_RECHARGE_MS / 2;
     const afterSecond = spendHint(afterFirst, later) as HintStock;
-    expect(afterSecond.count).toBe(3);
+    expect(afterSecond.count).toBe(5);
     expect(msUntilNextHint(afterSecond, later)).toBe(HINT_RECHARGE_MS / 2);
   });
 
@@ -103,5 +106,32 @@ describe("formatCountdown", () => {
 
   it("treats negative input as zero", () => {
     expect(formatCountdown(-5_000)).toBe("0:00:00");
+  });
+});
+
+describe("hints given by friends", () => {
+  it("allows 3 friend hints per rolling 24 hours", () => {
+    expect(MAX_FRIEND_HINTS_PER_WINDOW).toBe(3);
+    expect(FRIEND_HINT_WINDOW_MS).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it("adds hints and keeps the running recharge cycle", () => {
+    const stock: HintStock = { count: 2, anchorMs: T0 };
+    expect(addHints(stock, 1, T0 + 1000)).toEqual({ count: 3, anchorMs: T0 });
+  });
+
+  it("never goes above the maximum, and ends the cycle when it gets there", () => {
+    expect(addHints({ count: 6, anchorMs: T0 }, 3, T0 + 5)).toEqual({ count: MAX_HINTS, anchorMs: T0 + 5 });
+  });
+
+  it("ignores zero and negative amounts", () => {
+    const stock: HintStock = { count: 2, anchorMs: T0 };
+    expect(addHints(stock, 0, T0)).toEqual(stock);
+    expect(addHints(stock, -4, T0)).toEqual(stock);
+  });
+
+  it("credits recharged hints before adding the gift", () => {
+    // One full cycle elapsed: 1 earned, then +1 gift.
+    expect(addHints({ count: 0, anchorMs: T0 }, 1, T0 + HINT_RECHARGE_MS).count).toBe(2);
   });
 });

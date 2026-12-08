@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -23,6 +24,8 @@ import {
   type SaveData,
 } from "./snapshot";
 
+/** Claimed friend hints are kept this long (the server counts them for its 24 hour limit), then removed. */
+const GIFT_KEEP_MS = 2 * 24 * 60 * 60 * 1000;
 /** Writes per batch or transaction. Firestore allows 500; this leaves room for the state document. */
 const WRITE_LIMIT = 400;
 /**
@@ -39,6 +42,8 @@ export const CLOUD_BACKUP_TTL_MS = BACKUP_TTL_MS;
  * - `sync/state`: progress, last played, settings, hints, deletion records.
  * - `maps/{id}`: one document per map, so a big library never hits the 1 MB document limit.
  * - `backups/{time}` and `backups/{time}/maps/{id}`: safety copies made before a replace.
+ * - `hintGifts/{id}`: hints friends gave through the hint link. Written only by the server;
+ *   the player claims them here.
  *
  * Security comes from the Firestore rules (an account can only touch its own `users/{uid}`),
  * not from this code. Everything read back is validated like imported data.
@@ -202,8 +207,37 @@ export function createFirestoreStore(db: Firestore, uid: string): CloudStore {
         return removed;
       }),
 
+    claimGifts: () =>
+      guard(async () => {
+        const giftsCollection = collection(db, "users", uid, "hintGifts");
+        const snapshot = await getDocs(giftsCollection);
+        const nowMs = Date.now();
+        let claimed = 0;
+        for (const gift of snapshot.docs) {
+          const data = gift.data();
+          const claimedAt: unknown = data.claimedAt;
+          if (typeof claimedAt === "string") {
+            // The server only needs claimed gifts for the rolling 24 hour limit; clear them after two days.
+            const claimedMs = Date.parse(claimedAt);
+            if (Number.isFinite(claimedMs) && nowMs - claimedMs > GIFT_KEEP_MS) await deleteDoc(gift.ref);
+            continue;
+          }
+          // The claim happens in a transaction: of two devices racing for the same gift, only one
+          // sees it unclaimed, so the hint is credited once.
+          const won = await runTransaction(db, async (transaction) => {
+            const fresh = await transaction.get(gift.ref);
+            if (!fresh.exists() || typeof fresh.data().claimedAt === "string") return false;
+            transaction.update(gift.ref, { claimedAt: new Date(nowMs).toISOString() });
+            return true;
+          });
+          if (won) claimed += 1;
+        }
+        return claimed;
+      }),
+
     deleteAll: () =>
       guard(async () => {
+        await deleteCollection(collection(db, "users", uid, "hintGifts"));
         const backups = await getDocs(collection(db, "users", uid, "backups"));
         for (const backup of backups.docs) {
           await deleteCollection(collection(db, "users", uid, "backups", backup.id, "maps"));

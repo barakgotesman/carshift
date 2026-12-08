@@ -46,6 +46,11 @@ export interface EngineDeps {
   clearLocal(): Promise<void>;
   meta: SyncMetaRepository;
   deviceBackup: DeviceBackupRepository;
+  /**
+   * Adds hints friends gave to this device's allowance (capped at the maximum), and tells the
+   * screens. Called only with a count the cloud just claimed for this device.
+   */
+  applyGifts(count: number): void | Promise<void>;
   /** A level's position in the pack (for "up to level 400"). */
   levelNumberOf(levelId: string): number | undefined;
   now(): Date;
@@ -68,6 +73,7 @@ export const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000] as const;
 export class CloudSyncEngine {
   private status: SyncStatus = { kind: "idle" };
   private readonly listeners = new Set<(status: SyncStatus) => void>();
+  private readonly giftListeners = new Set<(count: number) => void>();
   private uid: string | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   private pushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -203,7 +209,7 @@ export class CloudSyncEngine {
       });
     } else if (flow.kind === "load-cloud") {
       await this.deps.writeLocal(cloud, this.binding(uid));
-      this.markSynced();
+      await this.markSynced();
     } else {
       // "merge" and "upload-local" both end as: merge into the cloud, then keep the result here.
       await this.pushMerged(uid, local);
@@ -247,7 +253,7 @@ export class CloudSyncEngine {
           await this.pushMerged(uid, local);
           return this.status;
         }
-        this.markSynced();
+        await this.markSynced();
       } catch (error) {
         this.fail(error);
       }
@@ -265,7 +271,7 @@ export class CloudSyncEngine {
   private async pushMerged(uid: string, local: SaveData): Promise<void> {
     const merged = await this.deps.store.updateSave((cloud) => mergeSaves(cloud, local, this.deps.now().getTime()));
     await this.deps.writeLocal(merged, this.binding(uid));
-    this.markSynced();
+    await this.markSynced();
   }
 
   /**
@@ -278,8 +284,38 @@ export class CloudSyncEngine {
     return { uid, at: this.deps.now().toISOString() };
   }
 
-  /** Records success: status, retry counter and the time of this sync. */
-  private markSynced(): void {
+  /**
+   * Claims friend hints from the cloud and credits them on this device. Best effort: a failure
+   * here must not turn a successful sync into an error, and unclaimed gifts simply wait for
+   * the next sync.
+   */
+  private async collectGifts(): Promise<void> {
+    try {
+      const count = await this.deps.store.claimGifts();
+      if (count <= 0) return;
+      await this.deps.applyGifts(count);
+      for (const listener of [...this.giftListeners]) listener(count);
+    } catch {
+      // Left for the next sync.
+    }
+  }
+
+  /**
+   * Listens for friend hints that were just credited.
+   *
+   * @param listener - Called with how many hints arrived.
+   * @returns A function that removes the listener.
+   */
+  subscribeGifts(listener: (count: number) => void): () => void {
+    this.giftListeners.add(listener);
+    return () => {
+      this.giftListeners.delete(listener);
+    };
+  }
+
+  /** Records success: friend hints, status, retry counter and the time of this sync. */
+  private async markSynced(): Promise<void> {
+    await this.collectGifts();
     // Housekeeping, once per session: delete safety copies older than 30 days. It runs in the
     // background and its failure is ignored: the player's sync already succeeded.
     if (!this.cleanedBackups) {
@@ -402,5 +438,6 @@ export class CloudSyncEngine {
   dispose(): void {
     this.cancelTimer();
     this.listeners.clear();
+    this.giftListeners.clear();
   }
 }

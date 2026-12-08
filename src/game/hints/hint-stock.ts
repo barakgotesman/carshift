@@ -7,7 +7,13 @@
  */
 
 /** Most hints a player can hold at once. */
-export const MAX_HINTS = 5;
+export const MAX_HINTS = 7;
+
+/** Most hints a player can receive from friends within any rolling {@link FRIEND_HINT_WINDOW_MS}. */
+export const MAX_FRIEND_HINTS_PER_WINDOW = 3;
+
+/** Length of the rolling window for friend hints (24 hours, not a calendar day). */
+export const FRIEND_HINT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Milliseconds it takes to recharge one hint (2 hours). */
 export const HINT_RECHARGE_MS = 2 * 60 * 60 * 1000;
@@ -63,6 +69,23 @@ export function spendHint(stock: HintStock, now: number): HintStock | undefined 
   // Spending from a full stock starts the recharge clock now; otherwise the cycle that is
   // already running carries on, so using a hint never delays the next one.
   return { count: fresh.count - 1, anchorMs: fresh.count >= MAX_HINTS ? now : fresh.anchorMs };
+}
+
+/**
+ * Adds hints given by friends, never going above {@link MAX_HINTS}.
+ *
+ * @param stock - The saved stock.
+ * @param amount - How many hints to add (zero or negative changes nothing).
+ * @param now - Current time in epoch milliseconds.
+ * @returns The stock after the gift; hints over the maximum are lost.
+ */
+export function addHints(stock: HintStock, amount: number, now: number): HintStock {
+  const fresh = refreshStock(stock, now);
+  if (amount <= 0) return fresh;
+  const count = Math.min(MAX_HINTS, fresh.count + Math.floor(amount));
+  // Reaching the maximum ends the recharge cycle; otherwise the running cycle carries on,
+  // so a gift never delays the next recharged hint.
+  return { count, anchorMs: count >= MAX_HINTS ? now : fresh.anchorMs };
 }
 
 /**

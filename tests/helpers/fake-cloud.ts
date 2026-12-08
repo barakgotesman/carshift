@@ -101,6 +101,19 @@ export class FakeCloudStore implements CloudStore {
     });
   }
 
+  /** Gifts friends have given that nobody has claimed yet. */
+  pendingGifts = 0;
+  claimCalls = 0;
+
+  claimGifts() {
+    return this.track(() => {
+      this.claimCalls += 1;
+      const claimed = this.pendingGifts;
+      this.pendingGifts = 0;
+      return claimed;
+    });
+  }
+
   deleteAll() {
     return this.track(() => {
       this.data = undefined;
@@ -131,7 +144,7 @@ export function makeDeps(options: {
   meta?: SyncMeta;
   backupWorks?: boolean;
 }) {
-  const state = { local: options.local ?? EMPTY_SAVE, backup: undefined as SaveData | undefined, cleared: false };
+  const state = { local: options.local ?? EMPTY_SAVE, backup: undefined as SaveData | undefined, cleared: false, gifted: 0 };
   const meta = memoryMeta(options.meta);
   const deviceBackup: DeviceBackupRepository = {
     save: (save) => {
@@ -158,6 +171,9 @@ export function makeDeps(options: {
     },
     meta,
     deviceBackup,
+    applyGifts: (count) => {
+      state.gifted += count;
+    },
     levelNumberOf: (id) => {
       const match = /^lvl-(\d+)$/.exec(id);
       return match ? Number(match[1]) : undefined;
@@ -216,6 +232,7 @@ export function fakeBackend(
       user = null;
       listener?.(null);
     }),
+    getIdToken: vi.fn(async () => "fake-id-token"),
     reauthenticate: vi.fn(async () => undefined),
     deleteAccount: vi.fn(async () => undefined),
   };

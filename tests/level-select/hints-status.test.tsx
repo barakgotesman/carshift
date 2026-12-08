@@ -21,7 +21,7 @@ describe("hints notice on the level list", () => {
     render(<App />);
     expect(await screen.findByText(`${MAX_HINTS} of ${MAX_HINTS} hints ready`)).toBeInTheDocument();
     expect(screen.getByText("All hints are ready.")).toBeInTheDocument();
-    expect(screen.getByText("You can hold up to 5 hints. One new hint is ready every 2 hours.")).toBeInTheDocument();
+    expect(screen.getByText("You can hold up to 7 hints. One new hint is ready every 2 hours.")).toBeInTheDocument();
   });
 
   it("is a small notice, not a full panel with its own heading", async () => {
@@ -35,7 +35,7 @@ describe("hints notice on the level list", () => {
     // Two left, with the cycle started 30 minutes ago: 1 h 30 min to go.
     seedHints(2, Date.now() - HINT_RECHARGE_MS / 4);
     render(<App />);
-    expect(await screen.findByText("2 of 5 hints ready")).toBeInTheDocument();
+    expect(await screen.findByText("2 of 7 hints ready")).toBeInTheDocument();
     expect(screen.getByText(/^Next hint in/)).toHaveTextContent(/^Next hint in 1:(29|30):\d{2}$/);
   });
 });

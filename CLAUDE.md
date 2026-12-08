@@ -78,8 +78,13 @@ service, or server-side dependency in the initial version.
 
 **Exception (owner decision, 2026-12-08):** the optional Google cloud save
 (Firebase Authentication and Firestore, section 28) is allowed. It is
-lazy-loaded and the game works fully without it. Do not add any other
-backend, hosted API, or server-side dependency without asking.
+lazy-loaded and the game works fully without it.
+
+**Exception (owner decision, 2026-12-08):** "Ask a friend for a hint" (section 7) uses two
+Vercel Functions in `api/` that write Firestore with `firebase-admin`. They exist only for
+signed-in players' hint links and their IP rate limits; see
+`docs/decisions/0004-friend-hint-link.md`. Do not add any other backend, hosted API, or
+server-side dependency without asking.
 
 ### Three.js visual direction
 
@@ -464,13 +469,24 @@ destination. - Optionally animate the suggested move.
 Hints must use a verified solver solution. Do not hard-code hints per
 level.
 
-Hint allowance (decision 2026-12-04, project owner): a player holds at most **5 hints**
-and one new hint recharges every **2 hours** while below 5 (rules in
+Hint allowance (decision 2026-12-04, project owner; maximum raised from 5 to 7 on 2026-12-08):
+a player holds at most **7 hints** and one new hint recharges every **2 hours** while below 7 (rules in
 `src/game/hints/hint-stock.ts`, saved in localStorage by `src/storage/hint-repository.ts`).
 A hint is spent only when a new one is actually shown; re-showing the hint already on the
 board and positions with no hint are free. The game screen's hint key shows only the count;
 the countdown to the next hint and the rule are on the level list (`HintsStatus`). The
 allowance is local to the browser, so it is a pacing mechanic, not anti-cheat.
+
+Friend hints (decision 2026-12-08, project owner): a signed-in player can share a private link
+(`#/help/<token>`); a friend who presses "Give a hint" on it gives that player one hint, with no
+account needed. At most **3 friend hints per rolling 24 hours** (not a calendar day) per
+player, and one hint per friend (network address) per player per 24 hours. Two Vercel Functions
+in `api/` enforce this (rules in `api/_lib/hint-gift-core.ts`, tested without Firebase), with
+layered IP limits: Vercel Firewall rule, cheap pre-checks, a per-instance limit, then a shared
+per-address limit in Firestore. Addresses are stored only as a keyed hash. The player's device
+claims gifts during sync (`claimGifts`) and adds them with `addHints`, capped at 7. The server
+needs the secrets `FIREBASE_SERVICE_ACCOUNT` and `HINT_IP_SECRET` (setup in
+`docs/cloud-sync.md`); never give them a `VITE_` prefix.
 
 ------------------------------------------------------------------------
 
@@ -1371,8 +1387,8 @@ When working in this repository:
 13. Respect mobile-first, RTL, accessibility, and reduced-motion
     requirements.
 14. Do not add a backend, database, authentication, or remote service
-    beyond the optional Firebase cloud save (section 28). Ask before adding
-    anything else.
+    beyond the optional Firebase cloud save (section 28) and the friend-hint
+    functions (section 7). Ask before adding anything else.
 15. Do not add dependencies without a clear reason; explain meaningful
     additions.
 16. Do not copy proprietary game levels, assets, branding, or UI.

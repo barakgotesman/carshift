@@ -9,6 +9,7 @@ const SECTIONS: { title: MessageKey; body: MessageKey }[] = [
   { title: "privacy.cloudTitle", body: "privacy.cloud" },
   { title: "privacy.accountTitle", body: "privacy.account" },
   { title: "privacy.accessTitle", body: "privacy.access" },
+  { title: "privacy.friendsTitle", body: "privacy.friends" },
   { title: "privacy.safetyTitle", body: "privacy.safety" },
   { title: "privacy.deleteTitle", body: "privacy.delete" },
 ];

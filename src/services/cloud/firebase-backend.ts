@@ -130,6 +130,14 @@ export function createFirebaseBackend(config: CloudConfig, options: FirebaseBack
       }
     },
 
+    async getIdToken() {
+      try {
+        return await requireUser().getIdToken();
+      } catch (error) {
+        throw toCloudError(error);
+      }
+    },
+
     async reauthenticate() {
       try {
         await reauthenticateWithPopup(requireUser(), new GoogleAuthProvider());

@@ -1,5 +1,6 @@
 import { createHashRouter } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
+import { HelpFriendPage } from "../features/friend-hints/HelpFriendPage";
 import { HomePage } from "../features/home/HomePage";
 import { NotFoundPage } from "../features/home/NotFoundPage";
 import { PrivacyPage } from "../features/privacy/PrivacyPage";
@@ -17,6 +18,7 @@ export const router = createHashRouter([
       { path: "/settings", element: <SettingsPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/my-maps", element: <MyMapsPage /> },
+      { path: "/help/:token", element: <HelpFriendPage /> },
       {
         path: "/create/:levelId?",
         // The editor is only needed by map authors, so it loads on demand.

@@ -117,6 +117,29 @@ Local development and production currently share one Firebase project, so test s
 
 The app stores only the Google account id. While the player is signed in, Settings shows their own Google name and photo so they can see which account is active; these come from the Google sign-in at runtime, are held in memory only, and are never stored by CarShift or written to the database. The app never reads the email. Firebase Authentication keeps the account's email to run the sign-in. Firestore rules allow a signed-in player to read and write only `users/{their uid}/...`, check field lists and sizes, and deny everything else. The privacy page (`#/privacy`) says this in plain words in English and Hebrew; it is linked from the Cloud save panel and the footer. "Delete my account" removes all cloud documents and the sign-in account; data on the device is not touched.
 
+## Ask a friend for a hint
+
+Decision and reasoning: `docs/decisions/0004-friend-hint-link.md`. A signed-in player shares a private link (`#/help/<token>`); a friend presses "Give a hint" and the player gets one hint (3 per rolling 24 hours, one per friend per 24 hours; the allowance holds up to 7).
+
+| Area | Files |
+| --- | --- |
+| Rules, limits, request handling (no Firebase) | `api/_lib/hint-gift-core.ts` |
+| Firestore (admin SDK) and secrets | `api/_lib/admin-db.ts` |
+| Vercel Functions | `api/hint-gift.ts` (anyone), `api/hint-link.ts` (signed in) |
+| Browser calls | `src/services/cloud/hint-link-client.ts` |
+| Claiming gifts during sync | `claimGifts` in `cloud-store.ts` / `firestore-store.ts`, `collectGifts` in `sync-engine.ts` |
+| Screens | `src/features/level-select/FriendHintCard.tsx`, `src/features/friend-hints/HelpFriendPage.tsx` |
+| Tests | `tests/hint-link`, `tests/cloud/sync-engine.test.ts` ("hints given by friends") |
+
+Server setup (once, in the Vercel project, Production):
+1. `FIREBASE_SERVICE_ACCOUNT`: service-account JSON from the Firebase console (Project settings, Service accounts, Generate new private key). Add it with `vercel env add FIREBASE_SERVICE_ACCOUNT production --sensitive`. Never commit it.
+2. `HINT_IP_SECRET`: a long random string, for example `openssl rand -hex 32`. Changing it resets everyone's per-address limits, which is harmless.
+3. Deploy the rules: `firebase deploy --only firestore`.
+4. Vercel Firewall rate-limit rule "Rate limit friend-hint API" (done 2026-12-08): paths starting `/api/hint-`, 20 requests per minute per IP, over that is denied (429). It stops a flood before the function runs. Shown in the Vercel dashboard under Firewall; it is deliberately above the app's own 10 per minute limit so it only catches floods. The Vercel MCP connection cannot edit the firewall (403); use the dashboard or `vercel api /v1/security/firewall/config --method PATCH` (run it from outside the repo root, because the repo has an `api` folder that the CLI warns about).
+5. Redeploy.
+
+`vercel dev` runs the functions locally; plain `npm run dev` serves only the browser app, so the friend button shows "Could not reach CarShift" there.
+
 ## Known limits
 
 - Two devices that edit the same map between syncs keep only the newer edit.
@@ -125,6 +148,7 @@ The app stores only the Google account id. While the player is signed in, Settin
 - The 30 day cloud safety copy is stored but has no in-app restore screen. The 7 day device copy can be restored from Settings.
 - Libraries of more than about 400 maps are written in several steps (the first 400 map writes share the transaction, the rest follow in batches); a failure in between is repaired by the next sync.
 - A sign-in that needs a full-page redirect (iOS home-screen apps, blocked popups) can fail in browsers that block cross-site storage unless `authDomain` is the app's own domain with a rewrite of `/__/auth/*` to Firebase. Not set up yet.
+- Friend hints credited to a player whose allowance is already full are clamped (lost), because the server cannot see the local allowance. Network-address limits cannot stop someone with many addresses, and people on one shared network share limits.
 - The Firestore code and the rules are not yet tested against a real or emulated database; the plan lists a two-browser manual test and emulator tests.
 
 ## Tests

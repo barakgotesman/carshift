@@ -54,6 +54,21 @@ service cloud.firestore {
       }
     }
 
+    // Hints friends gave through the player's hint link. Only the server (admin access, which
+    // bypasses these rules) can create a gift, so a player cannot give themselves hints. The
+    // player can read them, claim each one once (set claimedAt from empty, nothing else may
+    // change) and delete them.
+    match /users/{uid}/hintGifts/{giftId} {
+      allow read, delete: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && resource.data.claimedAt == null
+        && request.resource.data.claimedAt is string
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedAt']);
+    }
+
+    // hintLinks, hintVisitors and hintRateLimits (the hint-link server's own bookkeeping) match
+    // nothing here on purpose: no client can read or write them.
+
     // Anything not listed above is closed.
     match /{document=**} {
       allow read, write: if false;

@@ -29,6 +29,13 @@ export interface CloudAuth {
    * @throws CloudError with code `sign-in-cancelled` when the window is closed or blocked.
    */
   signInWithGoogle(): Promise<void>;
+  /**
+   * Gets a fresh sign-in token that proves the account to the CarShift hint-link server.
+   *
+   * @returns The token (short-lived; ask again for each request).
+   * @throws CloudError when nobody is signed in or the token cannot be fetched.
+   */
+  getIdToken(): Promise<string>;
   /** Signs out of the account (this device's data is not touched here). */
   signOut(): Promise<void>;
   /**

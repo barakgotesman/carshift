@@ -86,6 +86,17 @@ export interface CloudStore {
   deleteExpiredBackups(now: Date): Promise<number>;
 
   /**
+   * Claims the hints friends have given through the player's hint link. Each gift is claimed
+   * exactly once (in a transaction), so two devices signed in at the same moment never both
+   * credit the same gift. Gifts already claimed and older than two days are removed here, as the
+   * server only needs them for the rolling 24 hour limit.
+   *
+   * @returns How many gifts this call claimed (zero when there are none).
+   * @throws CloudError when the cloud cannot be reached or refuses.
+   */
+  claimGifts(): Promise<number>;
+
+  /**
    * Deletes everything stored for this account (saves, maps and backups).
    *
    * @throws CloudError when the cloud cannot be reached or refuses.

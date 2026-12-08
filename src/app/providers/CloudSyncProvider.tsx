@@ -5,10 +5,23 @@ import { CloudError } from "../../services/cloud/cloud-store";
 import { clearLocalSave, readLocalSave, writeLocalSave } from "../../services/cloud/local-save";
 import type { SyncChoice } from "../../services/cloud/save-summary";
 import { CloudSyncEngine, type SyncStatus } from "../../services/cloud/sync-engine";
-import { onLocalChange } from "../../storage/change-events";
+import { addHints } from "../../game/hints/hint-stock";
+import { hintRepository } from "../../storage/hint-repository";
+import { notifyRemoteApplied, onLocalChange } from "../../storage/change-events";
 import { deviceBackupRepository } from "../../storage/device-backup-repository";
 import { startRecordingChanges, syncMetaRepository } from "../../storage/sync-meta-repository";
 import { CloudSyncContext, type CloudSyncValue } from "./cloud-sync-context";
+
+/**
+ * Credits hints friends gave to this device's allowance. The save is a real local change, so it
+ * is uploaded like any other; screens showing the count are told to read it again.
+ *
+ * @param count - How many hints the cloud just handed over.
+ */
+function applyFriendHints(count: number): void {
+  hintRepository.save(addHints(hintRepository.load(), count, Date.now()));
+  notifyRemoteApplied();
+}
 
 /** Props of {@link CloudSyncProvider}. */
 export interface CloudSyncProviderProps {
@@ -33,6 +46,7 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
   const [signedIn, setSignedIn] = useState(false);
   // Name and photo for display only: held in memory while signed in, never written anywhere.
   const [profile, setProfile] = useState<CloudSyncValue["profile"]>(undefined);
+  const [friendHints, setFriendHints] = useState<CloudSyncValue["friendHints"]>(undefined);
   const backendRef = useRef<CloudBackend | undefined>(undefined);
   const engineRef = useRef<CloudSyncEngine | undefined>(undefined);
   const authStopRef = useRef<(() => void) | undefined>(undefined);
@@ -72,10 +86,12 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
         meta: syncMetaRepository,
         deviceBackup: deviceBackupRepository,
         levelNumberOf: (id) => getLevelNumber(id) || undefined,
+        applyGifts: applyFriendHints,
         now: () => new Date(),
       });
       engineRef.current = engine;
       engine.subscribe(setStatus);
+      engine.subscribeGifts((count) => setFriendHints((previous) => ({ id: (previous?.id ?? 0) + 1, count })));
       setSignedIn(true);
       syncMetaRepository.save({ ...syncMetaRepository.load(), signedIn: true });
       void engine.signIn(user.uid);
@@ -161,6 +177,14 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
     [finishSignOut],
   );
 
+  const getIdToken = useCallback(async () => {
+    try {
+      return await backendRef.current?.auth.getIdToken();
+    } catch {
+      return undefined;
+    }
+  }, []);
+
   const deleteAccount = useCallback(async () => {
     const backend = backendRef.current;
     const engine = engineRef.current;
@@ -173,8 +197,8 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
   }, [finishSignOut]);
 
   const value = useMemo<CloudSyncValue>(
-    () => ({ available, signedIn, profile, status, signIn, signOut, syncNow, resolveChoice, deleteAccount }),
-    [available, signedIn, profile, status, signIn, signOut, syncNow, resolveChoice, deleteAccount],
+    () => ({ available, signedIn, profile, status, signIn, signOut, syncNow, resolveChoice, getIdToken, friendHints, deleteAccount }),
+    [available, signedIn, profile, status, signIn, signOut, syncNow, resolveChoice, getIdToken, friendHints, deleteAccount],
   );
   return <CloudSyncContext.Provider value={value}>{children}</CloudSyncContext.Provider>;
 }

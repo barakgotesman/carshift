@@ -27,6 +27,16 @@ export interface CloudSyncValue {
   syncNow: () => Promise<void>;
   /** Answers the "which save do you want?" dialog. `cancel` also signs out. */
   resolveChoice: (choice: SyncChoice | "cancel") => Promise<void>;
+  /**
+   * A fresh sign-in token for the CarShift hint-link server, or `undefined` when nobody is
+   * signed in or the token could not be fetched.
+   */
+  getIdToken: () => Promise<string | undefined>;
+  /**
+   * The latest batch of hints friends gave, for a short "a friend sent you a hint" notice.
+   * `id` changes with every batch so the notice shows again.
+   */
+  friendHints?: { id: number; count: number };
   /** Deletes the cloud data and the sign-in account, after a fresh sign-in. */
   deleteAccount: () => Promise<void>;
 }

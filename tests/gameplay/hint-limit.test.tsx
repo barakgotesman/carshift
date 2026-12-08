@@ -65,7 +65,7 @@ describe("hint limit on the game screen", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByRole("heading", { level: 1, name: "Level 1" });
-    expect(hintKey()).toHaveAccessibleName("Hint 0 of 5 hints left");
+    expect(hintKey()).toHaveAccessibleName("Hint 0 of 7 hints left");
     await user.click(hintKey());
     expect(await screen.findByText(/^No hints left\. The next one is ready in \d:\d{2}:\d{2}\.$/)).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem("carshift.hints") ?? "{}")).toMatchObject({ count: 0 });
@@ -76,6 +76,6 @@ describe("hint limit on the game screen", () => {
     seedHints(0, Date.now() - HINT_RECHARGE_MS - 60_000);
     render(<App />);
     await screen.findByRole("heading", { level: 1, name: "Level 1" });
-    expect(hintKey()).toHaveAccessibleName("Hint 1 of 5 hints left");
+    expect(hintKey()).toHaveAccessibleName("Hint 1 of 7 hints left");
   });
 });
