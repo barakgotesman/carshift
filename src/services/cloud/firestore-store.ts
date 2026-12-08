@@ -1,0 +1,195 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  runTransaction,
+  Timestamp,
+  writeBatch,
+  type CollectionReference,
+  type Firestore,
+} from "firebase/firestore/lite";
+import { CloudError, type CloudStore } from "./cloud-store";
+import { toCloudError } from "./firebase-errors";
+import { chunk, planMapWrites, type MapOp } from "./map-plan";
+import {
+  EMPTY_SAVE,
+  mapDocId,
+  parseCloudMap,
+  parseCloudState,
+  toCloudMap,
+  toCloudState,
+  type MapRecord,
+  type SaveData,
+} from "./snapshot";
+
+/** Writes per batch or transaction. Firestore allows 500; this leaves room for the state document. */
+const WRITE_LIMIT = 400;
+/** How long a safety copy of a replaced cloud save is kept (30 days); a Firestore TTL policy on `expiresAt` removes it. */
+export const CLOUD_BACKUP_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Opens one account's data in Firestore (Lite client: smaller than the full SDK, and the
+ * app does not need its offline cache because local storage is already the offline copy).
+ *
+ * Layout, all under `users/{uid}`:
+ * - `sync/state`: progress, last played, settings, hints, deletion records.
+ * - `maps/{id}`: one document per map, so a big library never hits the 1 MB document limit.
+ * - `backups/{time}` and `backups/{time}/maps/{id}`: safety copies made before a replace.
+ *
+ * Security comes from the Firestore rules (an account can only touch its own `users/{uid}`),
+ * not from this code. Everything read back is validated like imported data.
+ *
+ * @param db - The Firestore Lite instance.
+ * @param uid - The signed-in account.
+ * @returns A store that only touches that account's documents.
+ */
+export function createFirestoreStore(db: Firestore, uid: string): CloudStore {
+  const stateRef = doc(db, "users", uid, "sync", "state");
+  const mapsCollection = collection(db, "users", uid, "maps");
+
+  /**
+   * Runs a cloud operation and turns any failure into a {@link CloudError}.
+   *
+   * @param work - The operation.
+   * @returns Its result.
+   * @throws CloudError.
+   */
+  async function guard<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      throw toCloudError(error);
+    }
+  }
+
+  /**
+   * Reads every map document, skipping damaged ones and any whose id does not match its level.
+   *
+   * @returns The valid maps keyed by level id.
+   */
+  async function readMaps(): Promise<Record<string, MapRecord>> {
+    const snapshot = await getDocs(mapsCollection);
+    const maps: Record<string, MapRecord> = {};
+    for (const document of snapshot.docs) {
+      const map = parseCloudMap(document.data());
+      // The document id must be the encoded level id, so one document cannot pose as another.
+      if (map && mapDocId(map.level.id) === document.id) maps[map.level.id] = map;
+    }
+    return maps;
+  }
+
+  /**
+   * Applies map writes in batches.
+   *
+   * @param ops - The writes to make.
+   */
+  async function applyMapOps(ops: readonly MapOp[]): Promise<void> {
+    for (const group of chunk(ops, WRITE_LIMIT)) {
+      const batch = writeBatch(db);
+      for (const op of group) {
+        const ref = doc(db, "users", uid, "maps", mapDocId(op.kind === "set" ? op.map.level.id : op.id));
+        if (op.kind === "set") batch.set(ref, toCloudMap(op.map));
+        else batch.delete(ref);
+      }
+      await batch.commit();
+    }
+  }
+
+  /**
+   * Deletes every document of a collection.
+   *
+   * @param reference - The collection.
+   */
+  async function deleteCollection(reference: CollectionReference): Promise<void> {
+    const snapshot = await getDocs(reference);
+    for (const group of chunk(snapshot.docs, WRITE_LIMIT)) {
+      const batch = writeBatch(db);
+      for (const document of group) batch.delete(document.ref);
+      await batch.commit();
+    }
+  }
+
+  return {
+    readSave: () =>
+      guard(async () => {
+        const [stateSnapshot, maps] = await Promise.all([getDoc(stateRef), readMaps()]);
+        if (!stateSnapshot.exists()) return Object.keys(maps).length > 0 ? { ...EMPTY_SAVE, maps } : undefined;
+        const state = parseCloudState(stateSnapshot.data());
+        // A damaged state document must never be mistaken for "empty": the next write would
+        // overwrite whatever is left of it.
+        if (!state) throw new CloudError("unknown", "The saved state in the cloud is unreadable.");
+        return { ...state, maps };
+      }),
+
+    updateSave: (update) =>
+      guard(async () => {
+        const mapsBefore = await readMaps();
+        let written: SaveData = EMPTY_SAVE;
+        let leftover: MapOp[] = [];
+        // A transaction re-runs this whole function when another device changes the state
+        // document first, so the merge always starts from the latest copy. The two lines that
+        // assign `written` and `leftover` are overwritten on each retry.
+        await runTransaction(db, async (transaction) => {
+          const snapshot = await transaction.get(stateRef);
+          const state = snapshot.exists() ? parseCloudState(snapshot.data()) : { progress: {}, deletedMaps: {} };
+          if (!state) throw new CloudError("unknown", "The saved state in the cloud is unreadable.");
+          const next = update({ ...state, maps: mapsBefore });
+          transaction.set(stateRef, toCloudState(next));
+          const ops = planMapWrites(mapsBefore, next.maps);
+          // A transaction holds at most 500 writes; the rest are applied right after. Every map
+          // write is idempotent and compared by save time, so a retry or a gap is harmless.
+          for (const op of ops.slice(0, WRITE_LIMIT)) {
+            const ref = doc(db, "users", uid, "maps", mapDocId(op.kind === "set" ? op.map.level.id : op.id));
+            if (op.kind === "set") transaction.set(ref, toCloudMap(op.map));
+            else transaction.delete(ref);
+          }
+          leftover = ops.slice(WRITE_LIMIT);
+          written = next;
+        });
+        await applyMapOps(leftover);
+        return written;
+      }),
+
+    replaceSave: (save) =>
+      guard(async () => {
+        const mapsBefore = await readMaps();
+        const batch = writeBatch(db);
+        batch.set(stateRef, toCloudState(save));
+        await batch.commit();
+        await applyMapOps(planMapWrites(mapsBefore, save.maps));
+      }),
+
+    writeBackup: (save, createdAt) =>
+      guard(async () => {
+        const id = createdAt.toISOString().replaceAll(/[:.]/g, "-");
+        const backupRef = doc(db, "users", uid, "backups", id);
+        const batch = writeBatch(db);
+        batch.set(backupRef, {
+          schemaVersion: 1,
+          createdAt: createdAt.toISOString(),
+          // A Firestore TTL policy on this field removes old safety copies by itself.
+          expiresAt: Timestamp.fromMillis(createdAt.getTime() + CLOUD_BACKUP_TTL_MS),
+          state: toCloudState(save),
+        });
+        await batch.commit();
+        const mapOps = Object.values(save.maps);
+        for (const group of chunk(mapOps, WRITE_LIMIT)) {
+          const mapBatch = writeBatch(db);
+          for (const map of group) mapBatch.set(doc(db, "users", uid, "backups", id, "maps", mapDocId(map.level.id)), toCloudMap(map));
+          await mapBatch.commit();
+        }
+      }),
+
+    deleteAll: () =>
+      guard(async () => {
+        const backups = await getDocs(collection(db, "users", uid, "backups"));
+        for (const backup of backups.docs) {
+          await deleteCollection(collection(db, "users", uid, "backups", backup.id, "maps"));
+        }
+        await deleteCollection(collection(db, "users", uid, "backups"));
+        await deleteCollection(mapsCollection);
+        await deleteCollection(collection(db, "users", uid, "sync"));
+      }),
+  };
+}

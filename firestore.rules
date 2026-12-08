@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// CarShift cloud save. The only data in the database is a player's own save under
+// users/{uid}/..., and only that player (signed in with that uid) can touch it.
+// Everything else is denied. Field lists and sizes are checked so the database cannot be
+// used to store arbitrary data. See docs/cloud-sync-plan.md (Security).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /** True when the request comes from the signed-in player who owns `uid`. */
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    /** The shape of a map document (also used for maps inside a safety copy). */
+    function validMap() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['schemaVersion', 'source', 'savedAt', 'levelJson'])
+        && data.schemaVersion == 1
+        && data.source in ['created', 'imported']
+        && data.savedAt is string && data.savedAt.size() <= 40
+        && data.levelJson is string && data.levelJson.size() <= 65536;
+    }
+
+    // The small document that holds progress, settings, hints and deletion records.
+    match /users/{uid}/sync/state {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(
+          ['schemaVersion', 'progress', 'lastPlayed', 'settings', 'hints', 'deletedMaps'])
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.progress is map
+        && request.resource.data.deletedMaps is map;
+    }
+
+    // One document per saved map.
+    match /users/{uid}/maps/{mapId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validMap();
+    }
+
+    // Safety copies made before "keep this computer's progress" replaces the cloud save.
+    // They are written once and never edited; a TTL policy on expiresAt removes them.
+    match /users/{uid}/backups/{backupId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'createdAt', 'expiresAt', 'state'])
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.state is map;
+
+      match /maps/{mapId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validMap();
+      }
+    }
+
+    // Anything not listed above is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

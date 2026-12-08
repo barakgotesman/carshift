@@ -10,3 +10,7 @@ __pycache__
 tmp-levels/
 
 .vercel
+
+# Local environment settings (Firebase project values for cloud save)
+.env.local
+.env.*.local
