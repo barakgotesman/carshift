@@ -43,8 +43,9 @@ function isIosStandalone(): boolean {
  * file is only ever loaded through a dynamic `import()`, so players who never sign in do not
  * download any of the Firebase code.
  *
- * Only the account id leaves this module as "who is signed in": the player's name, email and
- * photo are never read, stored or shown by the app.
+ * Only the account id, display name and photo leave this module as "who is signed in", and the
+ * name and photo are only shown to the player themselves (never stored, never sent to the
+ * database). The email is never read by the app.
  *
  * @param config - The Firebase project settings.
  * @param options - App Check settings.
@@ -83,7 +84,19 @@ export function createFirebaseBackend(config: CloudConfig, options: FirebaseBack
   };
 
   const auth: CloudAuth = {
-    onAuthChange: (listener) => onAuthStateChanged(firebaseAuth, (user) => listener(user ? { uid: user.uid } : null)),
+    onAuthChange: (listener) =>
+      onAuthStateChanged(firebaseAuth, (user) =>
+        listener(
+          user
+            ? {
+                uid: user.uid,
+                // Only what the Settings panel shows; the email is never passed on.
+                ...(user.displayName ? { displayName: user.displayName } : {}),
+                ...(user.photoURL ? { photoURL: user.photoURL } : {}),
+              }
+            : null,
+        ),
+      ),
 
     async signInWithGoogle() {
       // Default Google scopes only (basic profile and email); the app never asks for more.

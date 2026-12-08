@@ -56,7 +56,7 @@ A **Cloud save** panel on the Settings screen (English and Hebrew):
 | Not configured | Short note that cloud save is not available in this build |
 | Signed out | One line on what is saved, that it is optional and for players 13 and over, a **Sign in with Google** button, a link to the privacy policy |
 | Signing in / syncing | Busy indicator; play is never blocked |
-| Signed in | "Signed in with Google" (no name, email or picture: question 2), "Last synced" time, **Sync now**, **Sign out**, **Delete my account** (question 4) |
+| Signed in | the player's own Google name and photo above "Signed in with Google" (added later, see question 2; never the email), "Last synced" time, **Sync now**, **Sign out**, **Delete my account** (question 4) |
 | Offline | "Saved on this device. Will sync when you are back online." |
 | Error | Plain message (popup blocked, permission denied, quota) with **Try again** |
 
@@ -166,7 +166,7 @@ Timestamps come from device clocks. A device with a badly wrong clock can win a 
 - Use `signInWithPopup` first. Fall back to `signInWithRedirect` when the popup is blocked, and on iOS home-screen (standalone) mode, where popups do not work.
 - Modern browsers partition third-party storage, which breaks Firebase's redirect sign-in when the app and `authDomain` are on different domains. To avoid this, the Vercel deployment rewrites `/__/auth/*` to the Firebase auth handler, and `authDomain` is set to the app's own domain. This needs a small `vercel.json` and one more authorized redirect URI in Google Cloud.
 - Request only the default Google scopes (basic profile and email). No extra permissions.
-- **Personal data (question 2):** CarShift never writes the player's name, email or photo to Firestore and never shows them. Firebase Authentication itself keeps the Google account's email in its user record; that is unavoidable with Google sign-in and is stated in the privacy policy. Only the account id (`uid`) is used by the app.
+- **Personal data (question 2):** CarShift never writes the player's name, email or photo to Firestore and never shows the email; the name and photo are shown only to the player themselves in Settings (added later, see question 2). Firebase Authentication itself keeps the Google account's email in its user record; that is unavoidable with Google sign-in and is stated in the privacy policy. Only the account id (`uid`) is used by the app.
 
 ## Architecture and files
 
@@ -268,6 +268,7 @@ Options:
 - **C.** A and B together.
 - **My recommendation:** C. It is the lowest-risk choice for a children-friendly game. This is not legal advice; if CarShift becomes commercial, have the privacy policy reviewed.
 - **Answer (2026-12-08):** C. Labelled for players 13 and over, and only the account id is stored.
+- **Changed later (2026-12-08, project owner):** the signed-in panel now shows the player's own Google name and photo. They are read at runtime, held in memory only, never stored or written to Firestore; the email is still never read. The sign-in label and the "account id only" storage rule stand.
 
 ### 3. Who creates the Firebase project?
 

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { GoogleLogo } from "../../components/common/GoogleLogo";
 import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
+import { UserAvatar } from "../../components/common/UserAvatar";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { readLocalSave, writeLocalSave } from "../../services/cloud/local-save";
@@ -12,10 +14,12 @@ import { SignOutDialog } from "../cloud/SignOutDialog";
 import { formatSyncTime, statusMessageKey } from "../cloud/status-text";
 
 /**
- * The "Cloud save" panel in Settings. It explains the optional account in one short
- * paragraph, offers Google sign-in, and once signed in shows the sync state with Sync now,
- * Sign out and Delete my account. It also offers to bring back the progress this device
- * had before a "use my cloud save" choice replaced it, while that safety copy lasts.
+ * The "Cloud save" panel in Settings. Signed out it is one short paragraph and a single
+ * "Sign in with Google" key. Signed in it shows who is signed in (the Google photo and name, so
+ * the player can see which account is active), the sync state, and small Sync now / Sign out
+ * keys with "Delete my account" kept as a quiet link, since it is rare and permanent.
+ * It also offers to bring back the progress this device had before a "use my cloud save"
+ * choice replaced it, while that safety copy lasts.
  *
  * @returns The panel.
  */
@@ -35,7 +39,7 @@ export function CloudSavePanel() {
     );
   }
 
-  const { status } = cloud;
+  const { status, profile } = cloud;
   const message = statusMessageKey(status);
   const syncedText = status.kind === "synced" ? t("cloud.status.synced", { time: formatSyncTime(status.at, language) }) : undefined;
   const isError = status.kind === "error";
@@ -52,48 +56,75 @@ export function CloudSavePanel() {
   };
 
   return (
-    <Plate title={t("cloud.title")}>
+    <Plate title={t("cloud.title")} className="gap-3">
       {cloud.signedIn ? (
         <>
-          <p className="font-semibold">{t("cloud.signedIn")}</p>
+          <div className="flex items-center gap-3">
+            <UserAvatar name={profile?.name} photoUrl={profile?.photoUrl} />
+            <div className="min-w-0">
+              {/* dir="auto": a Hebrew name in an English page (or the reverse) still lines up correctly. */}
+              {profile?.name ? (
+                <p dir="auto" className="truncate font-bold leading-tight">
+                  {profile.name}
+                </p>
+              ) : null}
+              <p className={profile?.name ? "text-xs text-muted" : "font-semibold"}>{t("cloud.signedIn")}</p>
+            </div>
+          </div>
           {/* The live region stays mounted so screen readers hear every change; the well only shows with text. */}
-          <p role="status" className={message || syncedText ? `well px-3.5 py-2.5 text-sm ${isError ? "font-semibold" : ""}` : "sr-only"}>
+          <p role="status" className={message || syncedText ? `well px-3 py-2 text-sm ${isError ? "font-semibold" : ""}` : "sr-only"}>
             {message ? t(message) : syncedText}
           </p>
-          <PlateKey tone="blue" disabled={status.kind === "syncing" || status.kind === "needs-choice"} onClick={() => void cloud.syncNow()}>
-            {t("cloud.syncNow")}
-          </PlateKey>
-          <PlateKey onClick={() => setDialog("sign-out")}>{t("cloud.signOut")}</PlateKey>
-          <PlateKey tone="night" onClick={() => setDialog("delete")}>
-            {t("cloud.delete")}
-          </PlateKey>
+          <div className="flex flex-wrap gap-2">
+            <PlateKey size="sm" tone="blue" disabled={status.kind === "syncing" || status.kind === "needs-choice"} onClick={() => void cloud.syncNow()}>
+              {t("cloud.syncNow")}
+            </PlateKey>
+            <PlateKey size="sm" onClick={() => setDialog("sign-out")}>
+              {t("cloud.signOut")}
+            </PlateKey>
+          </div>
         </>
       ) : (
         <>
           <p className="text-sm text-muted">{t("cloud.intro")}</p>
           {isError ? (
-            <p role="status" className="well px-3.5 py-2.5 text-sm font-semibold">
+            <p role="status" className="well px-3 py-2 text-sm font-semibold">
               {t(statusMessageKey(status) ?? "cloud.error.unknown")}
             </p>
           ) : null}
-          <PlateKey tone="blue" onClick={() => void cloud.signIn()}>
-            {t("cloud.signIn")}
+          <PlateKey size="sm" className="w-fit" onClick={() => void cloud.signIn()}>
+            <span className="inline-flex items-center gap-2.5">
+              <GoogleLogo />
+              {t("cloud.signIn")}
+            </span>
           </PlateKey>
         </>
       )}
 
       {safetyCopy ? (
-        <PlateKey onClick={() => void restore()}>
+        <PlateKey size="sm" className="w-fit" onClick={() => void restore()}>
           {t("cloud.restoreSafety", { date: formatSyncTime(safetyCopy.createdAt, language) })}
         </PlateKey>
       ) : null}
-      <p role="status" className={note ? "well px-3.5 py-2.5 text-sm" : "sr-only"}>
+      <p role="status" className={note ? "well px-3 py-2 text-sm" : "sr-only"}>
         {note}
       </p>
 
-      <Link to="/privacy" className="text-sm font-semibold underline underline-offset-4">
-        {t("cloud.privacyLink")}
-      </Link>
+      {/* Quiet links: the privacy page and, once signed in, the rare and permanent delete. */}
+      <div className="flex flex-wrap items-center gap-x-4">
+        <Link to="/privacy" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+          {t("cloud.privacyLink")}
+        </Link>
+        {cloud.signedIn ? (
+          <button
+            type="button"
+            onClick={() => setDialog("delete")}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-4 hover:text-paper"
+          >
+            {t("cloud.delete")}
+          </button>
+        ) : null}
+      </div>
 
       {dialog === "sign-out" ? (
         <SignOutDialog

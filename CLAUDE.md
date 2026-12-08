@@ -1230,8 +1230,9 @@ save (section 28): a player who signs in sends their own save to their
 private space in Firebase.
 
 -   No accounts unless the player chooses cloud save. Sign-in is optional,
-    for ages 13 and over, and the app stores only the Google account id
-    (never name, email or photo).
+    for ages 13 and over, and the app stores only the Google account id.
+    Settings shows the player's own Google name and photo while signed in
+    (read at runtime, never stored); the email is never read.
 -   No analytics SDK unless explicitly approved later.
 -   No external map upload or remote level service. Cloud save is private
     to the player and never shared.
@@ -1604,8 +1605,11 @@ anything under `src/services/cloud`.
     and `CloudAuth`, so the engine is tested with `tests/helpers/fake-cloud.ts`.
 -   **Merge rules are pure** (`merge.ts`) and symmetrical. Change them only
     with tests; a deliberately broken safety rule must make a test fail.
--   **Personal data.** Store and use only the Google account id. Never read,
-    store or show name, email or photo. Sign-in is for ages 13 and over.
+-   **Personal data.** Store and use only the Google account id. The Google
+    name and photo may be shown to the signed-in player in Settings (owner
+    decision 2026-12-08), read at runtime from the sign-in and held in memory
+    only: never write them to localStorage, IndexedDB or Firestore. Never read
+    or show the email. Sign-in is for ages 13 and over.
 -   **Untrusted cloud data.** Validate everything read back with the Zod
     schemas in `snapshot.ts` and `validateLevel`. A damaged `sync/state`
     document is an error, never "empty".

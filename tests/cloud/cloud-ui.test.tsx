@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -359,6 +359,91 @@ describe("CloudSavePanel", () => {
     await user.click(screen.getByRole("button", { name: en["cloud.signIn"] }));
     expect(await screen.findByText(en["cloud.error.permission"])).toBeInTheDocument();
     expect(screen.getByRole("button", { name: en["cloud.signIn"] })).toBeInTheDocument();
+  });
+});
+
+describe("CloudSavePanel: who is signed in", () => {
+  /** Signs in through the panel with a fake account that has the given profile. */
+  async function signInAs(profile: { displayName?: string; photoURL?: string }) {
+    const user = userEvent.setup();
+    render(
+      <Everything backend={fakeBackend(new FakeCloudStore(solved(3)), { profile })}>
+        <CloudSavePanel />
+      </Everything>,
+    );
+    await user.click(screen.getByRole("button", { name: en["cloud.signIn"] }));
+    await screen.findByText(en["cloud.signedIn"]);
+  }
+
+  it("shows the Google name and photo once signed in", async () => {
+    await signInAs({ displayName: "Barak Gotesman", photoURL: "https://lh3.example.com/photo.jpg" });
+    expect(screen.getByText("Barak Gotesman")).toBeInTheDocument();
+    const photo = document.querySelector("img");
+    expect(photo).toHaveAttribute("src", "https://lh3.example.com/photo.jpg");
+    // Decorative (the name is beside it) and sent without a referrer.
+    expect(photo).toHaveAttribute("alt", "");
+    expect(photo).toHaveAttribute("referrerpolicy", "no-referrer");
+  });
+
+  it("falls back to the first letter of the name when there is no photo, or the photo does not load", async () => {
+    await signInAs({ displayName: "Dana Levi" });
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.getByText("D")).toBeInTheDocument();
+    cleanup();
+
+    await signInAs({ displayName: "Dana Levi", photoURL: "https://lh3.example.com/broken.jpg" });
+    const photo = document.querySelector("img");
+    expect(photo).not.toBeNull();
+    fireEvent.error(photo as Element);
+    await waitFor(() => expect(document.querySelector("img")).toBeNull());
+    expect(screen.getByText("D")).toBeInTheDocument();
+  });
+
+  it("still works for an account with no name or photo, and never shows an email", async () => {
+    await signInAs({});
+    expect(screen.getByText(en["cloud.signedIn"])).toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.queryByText(/@/)).not.toBeInTheDocument();
+  });
+
+  it("shows a Hebrew name from right to left without breaking the layout", async () => {
+    await signInAs({ displayName: "ברק גוטסמן" });
+    const name = screen.getByText("ברק גוטסמן");
+    expect(name).toHaveAttribute("dir", "auto");
+  });
+
+  it("drops the name and photo again after signing out", async () => {
+    const user = userEvent.setup();
+    await signInAs({ displayName: "Barak Gotesman", photoURL: "https://lh3.example.com/photo.jpg" });
+    await user.click(screen.getByRole("button", { name: en["cloud.signOut"] }));
+    await user.click(screen.getByRole("button", { name: en["signout.keep"] }));
+    await screen.findByRole("button", { name: /Sign in with Google/ });
+    expect(screen.queryByText("Barak Gotesman")).not.toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("never writes the name or photo to local storage", async () => {
+    await signInAs({ displayName: "Barak Gotesman", photoURL: "https://lh3.example.com/photo.jpg" });
+    const stored = JSON.stringify(Object.entries(window.localStorage));
+    expect(stored).not.toContain("Barak Gotesman");
+    expect(stored).not.toContain("photo.jpg");
+  });
+});
+
+describe("Google logo", () => {
+  it("sits on the sign-in key as a decorative SVG, without changing the key's name", () => {
+    render(
+      <Everything>
+        <CloudSavePanel />
+      </Everything>,
+    );
+    const key = screen.getByRole("button", { name: en["cloud.signIn"] });
+    const logo = key.querySelector("svg");
+    expect(logo).not.toBeNull();
+    expect(logo).toHaveAttribute("aria-hidden", "true");
+    // The four brand colours are all present.
+    const colours = Array.from(key.querySelectorAll("svg path")).map((path) => path.getAttribute("fill"));
+    expect(colours).toEqual(["#EA4335", "#4285F4", "#FBBC05", "#34A853"]);
   });
 });
 

@@ -109,7 +109,7 @@ Local development and production currently share one Firebase project, so test s
 
 ## Privacy
 
-The app stores only the Google account id. It never reads or shows the player's name, email or photo. Firebase Authentication keeps the account's email to run the sign-in. Firestore rules allow a signed-in player to read and write only `users/{their uid}/...`, check field lists and sizes, and deny everything else. The privacy page (`#/privacy`) says this in plain words in English and Hebrew; it is linked from the Cloud save panel and the footer. "Delete my account" removes all cloud documents and the sign-in account; data on the device is not touched.
+The app stores only the Google account id. While the player is signed in, Settings shows their own Google name and photo so they can see which account is active; these come from the Google sign-in at runtime, are held in memory only, and are never stored by CarShift or written to the database. The app never reads the email. Firebase Authentication keeps the account's email to run the sign-in. Firestore rules allow a signed-in player to read and write only `users/{their uid}/...`, check field lists and sizes, and deny everything else. The privacy page (`#/privacy`) says this in plain words in English and Hebrew; it is linked from the Cloud save panel and the footer. "Delete my account" removes all cloud documents and the sign-in account; data on the device is not touched.
 
 ## Known limits
 

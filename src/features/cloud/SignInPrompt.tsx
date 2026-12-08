@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GoogleLogo } from "../../components/common/GoogleLogo";
 import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
 import { useCloudSync } from "../../hooks/useCloudSync";
@@ -31,11 +32,14 @@ export function SignInPrompt({ solved }: { solved: number }) {
   return (
     <Plate title={t("prompt.title")}>
       <p className="text-sm text-muted">{t("prompt.body")}</p>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <PlateKey tone="blue" className="flex-1" onClick={() => void signIn()}>
-          {t("cloud.signIn")}
+      <div className="flex flex-wrap gap-2">
+        <PlateKey size="sm" onClick={() => void signIn()}>
+          <span className="inline-flex items-center gap-2.5">
+            <GoogleLogo />
+            {t("cloud.signIn")}
+          </span>
         </PlateKey>
-        <PlateKey tone="night" className="flex-1" onClick={dismiss}>
+        <PlateKey size="sm" tone="night" onClick={dismiss}>
           {t("prompt.no")}
         </PlateKey>
       </div>

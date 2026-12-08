@@ -31,6 +31,8 @@ export interface CloudSyncProviderProps {
 export function CloudSyncProvider({ loadBackend, available, children }: CloudSyncProviderProps) {
   const [status, setStatus] = useState<SyncStatus>({ kind: "idle" });
   const [signedIn, setSignedIn] = useState(false);
+  // Name and photo for display only: held in memory while signed in, never written anywhere.
+  const [profile, setProfile] = useState<CloudSyncValue["profile"]>(undefined);
   const backendRef = useRef<CloudBackend | undefined>(undefined);
   const engineRef = useRef<CloudSyncEngine | undefined>(undefined);
   const authStopRef = useRef<(() => void) | undefined>(undefined);
@@ -52,9 +54,14 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
         engineRef.current?.dispose();
         engineRef.current = undefined;
         setSignedIn(false);
+        setProfile(undefined);
         setStatus({ kind: "idle" });
         return;
       }
+      setProfile({
+        ...(user.displayName ? { name: user.displayName } : {}),
+        ...(user.photoURL ? { photoUrl: user.photoURL } : {}),
+      });
       // A new sign-in (or a restored session): start a fresh engine for this account.
       engineRef.current?.dispose();
       const engine = new CloudSyncEngine({
@@ -124,6 +131,7 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
     engineRef.current?.dispose();
     engineRef.current = undefined;
     setSignedIn(false);
+    setProfile(undefined);
     setStatus({ kind: "idle" });
     await backendRef.current?.auth.signOut();
   }, []);
@@ -165,8 +173,8 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
   }, [finishSignOut]);
 
   const value = useMemo<CloudSyncValue>(
-    () => ({ available, signedIn, status, signIn, signOut, syncNow, resolveChoice, deleteAccount }),
-    [available, signedIn, status, signIn, signOut, syncNow, resolveChoice, deleteAccount],
+    () => ({ available, signedIn, profile, status, signIn, signOut, syncNow, resolveChoice, deleteAccount }),
+    [available, signedIn, profile, status, signIn, signOut, syncNow, resolveChoice, deleteAccount],
   );
   return <CloudSyncContext.Provider value={value}>{children}</CloudSyncContext.Provider>;
 }

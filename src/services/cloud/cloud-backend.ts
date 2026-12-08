@@ -1,8 +1,17 @@
 import type { CloudStore } from "./cloud-store";
 
-/** The signed-in player, as far as the app is concerned: only the account id (never name, email or photo). */
+/**
+ * The signed-in player, as far as the app is concerned: the account id, and the name and photo
+ * Google provides so the player can see which account is active. The name and photo are only
+ * shown to the player on their own device; they are never stored by CarShift and never written
+ * to the database. The email is deliberately not part of this type.
+ */
 export interface CloudUser {
   uid: string;
+  /** The Google account's display name, if it has one. */
+  displayName?: string;
+  /** Address of the Google profile photo, if the account has one. */
+  photoURL?: string;
 }
 
 /** Sign-in and account actions. Implemented by Firebase Authentication in phase 3. */

@@ -360,7 +360,7 @@
   "privacy.cloudTitle": "If you sign in with Google",
   "privacy.cloud": "Signing in is optional and for players 13 and over. It saves a copy of your progress, best scores, hint count, settings and maps in the cloud (Google Firebase, in Belgium) so you can continue on another device.",
   "privacy.accountTitle": "What CarShift knows about you",
-  "privacy.account": "CarShift only uses an account id that Google Sign-In provides. The game never reads or shows your name, email or photo. Firebase Authentication keeps the email of your Google account to run the sign-in.",
+  "privacy.account": "CarShift uses the account id that Google Sign-In provides to keep your save. While you are signed in, Settings shows your Google name and profile photo so you can see which account is active; they are read from Google on your device, shown only to you, and never stored by CarShift. The game never reads your email. Firebase Authentication keeps the email of your Google account to run the sign-in.",
   "privacy.accessTitle": "Who can see it",
   "privacy.access": "Your save is protected so that only your own signed-in account can read or change it. The people who run CarShift can technically open the database; it holds only game progress. CarShift has no ads and no analytics.",
   "privacy.safetyTitle": "Safety copies",

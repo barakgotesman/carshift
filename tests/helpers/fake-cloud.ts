@@ -180,9 +180,13 @@ export function solved(count: number): SaveData {
  * @param options - Start already signed in, or make the sign-in window "close".
  * @returns The backend and its auth spies.
  */
-export function fakeBackend(store: FakeCloudStore, options: { startSignedIn?: boolean; cancelSignIn?: boolean } = {}) {
+export function fakeBackend(
+  store: FakeCloudStore,
+  options: { startSignedIn?: boolean; cancelSignIn?: boolean; profile?: { displayName?: string; photoURL?: string } } = {},
+) {
   let listener: ((user: CloudUser | null) => void) | undefined;
-  let user: CloudUser | null = options.startSignedIn ? { uid: "me" } : null;
+  const me: CloudUser = { uid: "me", ...options.profile };
+  let user: CloudUser | null = options.startSignedIn ? me : null;
   const auth = {
     onAuthChange: (cb: (user: CloudUser | null) => void) => {
       listener = cb;
@@ -193,7 +197,7 @@ export function fakeBackend(store: FakeCloudStore, options: { startSignedIn?: bo
     },
     signInWithGoogle: vi.fn(async () => {
       if (options.cancelSignIn) throw new CloudError("sign-in-cancelled", "closed");
-      user = { uid: "me" };
+      user = me;
       listener?.(user);
     }),
     signOut: vi.fn(async () => {
