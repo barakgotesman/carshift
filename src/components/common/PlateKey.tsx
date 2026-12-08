@@ -4,8 +4,8 @@ import { Icon, type IconName } from "./Icon";
 
 /** Enamel colours a push-key can be made in. */
 export type KeyTone = "orange" | "blue" | "paper" | "night" | "sun" | "green";
-/** `tile` is an icon over a label (control deck); `icon` shows only the pictogram. */
-export type KeySize = "md" | "lg" | "tile" | "icon";
+/** `sm` is a compact text key (filter chips); `tile` is an icon over a label (control deck); `icon` shows only the pictogram. */
+export type KeySize = "sm" | "md" | "lg" | "tile" | "icon";
 
 const TONES: Record<KeyTone, string> = {
   orange: "plate-orange",
@@ -17,6 +17,7 @@ const TONES: Record<KeyTone, string> = {
 };
 
 const SIZES: Record<KeySize, string> = {
+  sm: "min-h-12 px-3 text-sm",
   md: "min-h-14 px-4 text-base",
   lg: "min-h-16 px-7 text-2xl",
   tile: "min-h-[3.75rem] min-w-[2.75rem] flex-1 flex-col gap-1 px-0.5 py-1.5 text-[0.7rem] tall:min-h-[4.5rem] tall:text-xs",
@@ -53,8 +54,9 @@ export type PlateKeyProps = KeyCommon &
 export function PlateKey(props: PlateKeyProps) {
   const { tone = "paper", size = "md", icon, pressed, label, className = "", children } = props;
   // Short labels (tiles, big actions) are wide caps; sentence-length labels stay readable.
-  const caps = size === "md" ? "normal-case" : size === "tile" ? "uppercase tracking-normal" : "uppercase tracking-wide";
-  const stretch = size === "md" ? "100%" : "112%";
+  const plain = size === "md" || size === "sm";
+  const caps = plain ? "normal-case" : size === "tile" ? "uppercase tracking-normal" : "uppercase tracking-wide";
+  const stretch = plain ? "100%" : "112%";
   const grow = size === "tile" ? "flex-1 min-w-0" : "";
   const wellClass = `key ${TONES[tone]} ${grow} font-display font-black leading-tight ${caps} ${className}`;
   const faceClass = `key-face ${SIZES[size]}`;

@@ -34,7 +34,8 @@ export function HintsStatus() {
           )}
         </span>
       </p>
-      <p className="text-xs text-muted">{t("levels.hintsRule", { max: hints.max, hours })}</p>
+      {/* The rule is a reminder, not news; phones keep just the count and countdown to save height. */}
+      <p className="hidden text-xs text-muted sm:block">{t("levels.hintsRule", { max: hints.max, hours })}</p>
     </div>
   );
 }

@@ -97,20 +97,24 @@ export function LevelSelectPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 pt-1">
-      <div className="flex flex-col gap-4">
-        <PlateKey
-          to="/"
-          icon="back"
-          label={t("levels.back")}
-          size="icon"
-          tone="night"
-          className="w-fit rtl:[&_svg]:-scale-x-100"
-        />
-        <h1 className="font-display text-4xl font-black uppercase leading-none" style={{ fontStretch: "125%" }}>
-          {t("levels.title")}
-        </h1>
-        <p className="text-muted">{t("levels.intro")}</p>
+    <div className="flex flex-col gap-4 pt-1 sm:gap-6">
+      <div className="flex flex-col gap-3 sm:gap-4">
+        {/* Back key and title share a row on phones to save a whole line of height. */}
+        <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-4">
+          <PlateKey
+            to="/"
+            icon="back"
+            label={t("levels.back")}
+            size="icon"
+            tone="night"
+            className="w-fit shrink-0 rtl:[&_svg]:-scale-x-100"
+          />
+          <h1 className="font-display text-3xl font-black uppercase leading-none sm:text-4xl" style={{ fontStretch: "125%" }}>
+            {t("levels.title")}
+          </h1>
+        </div>
+        {/* The intro repeats what the screen already shows; phones skip it to keep the list close to the top. */}
+        <p className="hidden text-muted sm:block">{t("levels.intro")}</p>
         <LedMeter
           value={solved}
           max={BUILT_IN_LEVELS.length}
@@ -120,13 +124,15 @@ export function LevelSelectPage() {
       </div>
 
       {/* Filters sit beside the list on wide screens and above it on phones. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <aside aria-label={t("levels.filter")} className="flex flex-col gap-4 lg:sticky lg:top-4">
-          <Plate title={t("levels.status")}>
-            <div role="group" aria-label={t("levels.status")} className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8 sm:gap-6">
+        {/* On phones the three filters are slim strips with no visible titles (screen readers still get them). */}
+        <aside aria-label={t("levels.filter")} className="flex flex-col gap-2 sm:gap-4 lg:sticky lg:top-4">
+          <Plate title={t("levels.status")} titleClassName="sr-only sm:not-sr-only" compact>
+            <div role="group" aria-label={t("levels.status")} className="flex gap-2">
               {STATUSES.map(({ value, label }) => (
                 <PlateKey
                   key={value}
+                  size="sm"
                   pressed={filter.status === value}
                   onClick={() => update({ status: value })}
                   className="flex-1"
@@ -137,16 +143,22 @@ export function LevelSelectPage() {
             </div>
           </Plate>
 
-          <Plate title={t("levels.band")}>
-            <div role="group" aria-label={t("levels.band")} className="flex flex-wrap gap-2 lg:flex-col">
+          <Plate title={t("levels.band")} titleClassName="sr-only sm:not-sr-only" compact>
+            {/* One swipeable row on phones (instead of wrapping onto several lines); a column beside the list on desktop. */}
+            <div
+              role="group"
+              aria-label={t("levels.band")}
+              className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap lg:mx-0 lg:flex-col lg:overflow-visible lg:p-0"
+            >
               {(["all", ...DIFFICULTY_ORDER] as const).map((band) => (
                 <PlateKey
                   key={band}
+                  size="sm"
                   pressed={filter.band === band}
                   // A band with nothing left under the current status stays visible but inert.
                   disabled={counts[band] === 0 && filter.band !== band}
                   onClick={() => update({ band })}
-                  className="lg:w-full"
+                  className="shrink-0 lg:w-full"
                 >
                   {band === "all" ? t("levels.bandAll") : t(`difficulty.${band}` as const)} ({counts[band]})
                 </PlateKey>
@@ -154,7 +166,7 @@ export function LevelSelectPage() {
             </div>
           </Plate>
 
-          <Plate title={t("levels.goTo")}>
+          <Plate title={t("levels.goTo")} titleClassName="sr-only sm:not-sr-only" compact>
             <form onSubmit={jump} className="flex flex-col gap-2">
               <div className="flex gap-2">
                 <input
@@ -171,7 +183,7 @@ export function LevelSelectPage() {
                   dir="ltr"
                   className="well min-h-12 min-w-0 flex-1 px-3 text-base font-normal"
                 />
-                <PlateKey tone="blue" type="submit">
+                <PlateKey tone="blue" size="sm" type="submit">
                   {t("levels.goToButton")}
                 </PlateKey>
               </div>
@@ -198,7 +210,8 @@ export function LevelSelectPage() {
               ) : null}
             </div>
           ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4 xl:grid-cols-6">
+            // Three small cards per row on phones (24 per page divides evenly), so a page is about half as tall as with two.
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:gap-4 xl:grid-cols-6">
               {page.items.map(({ level, number }) => {
                 const done = progress[level.id];
                 return (
@@ -206,10 +219,10 @@ export function LevelSelectPage() {
                     <Link
                       to={`/play/${level.id}`}
                       aria-label={`${t("levels.open", { n: number, title: level.title })}${done ? `. ${t("levels.completed", { n: done.bestMoves })}` : ""}`}
-                      className="plate plate-night flex h-full flex-col gap-2 p-2.5 transition-transform duration-100 active:translate-y-0.5 active:scale-[0.98]"
+                      className="plate plate-night flex h-full flex-col gap-1.5 p-1.5 transition-transform duration-100 active:translate-y-0.5 active:scale-[0.98] sm:gap-2 sm:p-2.5"
                     >
                       <BoardThumb level={level} className="w-full" />
-                      <span className="well flex items-center justify-between px-2 py-1">
+                      <span className="well flex items-center justify-between px-1.5 py-1 sm:px-2">
                         <SegmentDisplay value={number} digits={Math.max(2, String(number).length)} tone={done ? "green" : "paper"} height={22} />
                         {done ? (
                           // A shape cue only: records live in the game screen, not in the list.
@@ -220,7 +233,7 @@ export function LevelSelectPage() {
                         ) : null}
                       </span>
                       {/* Band by name as well as colour, since a filtered list mixes nothing but a full list does. */}
-                      <span className="mt-auto px-0.5 text-xs font-bold uppercase tracking-wider text-muted">
+                      <span className="mt-auto truncate px-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-muted sm:text-xs sm:tracking-wider">
                         {t(`difficulty.${level.difficulty}` as const)}
                       </span>
                     </Link>

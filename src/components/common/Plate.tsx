@@ -16,6 +16,10 @@ export interface PlateProps {
   tone?: KeyTone;
   /** Optional heading rendered as an `h2` on a title strip. */
   title?: string;
+  /** Extra classes for the title (for example to show it to screen readers only on small screens). */
+  titleClassName?: string;
+  /** Slim padding and no gap on phones (from the `sm` breakpoint up it looks like any other plate). */
+  compact?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -26,11 +30,11 @@ export interface PlateProps {
  * @param props - See {@link PlateProps}.
  * @returns A section element.
  */
-export function Plate({ tone = "night", title, className = "", children }: PlateProps) {
+export function Plate({ tone = "night", title, titleClassName = "", compact = false, className = "", children }: PlateProps) {
   return (
-    <section className={`plate bolts ${TONES[tone]} flex flex-col gap-4 p-5 pt-6 ${className}`}>
+    <section className={`plate bolts ${TONES[tone]} flex flex-col ${compact ? "gap-0 p-2.5 sm:gap-4 sm:p-5 sm:pt-6" : "gap-4 p-5 pt-6"} ${className}`}>
       {title ? (
-        <h2 className="font-display text-lg font-black uppercase tracking-wide" style={{ fontStretch: "118%" }}>
+        <h2 className={`font-display text-lg font-black uppercase tracking-wide ${titleClassName}`} style={{ fontStretch: "118%" }}>
           {title}
         </h2>
       ) : null}
