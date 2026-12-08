@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyLocalChange } from "./change-events";
 import { FULL_HINT_STOCK, MAX_HINTS, type HintStock } from "../game/hints/hint-stock";
 
 /**
@@ -46,6 +47,7 @@ export const hintRepository: HintRepository = {
   save(stock) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: CURRENT_VERSION, ...stock }));
+      notifyLocalChange({ area: "hints" });
     } catch {
       // Quota/blocked storage must never break the game.
     }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validateLevel, type LevelDefinition } from "../game/engine";
+import { notifyLocalChange } from "./change-events";
 import { withStore } from "./indexed-db";
 import { runMigrations } from "./migrations";
 
@@ -23,8 +24,13 @@ export interface LevelRepository {
   list(): Promise<LevelDefinition[]>;
   /** Gets one level, or `undefined` if missing or corrupt. */
   getById(id: string): Promise<LevelDefinition | undefined>;
-  /** Inserts or replaces a level. Callers decide whether replacing is allowed. */
-  save(level: LevelDefinition, source?: LevelSource): Promise<void>;
+  /**
+   * Inserts or replaces a level. Callers decide whether replacing is allowed.
+   * `savedAt` is only for applying cloud data, which must keep the original save time.
+   */
+  save(level: LevelDefinition, source?: LevelSource, savedAt?: string): Promise<void>;
+  /** Lists every valid stored record with its source and save time (used by cloud sync). */
+  listRecords(): Promise<StoredLevel[]>;
   /** Deletes a level (no error if it does not exist). */
   delete(id: string): Promise<void>;
 }
@@ -69,18 +75,25 @@ export const levelRepository: LevelRepository = {
     return readRecord(raw)?.level;
   },
 
-  async save(level, source = "created") {
+  async listRecords() {
+    const rows = await withStore("readonly", (store) => store.getAll());
+    return rows.map(readRecord).filter((record): record is StoredLevel => record !== undefined);
+  },
+
+  async save(level, source = "created", savedAt = new Date().toISOString()) {
     const record: StoredLevel = {
       id: level.id,
       schemaVersion: 1,
       source,
-      savedAt: new Date().toISOString(),
+      savedAt,
       level,
     };
     await withStore("readwrite", (store) => store.put(record));
+    notifyLocalChange({ area: "maps" });
   },
 
   async delete(id) {
     await withStore("readwrite", (store) => store.delete(id));
+    notifyLocalChange({ area: "maps", mapDeleted: id });
   },
 };

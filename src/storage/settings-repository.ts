@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyLocalChange } from "./change-events";
 import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from "../i18n";
 import { runMigrations } from "./migrations";
 
@@ -58,6 +59,18 @@ const settingsSchema = z.object({
   musicVolume: z.number().min(0).max(1),
 });
 
+/**
+ * Checks an untrusted value (for example settings read back from the cloud) and returns
+ * it as {@link Settings}. Extra fields such as `schemaVersion` are dropped.
+ *
+ * @param raw - Any value.
+ * @returns Valid settings, or `undefined` when the value is malformed.
+ */
+export function validateSettings(raw: unknown): Settings | undefined {
+  const parsed = settingsSchema.omit({ schemaVersion: true }).safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
 export interface SettingsRepository {
   load(): Settings;
   save(settings: Settings): void;
@@ -92,6 +105,7 @@ export const settingsRepository: SettingsRepository = {
         STORAGE_KEY,
         JSON.stringify({ schemaVersion: CURRENT_VERSION, ...settings }),
       );
+      notifyLocalChange({ area: "settings" });
     } catch {
       // Quota/blocked storage must never break the app.
     }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyLocalChange } from "./change-events";
 import { StorageError, toStorageError } from "./errors";
 import { runMigrations } from "./migrations";
 
@@ -34,6 +35,11 @@ export interface ProgressRepository {
   /** Id of the level the player opened most recently. */
   getLastPlayed(): Promise<string | undefined>;
   setLastPlayed(levelId: string): Promise<void>;
+  /**
+   * Replaces every record at once (used when cloud data is applied). Does not announce a
+   * local change; the caller decides whether this write should count as one.
+   */
+  replaceAll(levels: Record<string, Omit<LevelProgress, "levelId">>, lastPlayed?: string): Promise<void>;
 }
 
 const levelEntrySchema = z.object({
@@ -165,6 +171,7 @@ export const progressRepository: ProgressRepository = {
     const file = readFile();
     const { levelId, ...entry } = progress;
     writeFile({ ...file, levels: { ...file.levels, [levelId]: entry } });
+    notifyLocalChange({ area: "progress" });
   },
 
   async getAllProgress() {
@@ -177,5 +184,10 @@ export const progressRepository: ProgressRepository = {
 
   async setLastPlayed(levelId) {
     writeFile({ ...readFile(), lastPlayed: levelId });
+    notifyLocalChange({ area: "progress" });
+  },
+
+  async replaceAll(levels, lastPlayed) {
+    writeFile({ schemaVersion: CURRENT_VERSION, levels, ...(lastPlayed ? { lastPlayed } : {}) });
   },
 };
