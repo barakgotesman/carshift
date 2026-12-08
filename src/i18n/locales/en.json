@@ -370,5 +370,15 @@
   "privacy.back": "Back to Settings",
   "footer.privacy": "Privacy",
   "footer.noteCloud": "Free to play. Your progress and maps are saved on this device, and in the cloud if you sign in.",
-  "cloud.error.notConfigured": "Cloud save isn't fully set up yet: Google sign-in isn't enabled for this app or for this web address. Your progress is safe on this device."
+  "cloud.error.notConfigured": "Cloud save isn't fully set up yet: Google sign-in isn't enabled for this app or for this web address. Your progress is safe on this device.",
+  "install.button": "Install the app",
+  "install.title": "Install CarShift",
+  "install.intro": "Install CarShift to open it like an app, full screen, straight from your home screen.",
+  "install.ios.1": "Tap the Share button (the square with an arrow) in your browser.",
+  "install.ios.2": "Choose “Add to Home Screen”.",
+  "install.ios.3": "Tap “Add”.",
+  "install.android.1": "Open your browser menu (the three dots).",
+  "install.android.2": "Tap “Install app” (on some versions it says “Install and create shortcut”).",
+  "install.android.3": "Confirm the installation.",
+  "install.close": "Got it"
 }

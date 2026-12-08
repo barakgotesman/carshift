@@ -9,6 +9,7 @@ import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
 import type { MessageKey } from "../../i18n";
 import { CloudStatusIcon } from "../cloud/CloudStatusIcon";
+import { InstallAppButton } from "./InstallAppButton";
 import { SignInPrompt } from "../cloud/SignInPrompt";
 
 /** Areas that stay locked until their phase is built. */
@@ -124,6 +125,9 @@ export function HomePage() {
           </PlateKey>
         </li>
       </ul>
+
+      {/* Phones only (it renders nothing elsewhere or once the game is installed). */}
+      <InstallAppButton />
 
       {/* One quiet strip for everything still locked, so the fold belongs to the real actions. */}
       <section

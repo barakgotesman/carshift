@@ -21,7 +21,8 @@ export type IconName =
   | "mute"
   | "fullscreen"
   | "exit-fullscreen"
-  | "cloud";
+  | "cloud"
+  | "install";
 
 /** How a pictogram is drawn: as square-capped strokes or as solid shapes. */
 type Paint = "stroke" | "fill";
@@ -58,6 +59,8 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
   "exit-fullscreen": { paint: "stroke", d: "M12 4v8H4M28 12h-8V4M20 28v-8h8M4 20h8v8" },
   // A flat-bottomed cloud: two bumps and a base, in the same blunt solid style as the other fills.
   cloud: { paint: "fill", d: "M9 26a7 7 0 0 1-1.4-13.9A9 9 0 0 1 25 12.6 6.7 6.7 0 0 1 24 26Z" },
+  // An arrow dropping into a tray: "bring it onto this device".
+  install: { paint: "stroke", d: "M16 4v17M8 14l8 8 8-8M5 27h22" },
   lock: { paint: "fill", d: "M9 14V10a7 7 0 0 1 14 0v4h3v15H6V14Zm4 0h6v-4a3 3 0 0 0-6 0Z" },
 };
 
