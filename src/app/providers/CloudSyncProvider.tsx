@@ -75,6 +75,7 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
       setProfile({
         ...(user.displayName ? { name: user.displayName } : {}),
         ...(user.photoURL ? { photoUrl: user.photoURL } : {}),
+        ...(user.memberSince ? { memberSince: user.memberSince } : {}),
       });
       // A new sign-in (or a restored session): start a fresh engine for this account.
       engineRef.current?.dispose();

@@ -360,7 +360,7 @@
   "privacy.cloudTitle": "If you sign in with Google",
   "privacy.cloud": "Signing in is optional and for players 13 and over. It saves a copy of your progress, best scores, hint count, settings and maps in the cloud (Google Firebase, in Belgium) so you can continue on another device.",
   "privacy.accountTitle": "What CarShift knows about you",
-  "privacy.account": "CarShift uses the account id that Google Sign-In provides to keep your save. While you are signed in, Settings shows your Google name and profile photo so you can see which account is active; they are read from Google on your device, shown only to you, and never stored by CarShift. The game never reads your email. Firebase Authentication keeps the email of your Google account to run the sign-in.",
+  "privacy.account": "CarShift uses the account id that Google Sign-In provides to keep your save. While you are signed in, Settings and your personal area show your Google name, profile photo and the date you registered so you can see which account is active; they are read from Google on your device, shown only to you, and never stored by CarShift. The game never reads your email. Firebase Authentication keeps the email of your Google account to run the sign-in.",
   "privacy.accessTitle": "Who can see it",
   "privacy.access": "Your save is protected so that only your own signed-in account can read or change it. The people who run CarShift can technically open the database; it holds only game progress. CarShift has no ads and no analytics.",
   "privacy.safetyTitle": "Safety copies",
@@ -410,5 +410,12 @@
   "help.failed": "Could not reach CarShift. Check your connection and try again.",
   "help.play": "Play CarShift",
   "privacy.friendsTitle": "Hints from friends",
-  "privacy.friends": "If you share your hint link, the CarShift server records that a friend helped you, so the 3 per 24 hours limit can be enforced. To limit abuse it keeps only a scrambled code of the visitor's network address, never the address itself, and only for as long as the limits need it. The visitor is not asked to sign in and CarShift learns nothing else about them."
+  "privacy.friends": "If you share your hint link, the CarShift server records that a friend helped you, so the 3 per 24 hours limit can be enforced. To limit abuse it keeps only a scrambled code of the visitor's network address, never the address itself, and only for as long as the limits need it. The visitor is not asked to sign in and CarShift learns nothing else about them.",
+  "header.signIn": "Sign in",
+  "account.open": "My account",
+  "account.title": "My account",
+  "account.memberSince": "Member since {date}",
+  "account.hintsTitle": "My hints",
+  "cloud.manage": "Manage in my account",
+  "account.signedOutTitle": "Sign in"
 }

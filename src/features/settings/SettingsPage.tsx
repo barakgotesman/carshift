@@ -110,7 +110,7 @@ export function SettingsPage() {
         <p className="text-sm text-muted">{t("settings.timerNote")}</p>
       </Plate>
 
-      <CloudSavePanel />
+      <CloudSavePanel compactWhenSignedIn />
       </div>
     </div>
   );

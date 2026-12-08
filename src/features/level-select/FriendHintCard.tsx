@@ -10,21 +10,31 @@ import { fetchHintLinkToken, hintLinkUrl, shareHintLink } from "../../services/c
 /** How long the "a friend gave you a hint" notice stays up. */
 const NOTICE_MS = 8_000;
 
+/** Props of {@link FriendHintCard}. */
+export interface FriendHintCardProps {
+  /**
+   * Show the full card straight away and fetch the link as soon as it appears (the personal
+   * area). Without it the card starts as one small key (the level list).
+   */
+  alwaysOpen?: boolean;
+}
+
 /**
- * "Ask a friend for a hint" on the level list. Signed-in players get their private link to
+ * "Ask a friend for a hint", on the level list (collapsed) and in the personal area (open). Signed-in players get their private link to
  * share; everyone else is invited to sign in (the link belongs to an account, so it works from
  * any device and can be replaced if it leaks). Hidden when cloud save is not available, because
  * the hints reach the player through cloud sync.
  *
  * The link is fetched on demand and held only in memory: it is not saved on the device.
  *
+ * @param props - See {@link FriendHintCardProps}.
  * @returns The card, or nothing when cloud save is unavailable.
  */
-export function FriendHintCard() {
+export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
   const { t } = useI18n();
   const { available, signedIn, signIn, getIdToken, friendHints } = useCloudSync();
   const [url, setUrl] = useState<string | undefined>(undefined);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alwaysOpen);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<MessageKey | undefined>(undefined);
   const [hiddenNoticeId, setHiddenNoticeId] = useState(0);
@@ -36,6 +46,26 @@ export function FriendHintCard() {
     const id = window.setTimeout(() => setHiddenNoticeId(noticeId), NOTICE_MS);
     return () => window.clearTimeout(id);
   }, [noticeId]);
+
+  // In the personal area the link is shown without a click: fetch it once the player is signed in.
+  // `getIdToken` changes identity only when the provider rebuilds, so this runs once per sign-in.
+  const autoLoad = alwaysOpen && signedIn && available;
+  useEffect(() => {
+    if (!autoLoad) return;
+    let cancelled = false;
+    void (async () => {
+      setBusy(true);
+      const idToken = await getIdToken();
+      const token = idToken ? await fetchHintLinkToken(idToken, false) : undefined;
+      if (cancelled) return;
+      setBusy(false);
+      if (token) setUrl(hintLinkUrl(window.location, token));
+      else setMessage("friend.error");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [autoLoad, getIdToken]);
 
   if (!available) return null;
 

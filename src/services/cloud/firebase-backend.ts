@@ -30,6 +30,17 @@ export interface FirebaseBackendOptions {
 const POPUP_UNSUPPORTED = new Set(["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"]);
 
 /**
+ * Turns Firebase's account creation time into ISO 8601.
+ *
+ * @param creationTime - The value Firebase provides (an HTTP date string), if any.
+ * @returns The ISO string, or `undefined` when missing or unreadable.
+ */
+function memberSinceIso(creationTime: string | undefined): string | undefined {
+  const ms = creationTime ? Date.parse(creationTime) : Number.NaN;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
+}
+
+/**
  * Whether the page runs as an installed home-screen app on iOS, where popup windows do not work.
  *
  * @returns True for an iOS standalone web app.
@@ -93,6 +104,8 @@ export function createFirebaseBackend(config: CloudConfig, options: FirebaseBack
                 // Only what the Settings panel shows; the email is never passed on.
                 ...(user.displayName ? { displayName: user.displayName } : {}),
                 ...(user.photoURL ? { photoURL: user.photoURL } : {}),
+                // Firebase reports the creation time as an HTTP date string; keep it as ISO.
+                ...(memberSinceIso(user.metadata.creationTime) ? { memberSince: memberSinceIso(user.metadata.creationTime) } : {}),
               }
             : null,
         ),

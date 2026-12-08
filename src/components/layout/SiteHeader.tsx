@@ -1,4 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
+import { AccountButton } from "../../features/cloud/AccountButton";
 import { useI18n } from "../../hooks/useI18n";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 import { Wordmark } from "../common/Wordmark";
@@ -46,7 +47,11 @@ export function SiteHeader({ showLanguage }: SiteHeaderProps) {
           ))}
         </ul>
       </nav>
-      {showLanguage ? <LanguageSwitcher /> : null}
+      {/* Account button and (on the landing page) the language switch share the end of the header. */}
+      <div className="flex shrink-0 items-center gap-2">
+        {showLanguage ? <LanguageSwitcher /> : null}
+        <AccountButton />
+      </div>
     </header>
   );
 }

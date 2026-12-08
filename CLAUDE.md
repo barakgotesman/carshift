@@ -1622,7 +1622,8 @@ anything under `src/services/cloud`.
 -   **Merge rules are pure** (`merge.ts`) and symmetrical. Change them only
     with tests; a deliberately broken safety rule must make a test fail.
 -   **Personal data.** Store and use only the Google account id. The Google
-    name and photo may be shown to the signed-in player in Settings (owner
+    name, photo and registration date may be shown to the signed-in player in
+    Settings and the personal area (`#/me`) (owner
     decision 2026-12-08), read at runtime from the sign-in and held in memory
     only: never write them to localStorage, IndexedDB or Firestore. Never read
     or show the email. Sign-in is for ages 13 and over.

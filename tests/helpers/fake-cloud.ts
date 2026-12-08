@@ -210,7 +210,7 @@ export function solved(count: number): SaveData {
  */
 export function fakeBackend(
   store: FakeCloudStore,
-  options: { startSignedIn?: boolean; cancelSignIn?: boolean; profile?: { displayName?: string; photoURL?: string } } = {},
+  options: { startSignedIn?: boolean; cancelSignIn?: boolean; profile?: { displayName?: string; photoURL?: string; memberSince?: string } } = {},
 ) {
   let listener: ((user: CloudUser | null) => void) | undefined;
   const me: CloudUser = { uid: "me", ...options.profile };

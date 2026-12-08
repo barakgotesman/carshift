@@ -1,5 +1,6 @@
 import { createHashRouter } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
+import { AccountPage } from "../features/account/AccountPage";
 import { HelpFriendPage } from "../features/friend-hints/HelpFriendPage";
 import { HomePage } from "../features/home/HomePage";
 import { NotFoundPage } from "../features/home/NotFoundPage";
@@ -18,6 +19,7 @@ export const router = createHashRouter([
       { path: "/settings", element: <SettingsPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/my-maps", element: <MyMapsPage /> },
+      { path: "/me", element: <AccountPage /> },
       { path: "/help/:token", element: <HelpFriendPage /> },
       {
         path: "/create/:levelId?",

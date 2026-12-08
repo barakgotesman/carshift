@@ -12,6 +12,11 @@ export interface CloudUser {
   displayName?: string;
   /** Address of the Google profile photo, if the account has one. */
   photoURL?: string;
+  /**
+   * When the account was first created (ISO 8601), so the personal area can say "member since".
+   * Like the name and photo it is read at runtime and never stored by CarShift.
+   */
+  memberSince?: string;
 }
 
 /** Sign-in and account actions. Implemented by Firebase Authentication in phase 3. */
