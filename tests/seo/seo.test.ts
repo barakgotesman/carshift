@@ -20,7 +20,10 @@ function meta(key: string): string | undefined {
 
 describe("index.html head", () => {
   it("has a title and a search-friendly description", () => {
-    expect(html).toMatch(/<title>CarShift<\/title>/);
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
+    expect(title.startsWith("CarShift")).toBe(true);
+    // Search engines show about 60 characters of a title before cutting it.
+    expect(title.length).toBeLessThanOrEqual(60);
     const description = meta("description") ?? "";
     // Search engines cut snippets at about 160 characters.
     expect(description.length).toBeGreaterThan(50);
