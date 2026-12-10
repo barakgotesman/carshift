@@ -28,15 +28,17 @@ const DISPLAY_INTERVAL_MS = 250;
  * and keeps the true value in refs. React state holds only a coarse copy for
  * drawing, so the game never re-renders on every animation frame.
  *
+ * @param initialMs - Time already counted when the watch is created (a level resumed after leaving
+ *   the screen). Above zero the watch counts as begun, so the page's usual rule restarts it.
  * @returns The stopwatch controls; the functions are stable between renders.
  */
-export function useStopwatch(): Stopwatch {
+export function useStopwatch(initialMs = 0): Stopwatch {
   // Milliseconds counted before the current running stretch began.
-  const accumulated = useRef(0);
+  const accumulated = useRef(initialMs);
   // When the current stretch began, or null while stopped.
   const startedAt = useRef<number | null>(null);
-  const [displayMs, setDisplayMs] = useState(0);
-  const [begun, setBegun] = useState(false);
+  const [displayMs, setDisplayMs] = useState(initialMs);
+  const [begun, setBegun] = useState(initialMs > 0);
   const [running, setRunning] = useState(false);
 
   const read = useCallback(

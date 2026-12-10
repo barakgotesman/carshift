@@ -32,9 +32,11 @@ import { useStopwatch } from "../../hooks/useStopwatch";
 import { compareRun, type RunComparison } from "../../storage/progress-repository";
 import { formatTime } from "../../utils/format-time";
 import { CompletionDialog } from "./CompletionDialog";
+import { ModalDialog } from "../../components/common/ModalDialog";
 import { PauseDialog } from "./PauseDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
-import { createSession, levelAtState, reduceSession } from "./session";
+import { activeSessionRepository } from "../../storage/active-session-repository";
+import { createSession, levelAtState, reduceSession, restoreSession } from "./session";
 
 /** What the completion dialog shows about the run that just finished. */
 interface RunResult extends RunComparison {
@@ -112,8 +114,16 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const narrow = useMediaQuery("(max-width: 419px)");
   const levelDigitHeight = narrow ? 22 : 26;
   const statDigitHeight = narrow ? 20 : 24;
-  const watch = useStopwatch();
+  // A level left half-played (another screen, a reload) is picked up again: the arrangement, the
+  // undo/redo history and the clock. Read once, validated against this level before use.
+  const [saved] = useState(() => activeSessionRepository.load(level.id));
+  const [restored] = useState(() => restoreSession(level, saved));
+  const watch = useStopwatch(restored && saved ? saved.elapsedMs : 0);
   const [paused, setPaused] = useState(false);
+  // A play in progress was found: ask whether to continue it or start over before anything runs.
+  const [choosing, setChoosing] = useState(restored !== undefined);
+  // The clock and the board stay on hold while the game is paused or the question is open.
+  const holding = paused || choosing;
   const [result, setResult] = useState<RunResult | null>(null);
   // Latest saved progress, read when a run finishes (before it is recorded).
   const progressRef = useRef(progress);
@@ -125,7 +135,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     (current: ReturnType<typeof createSession>, action: Parameters<typeof reduceSession>[2]) =>
       reduceSession(level, current, action),
     level,
-    createSession,
+    (initial) => restored ?? createSession(initial),
   );
   const { present } = session;
   const presentKey = serializeState(present);
@@ -142,24 +152,44 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     presentKeyRef.current = presentKey;
   }, [presentKey]);
 
+  // Keep the play saved as it changes, and once more when leaving the screen, so coming back (or
+  // reloading) resumes it. A solved level, or one back at its start with no history, is forgotten.
+  const latest = useRef({ session, solved, read: watch.read });
+  const { read: readWatch } = watch;
+  // Refreshed in an effect (not during render), before the saving effects below run.
+  useEffect(() => {
+    latest.current = { session, solved, read: readWatch };
+  }, [session, solved, readWatch]);
+  const persist = useCallback(() => {
+    const { session: current, solved: done, read } = latest.current;
+    if (done || (current.past.length === 0 && current.future.length === 0)) activeSessionRepository.clear(level.id);
+    else activeSessionRepository.save(level.id, { ...current, elapsedMs: read() });
+  }, [level.id]);
+  useEffect(() => {
+    persist();
+  }, [persist, session, solved]);
+  useEffect(() => persist, [persist]);
+
   // One rule decides whether the clock runs: it has started (first move), the game
   // is not paused and the level is not solved. This also resumes it after an undo
   // out of a solved position.
   const { begun, start: startWatch, pause: pauseWatch } = watch;
   useEffect(() => {
     if (!begun) return;
-    if (paused || solved) pauseWatch();
+    if (holding || solved) pauseWatch();
     else startWatch();
-  }, [begun, paused, solved, startWatch, pauseWatch]);
+  }, [begun, holding, solved, startWatch, pauseWatch]);
 
   // Switching tabs or minimising pauses the game, so time away is never counted.
   useEffect(() => {
     const onHide = () => {
-      if (document.hidden && begun && !solved) setPaused(true);
+      // While the "continue or start fresh" question is open the game is already on hold; pausing
+      // too would show the Pause popup right after the player answers it.
+      if (document.hidden && begun && !solved && !choosing) setPaused(true);
     };
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
-  }, [begun, solved]);
+  }, [begun, solved, choosing]);
 
   // Remember which level was opened so "Continue" can resume here.
   useEffect(() => {
@@ -372,8 +402,6 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   // The player's saved record for this level (fastest time and fewest moves), if any.
   const record = progress[level.id];
 
-  const horizontal = selected?.orientation !== "vertical";
-  const controlsDisabled = !selected || solved;
   const showComplete = solved && celebrated;
   const rank = DIFFICULTY_ORDER.indexOf(level.difficulty);
 
@@ -427,11 +455,11 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             </span>
             <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={statDigitHeight} />
             <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
-            {/* Personal record for this level. A dash until the level is first solved, so the
-                panel keeps its size when the first record appears. */}
-            <span className="text-xs font-semibold tabular-nums text-muted">
-              {t("hud.best", { value: record ? record.bestMoves : "–" })}
-            </span>
+            {/* Personal record for this level, shown only once the level has been solved: a dash
+                before that would say nothing. */}
+            {record ? (
+              <span className="text-xs font-semibold tabular-nums text-muted">{t("hud.best", { value: record.bestMoves })}</span>
+            ) : null}
           </div>
           {settings.showTimer ? (
             <div className="flex flex-col items-center gap-1.5 px-2.5 py-2">
@@ -442,15 +470,17 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
                   every second would drown out the game messages. */}
               <SegmentClock ms={watch.displayMs} tone="paper" height={statDigitHeight} />
               <span className="sr-only">{t("game.time", { time: formatTime(watch.displayMs) })}</span>
-              <span dir="ltr" className="text-xs font-semibold tabular-nums text-muted">
-                {t("hud.best", { value: record?.bestTimeMs !== undefined ? formatTime(record.bestTimeMs) : "–" })}
-              </span>
+              {record?.bestTimeMs !== undefined ? (
+                <span dir="ltr" className="text-xs font-semibold tabular-nums text-muted">
+                  {t("hud.best", { value: formatTime(record.bestTimeMs) })}
+                </span>
+              ) : null}
             </div>
           ) : null}
         </div>
       </div>
 
-      <div inert={showComplete || paused} className="board-region min-h-0 flex-1">
+      <div inert={showComplete || holding} className="board-region min-h-0 flex-1">
         <GameBoard
           handleRef={boardRef}
           level={level}
@@ -493,28 +523,9 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           {message || t("game.hintHelp")}
         </p>
 
-        {/* Control deck. The board is never mirrored, so neither are its direction keys. */}
+        {/* Control deck. Vehicles are moved by dragging them (or with the arrow keys once one is
+            selected), so there are no on-screen arrow keys: they only repeated what the board teaches. */}
         <div className="deck plate plate-night flex flex-col gap-3 p-3 tall:gap-4 tall:p-4">
-          <div dir="ltr" className="flex gap-3 tall:gap-4">
-            <PlateKey
-              size="tile"
-              tone="blue"
-              icon={horizontal ? "left" : "up"}
-              disabled={controlsDisabled}
-              onClick={() => slideSelected(-1)}
-            >
-              <span className="deck-label">{t(horizontal ? "game.moveLeft" : "game.moveUp")}</span>
-            </PlateKey>
-            <PlateKey
-              size="tile"
-              tone="blue"
-              icon={horizontal ? "right" : "down"}
-              disabled={controlsDisabled}
-              onClick={() => slideSelected(1)}
-            >
-              <span className="deck-label">{t(horizontal ? "game.moveRight" : "game.moveDown")}</span>
-            </PlateKey>
-          </div>
           <div className="flex gap-2 tall:gap-3">
             <PlateKey
               size="tile"
@@ -563,7 +574,54 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         </div>
       </div>
 
-      {paused && !solved ? (
+      {choosing ? (
+        <ModalDialog title={t("resume.title")} onEscape={() => setChoosing(false)}>
+          <p className="text-sm text-muted">{t("resume.note")}</p>
+          {/* The saved run in the game's own lit-digit style, like the counters on the game screen. */}
+          <div className="well flex items-stretch justify-center divide-x divide-paper/15">
+            <div className="flex flex-col items-center gap-1.5 px-5 py-3">
+              <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
+                {t("hud.moves")}
+              </span>
+              <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={36} />
+              <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
+            </div>
+            <div className="flex flex-col items-center gap-1.5 px-5 py-3">
+              <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
+                {t("hud.time")}
+              </span>
+              <SegmentClock ms={watch.displayMs} tone="paper" height={36} />
+              <span className="sr-only">{t("game.time", { time: formatTime(watch.displayMs) })}</span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <PlateKey tone="orange" size="lg" icon="play" onClick={() => {
+              playSound("ui-click");
+              setChoosing(false);
+            }}>
+              {t("resume.continue")}
+            </PlateKey>
+            <PlateKey
+              icon="restart"
+              onClick={() => {
+                playSound("ui-click");
+                // A true fresh start: the saved history goes too (a plain restart would keep it for undo).
+                dispatch({ type: "reset" });
+                watch.reset();
+                setResult(null);
+                setCelebrated(false);
+                setSelectedId(null);
+                setMessage("");
+                setChoosing(false);
+              }}
+            >
+              {t("resume.fresh")}
+            </PlateKey>
+          </div>
+        </ModalDialog>
+      ) : null}
+
+      {paused && !solved && !choosing ? (
         <PauseDialog
           elapsedMs={watch.displayMs}
           leaveTo={custom ? "/my-maps" : "/levels"}

@@ -17,11 +17,12 @@ describe("hints notice on the level list", () => {
     window.location.hash = "#/levels";
   });
 
-  it("says all hints are ready, and states the rule, for a new player", async () => {
+  it("says all hints are ready for a new player", async () => {
     render(<App />);
     expect(await screen.findByText(`${MAX_HINTS} of ${MAX_HINTS} hints ready`)).toBeInTheDocument();
     expect(screen.getByText("All hints are ready.")).toBeInTheDocument();
-    expect(screen.getByText("You can hold up to 7 hints. One new hint is ready every 2 hours.")).toBeInTheDocument();
+    // The rule is not spelled out: the row of seven bulbs and the countdown already show it.
+    expect(screen.queryByText(/You can hold up to/)).toBeNull();
   });
 
   it("is a small notice, not a full panel with its own heading", async () => {

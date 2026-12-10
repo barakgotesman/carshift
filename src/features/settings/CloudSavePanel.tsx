@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { BareSection } from "../../components/common/BareSection";
 import { GoogleLogo } from "../../components/common/GoogleLogo";
 import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
@@ -22,6 +23,8 @@ export interface CloudSavePanelProps {
    * full controls, so the same controls do not appear on two screens (Settings uses this).
    */
   compactWhenSignedIn?: boolean;
+  /** Draw it as an open section (hairline and heading) instead of a plate; the personal area uses this. */
+  bare?: boolean;
 }
 
 /**
@@ -35,7 +38,7 @@ export interface CloudSavePanelProps {
  * @param props - See {@link CloudSavePanelProps}.
  * @returns The panel.
  */
-export function CloudSavePanel({ hideIdentity = false, compactWhenSignedIn = false }: CloudSavePanelProps) {
+export function CloudSavePanel({ hideIdentity = false, compactWhenSignedIn = false, bare = false }: CloudSavePanelProps) {
   const { t, language } = useI18n();
   const cloud = useCloudSync();
   const [dialog, setDialog] = useState<"sign-out" | "delete" | null>(null);
@@ -92,8 +95,9 @@ export function CloudSavePanel({ hideIdentity = false, compactWhenSignedIn = fal
     if (cloud.signedIn) await cloud.syncNow();
   };
 
+  const Frame = bare ? BareSection : Plate;
   return (
-    <Plate title={t("cloud.title")} className="gap-3">
+    <Frame title={t("cloud.title")} className="gap-3">
       {cloud.signedIn ? (
         <>
           {hideIdentity ? null : (
@@ -175,6 +179,6 @@ export function CloudSavePanel({ hideIdentity = false, compactWhenSignedIn = fal
         />
       ) : null}
       {dialog === "delete" ? <DeleteAccountDialog onConfirm={cloud.deleteAccount} onClose={() => setDialog(null)} /> : null}
-    </Plate>
+    </Frame>
   );
 }

@@ -1,5 +1,6 @@
+import { BareSection } from "../../components/common/BareSection";
 import { Plate } from "../../components/common/Plate";
-import { HINT_RECHARGE_MS, formatCountdown } from "../../game/hints/hint-stock";
+import { formatCountdown } from "../../game/hints/hint-stock";
 import { useHints } from "../../hooks/useHints";
 import { useI18n } from "../../hooks/useI18n";
 import { FriendHintCard } from "./FriendHintCard";
@@ -44,15 +45,16 @@ function HintPip({ lit, next }: HintPipProps) {
  * (lit = ready), the count and the countdown to the next one, and, in the same panel, the way to ask
  * a friend for more. Asking friends belongs here because it is simply another way to fill the row.
  *
+ * @param props.bare - Draw it as an open section (hairline and heading) instead of a plate; the personal area uses this.
  * @param props.alwaysOpen - Show the ask-a-friend options straight away (the personal area).
  * @returns The hints panel.
  */
-export function HintsPanel({ alwaysOpen = false }: { alwaysOpen?: boolean }) {
+export function HintsPanel({ alwaysOpen = false, bare = false }: { alwaysOpen?: boolean; bare?: boolean }) {
   const { t } = useI18n();
   const hints = useHints();
-  const hours = HINT_RECHARGE_MS / (60 * 60 * 1000);
+  const Frame = bare ? BareSection : Plate;
   return (
-    <Plate title={t("account.hintsTitle")}>
+    <Frame title={t("account.hintsTitle")}>
       <div className="flex flex-col gap-2">
         {/* One cell per possible hint; the row is the main picture of the allowance. */}
         <div className="grid items-end gap-1.5" style={{ gridTemplateColumns: `repeat(${hints.max}, minmax(0, 1fr))` }}>
@@ -62,25 +64,22 @@ export function HintsPanel({ alwaysOpen = false }: { alwaysOpen?: boolean }) {
             </div>
           ))}
         </div>
-        <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
-          <span>{t("levels.hintsReady", { n: hints.count, max: hints.max })}</span>
-          <span className="text-muted">
-            {hints.msUntilNext === undefined ? (
-              t("levels.hintsFull")
-            ) : (
-              // The numerals read left to right even in Hebrew, like the game's own clock.
-              <>
-                {t("levels.hintsNext")}{" "}
-                <span dir="ltr" className="tabular-nums">
-                  {formatCountdown(hints.msUntilNext)}
-                </span>
-              </>
-            )}
-          </span>
-        </p>
-        <p className="hidden text-xs text-muted sm:block">{t("levels.hintsRule", { max: hints.max, hours })}</p>
+        {/* The count and the "all ready" line are for screen readers only: the lit bulbs already show
+            them. Only the countdown is worth reading, and only while a hint is recharging. */}
+        <p className="sr-only">{t("levels.hintsReady", { n: hints.count, max: hints.max })}</p>
+        {hints.msUntilNext === undefined ? (
+          <p className="sr-only">{t("levels.hintsFull")}</p>
+        ) : (
+          // The numerals read left to right even in Hebrew, like the game's own clock.
+          <p className="text-sm font-semibold text-muted">
+            {t("levels.hintsNext")}{" "}
+            <span dir="ltr" className="tabular-nums">
+              {formatCountdown(hints.msUntilNext)}
+            </span>
+          </p>
+        )}
       </div>
       <FriendHintCard alwaysOpen={alwaysOpen} />
-    </Plate>
+    </Frame>
   );
 }

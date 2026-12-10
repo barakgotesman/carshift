@@ -1,4 +1,5 @@
 import {
+  validateLevel,
   applyMove,
   canApplyMove,
   createInitialState,
@@ -26,7 +27,9 @@ export type SessionAction =
   | { type: "move"; move: Move }
   | { type: "undo" }
   | { type: "redo" }
-  | { type: "restart" };
+  | { type: "restart" }
+  /** Throws the whole play away (history included) and begins again from the level's start. */
+  | { type: "reset" };
 
 /**
  * Starts a fresh session at the level's initial arrangement.
@@ -79,6 +82,8 @@ export function reduceSession(
       if (!next) return session;
       return { past: [...session.past, session.present], present: next, future: rest };
     }
+    case "reset":
+      return createSession(level);
     case "restart": {
       const initial = createInitialState(level);
       // Already at the start arrangement: nothing to do.
@@ -86,6 +91,33 @@ export function reduceSession(
       return { past: [...session.past, session.present], present: initial, future: [] };
     }
   }
+}
+
+/**
+ * Turns a saved play back into a session, but only when every saved arrangement is a real position
+ * of THIS level (same vehicles, all on the board, no overlaps). The data comes from browser storage,
+ * so it is never trusted: anything that does not fit (for example a map that was edited since)
+ * means "start fresh" instead of a broken board.
+ *
+ * @param level - The level being opened.
+ * @param saved - What was stored for it, if anything.
+ * @returns The restored session, or `undefined` when there is nothing usable.
+ */
+export function restoreSession(
+  level: LevelDefinition,
+  saved: { past: GameState[]; present: GameState; future: GameState[] } | undefined,
+): SessionState | undefined {
+  if (!saved) return undefined;
+  const ids = new Set(level.vehicles.map((vehicle) => vehicle.id));
+  const fits = (state: GameState): boolean => {
+    const keys = Object.keys(state.positions);
+    if (keys.length !== ids.size || !keys.every((key) => ids.has(key))) return false;
+    // The engine's own validation catches off-board cells and overlaps for this arrangement.
+    return validateLevel(levelAtState(level, state)).valid;
+  };
+  const all = [...saved.past, saved.present, ...saved.future];
+  if (!all.every(fits)) return undefined;
+  return { past: saved.past, present: saved.present, future: saved.future };
 }
 
 /**

@@ -125,7 +125,7 @@ describe("the personal area", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "My account" })).toBeInTheDocument();
     expect(await screen.findByText("Dana Levi")).toBeInTheDocument();
     expect(screen.getByText("Member since 15 March 2026")).toBeInTheDocument();
-    expect(screen.getByText("Signed in with Google", { selector: "p.text-muted" })).toBeInTheDocument();
+    expect(screen.getByText("Signed in with Google")).toBeInTheDocument();
     // Hints notice and the private link, fetched without a click.
     expect(screen.getByText(/hints ready/)).toBeInTheDocument();
     expect(await screen.findByDisplayValue(new RegExp(`#/help/${TOKEN}$`))).toBeInTheDocument();
@@ -181,7 +181,7 @@ describe("the personal area", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "האזור האישי" })).toBeInTheDocument();
     const line = await screen.findByText(/חבר\/ה מאז/);
     expect(line).toHaveTextContent("2026");
-    expect(within(line.parentElement as HTMLElement).getByText("דנה")).toBeInTheDocument();
+    expect(within(line.closest("section") as HTMLElement).getByText("דנה")).toBeInTheDocument();
   });
 });
 

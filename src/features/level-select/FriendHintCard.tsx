@@ -130,7 +130,7 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
   if (!open) {
     return (
       <div className="border-t border-paper/15 pt-4">
-        <PlateKey size="sm" tone="night" icon="hint" onClick={() => setOpen(true)}>
+        <PlateKey size="sm" tone="night" icon="hint" aria-expanded={false} onClick={() => setOpen(true)}>
           {t("friend.title")}
         </PlateKey>
       </div>
@@ -143,9 +143,24 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
 
   return (
     <div className="flex flex-col gap-3 border-t border-paper/15 pt-4">
-      <h3 className="font-display text-base font-black" style={{ fontStretch: "112%" }}>
-        {t("friend.title")}
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-base font-black" style={{ fontStretch: "112%" }}>
+          {t("friend.title")}
+        </h3>
+        {/* Minimizing only hides the section; the fetched link stays in memory, so opening it again is instant. */}
+        <button
+          type="button"
+          aria-expanded={true}
+          aria-label={t("friend.minimize")}
+          title={t("friend.minimize")}
+          onClick={() => setOpen(false)}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:text-sun focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m6 15 6-6 6 6" />
+          </svg>
+        </button>
+      </div>
       <p className="text-sm text-muted">{t("friend.body", { max: MAX_FRIEND_HINTS_PER_WINDOW })}</p>
       {signedIn ? (
         <div className="flex flex-col gap-3">

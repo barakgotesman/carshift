@@ -195,6 +195,19 @@ describe("the owner's card", () => {
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer fake-id-token");
   });
 
+  it("can be minimized back to one key and opened again without fetching twice", async () => {
+    answer(200, { token: TOKEN });
+    openCard({ signedIn: true });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Ask a friend for a hint" }));
+    expect(await screen.findByDisplayValue(new RegExp(`#/help/${TOKEN}$`))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Minimize" }));
+    expect(screen.queryByDisplayValue(new RegExp(TOKEN))).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Ask a friend for a hint" }));
+    expect(await screen.findByDisplayValue(new RegExp(`#/help/${TOKEN}$`))).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("says so when the link cannot be fetched", async () => {
     answer(500, { error: "server-error" });
     openCard({ signedIn: true });
