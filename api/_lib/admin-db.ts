@@ -13,8 +13,8 @@ import { createHmac, randomBytes } from "node:crypto";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
-import { FRIEND_HINT_WINDOW_MS } from "../../src/game/hints/hint-stock";
-import { decideGift, IP_LIMITS, type GiftDb, type GiftEnv } from "./hint-gift-core";
+import { FRIEND_HINT_WINDOW_MS } from "../../src/game/hints/hint-stock.js";
+import { decideGift, IP_LIMITS, type GiftDb, type GiftEnv } from "./hint-gift-core.js";
 
 /**
  * Starts the admin app once per function instance, from the service-account JSON in

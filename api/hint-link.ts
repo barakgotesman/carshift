@@ -4,8 +4,8 @@
  * Returns the signed-in player's hint-link token, creating it the first time. `rotate: true`
  * revokes the old link and makes a new one. Signed-in players only.
  */
-import { createProductionEnv } from "./_lib/admin-db";
-import { handleLink, MAX_BODY_CHARS, type ApiReply, type GiftEnv } from "./_lib/hint-gift-core";
+import { createProductionEnv } from "./_lib/admin-db.js";
+import { handleLink, MAX_BODY_CHARS, type ApiReply, type GiftEnv } from "./_lib/hint-gift-core.js";
 
 let env: GiftEnv | undefined;
 

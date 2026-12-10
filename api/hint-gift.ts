@@ -4,8 +4,8 @@
  * A friend pressing "Give a hint" on a hint link. No account needed. All rules and limits live
  * in `_lib/hint-gift-core.ts`; this file only adapts the HTTP request and response.
  */
-import { createProductionEnv } from "./_lib/admin-db";
-import { clientIp, handleGift, MAX_BODY_CHARS, MemoryLimiter, type ApiReply, type GiftEnv } from "./_lib/hint-gift-core";
+import { createProductionEnv } from "./_lib/admin-db.js";
+import { clientIp, handleGift, MAX_BODY_CHARS, MemoryLimiter, type ApiReply, type GiftEnv } from "./_lib/hint-gift-core.js";
 
 /** Kept between requests while this function instance stays warm. */
 const memoryLimiter = new MemoryLimiter();

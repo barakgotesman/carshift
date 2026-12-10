@@ -7,7 +7,7 @@
  * only writable by that player. The server is the one trusted place that can record "a friend
  * helped" and enforce limits that the browser could not (it cannot see IP addresses).
  */
-import { FRIEND_HINT_WINDOW_MS, MAX_FRIEND_HINTS_PER_WINDOW } from "../../src/game/hints/hint-stock";
+import { FRIEND_HINT_WINDOW_MS, MAX_FRIEND_HINTS_PER_WINDOW } from "../../src/game/hints/hint-stock.js";
 
 /** What the server tells the friend's browser. */
 export type GiftOutcome =
