@@ -41,12 +41,22 @@ function memberSinceIso(creationTime: string | undefined): string | undefined {
 }
 
 /**
- * Whether the page runs as an installed home-screen app on iOS, where popup windows do not work.
+ * Whether sign-in must use a full-page redirect instead of a popup.
  *
- * @returns True for an iOS standalone web app.
+ * Safari on iPhone and iPad (and every iOS browser, which all use WebKit) partitions storage
+ * between sites, so a popup can finish the Google login and close without the result ever
+ * reaching the game page: the player sees nothing happen. Installed home-screen apps cannot
+ * open popups at all. iPadOS reports itself as a Mac, so a touch screen on "MacIntel" counts too.
+ *
+ * @returns True on iOS/iPadOS browsers and iOS standalone web apps.
  */
-function isIosStandalone(): boolean {
-  return typeof navigator !== "undefined" && (navigator as Navigator & { standalone?: boolean }).standalone === true;
+function mustUseRedirect(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  if (nav.standalone === true) return true;
+  const iPhoneOrPod = /iPhone|iPod|iPad/.test(nav.userAgent);
+  const iPadOs = nav.platform === "MacIntel" && nav.maxTouchPoints > 1;
+  return iPhoneOrPod || iPadOs;
 }
 
 /**
@@ -115,7 +125,7 @@ export function createFirebaseBackend(config: CloudConfig, options: FirebaseBack
       // Default Google scopes only (basic profile and email); the app never asks for more.
       const provider = new GoogleAuthProvider();
       try {
-        if (isIosStandalone()) {
+        if (mustUseRedirect()) {
           await signInWithRedirect(firebaseAuth, provider);
           return;
         }

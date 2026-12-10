@@ -147,7 +147,7 @@ Server setup (once, in the Vercel project, Production):
 - Device clocks decide settings and hint conflicts.
 - The 30 day cloud safety copy is stored but has no in-app restore screen. The 7 day device copy can be restored from Settings.
 - Libraries of more than about 400 maps are written in several steps (the first 400 map writes share the transaction, the rest follow in batches); a failure in between is repaired by the next sync.
-- A sign-in that needs a full-page redirect (iOS home-screen apps, blocked popups) can fail in browsers that block cross-site storage unless `authDomain` is the app's own domain with a rewrite of `/__/auth/*` to Firebase. Not set up yet.
+- Sign-in uses a full-page redirect on iOS/iPadOS (Safari blocks the popup's result) and when popups are blocked. This only works reliably when `authDomain` is the app's own domain: `vercel.json` rewrites `/__/auth/*` to Firebase, so set `VITE_FIREBASE_AUTH_DOMAIN` to the app's domain in Vercel Production, redeploy, and add `https://<app domain>/__/auth/handler` as an authorized redirect URI of the Google OAuth client.
 - Friend hints credited to a player whose allowance is already full are clamped (lost), because the server cannot see the local allowance. Network-address limits cannot stop someone with many addresses, and people on one shared network share limits.
 - The Firestore code and the rules are not yet tested against a real or emulated database; the plan lists a two-browser manual test and emulator tests.
 
