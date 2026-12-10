@@ -9,10 +9,10 @@ export interface CloudSyncValue {
   /** Whether a player is signed in (or being signed in). */
   signedIn: boolean;
   /**
-   * Who is signed in, for display only: the Google name and photo, when the account has them.
+   * Who is signed in, for display only: the account id and the Google name and photo, when the account has them.
    * Kept in memory while signed in and never stored.
    */
-  profile?: { name?: string; photoUrl?: string; memberSince?: string };
+  profile?: { uid?: string; name?: string; photoUrl?: string; memberSince?: string };
   /** Where syncing stands. */
   status: SyncStatus;
   /** Opens Google sign-in; on success the first sync starts by itself. */

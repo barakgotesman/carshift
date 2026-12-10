@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { GoogleLogo } from "../../components/common/GoogleLogo";
 import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
@@ -8,6 +9,7 @@ import { useAchievements } from "../../hooks/useAchievements";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
+import { checkIsAdmin } from "../../services/cloud/admin-client";
 import { HintsPanel } from "../level-select/HintsPanel";
 import { CloudSavePanel } from "../settings/CloudSavePanel";
 
@@ -32,14 +34,28 @@ function formatMemberSince(iso: string, language: string): string {
  * out, the hero invites the player to sign in instead, so the header's account button always leads
  * somewhere useful.
  *
- * Name, photo and registration date come from the Google sign-in at runtime and are held in
- * memory only (never stored by CarShift); the email is never read.
+ * Account id, name, photo and registration date come from the Google sign-in at runtime and are
+ * held in memory only (never stored by CarShift beyond the cloud save); the email is never read.
  *
  * @returns The account page.
  */
 export function AccountPage() {
   const { t, language } = useI18n();
-  const { signedIn, profile, signIn } = useCloudSync();
+  const { signedIn, profile, signIn, getIdToken } = useCloudSync();
+  const [isAdmin, setIsAdmin] = useState(false);
+  // Ask the server (never decided in the browser) whether to show the owner-only link.
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    void (async () => {
+      const idToken = await getIdToken();
+      const admin = idToken ? await checkIsAdmin(idToken) : false;
+      if (!cancelled) setIsAdmin(admin);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, getIdToken]);
   const { progress } = useProgress();
   const { data: achievements } = useAchievements();
   const earned = ACHIEVEMENTS.filter((definition) => achievements.unlocked[definition.id] !== undefined).length;
@@ -87,6 +103,21 @@ export function AccountPage() {
                 <LedMeter value={solved} max={BUILT_IN_LEVELS.length} label={t("levels.overall", { done: solved, total: BUILT_IN_LEVELS.length })} />
               </div>
               {achievementsLink}
+              {signedIn && isAdmin ? (
+                <PlateKey to="/admin" tone="paper" size="sm" icon="star" className="w-fit">
+                  Admin panel
+                </PlateKey>
+              ) : null}
+              {/* The player's own account id, quiet on purpose: it is what support asks for to find a save. */}
+              {profile?.uid ? (
+                <p
+                  dir="ltr"
+                  title={t("account.idHint")}
+                  className="w-fit max-w-full cursor-help break-all font-mono text-xs text-muted"
+                >
+                  {t("account.idLabel")}: {profile.uid}
+                </p>
+              ) : null}
             </div>
           </>
         ) : (

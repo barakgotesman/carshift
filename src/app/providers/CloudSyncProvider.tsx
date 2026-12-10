@@ -73,6 +73,7 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
         return;
       }
       setProfile({
+        uid: user.uid,
         ...(user.displayName ? { name: user.displayName } : {}),
         ...(user.photoURL ? { photoUrl: user.photoURL } : {}),
         ...(user.memberSince ? { memberSince: user.memberSince } : {}),

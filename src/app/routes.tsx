@@ -31,6 +31,13 @@ export const router = createHashRouter([
         }),
       },
       {
+        path: "/admin",
+        // Owner-only panel; the server decides who may see data, and nobody else downloads this code.
+        lazy: async () => ({
+          Component: (await import("../features/admin/AdminPage")).AdminPage,
+        }),
+      },
+      {
         path: "/generate",
         // Pulls in the generator and solver only for players who open this screen.
         lazy: async () => ({

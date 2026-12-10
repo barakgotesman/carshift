@@ -86,6 +86,13 @@ signed-in players' hint links and their IP rate limits; see
 `docs/decisions/0004-friend-hint-link.md`. Do not add any other backend, hosted API, or
 server-side dependency without asking.
 
+**Exception (owner decision, 2026-12-10):** the owner-only admin panel (`#/admin`) uses one more
+Vercel Function, `api/admin.ts`, that reads Firebase Authentication and Firestore with
+`firebase-admin`. It is read only, lists players by account id (never by name or email), and answers
+only account ids listed in the server setting `ADMIN_UIDS`. See
+`docs/decisions/0006-admin-panel.md`. Do not add any other backend, hosted API, or server-side
+dependency without asking.
+
 ### Three.js visual direction
 
 Three.js is a rendering technology, not a requirement to make the game
@@ -1250,6 +1257,10 @@ private space in Firebase.
     Settings shows the player's own Google name and photo while signed in
     (read at runtime, never stored); the email is never read.
 -   No analytics SDK unless explicitly approved later.
+-   The owner can view signed-in players' progress, achievements and hints in an owner-only admin
+    page, listed by account id only (owner decision 2026-12-10). Players who never sign in are not
+    visible, and no analytics or anonymous tracking exists or may be added without asking. The
+    privacy page says this.
 -   No external map upload or remote level service. Cloud save is private
     to the player and never shared.
 -   Imported JSON is untrusted input.
@@ -1635,6 +1646,14 @@ anything under `src/services/cloud`.
     decision 2026-12-08), read at runtime from the sign-in and held in memory
     only: never write them to localStorage, IndexedDB or Firestore. Never read
     or show the email. Sign-in is for ages 13 and over.
+-   **Account id in the personal area.** `#/me` shows the player their own account id (muted, with a
+    tooltip that it is for support). It comes from the sign-in at runtime and is not stored by the
+    browser beyond the cloud save itself.
+-   **Admin panel.** Read only and gated on the server (`api/_lib/admin-core.ts`): a verified,
+    non-revoked sign-in token whose uid is in `ADMIN_UIDS` (Vercel Production, comma separated,
+    never a `VITE_` variable). Every refusal is the same 403 and the page then shows "not found".
+    It never reads or returns emails. Firestore rules stay closed to clients; the function uses
+    admin access. Tests: `tests/admin-core.test.ts`, `tests/admin-stats.test.ts`.
 -   **Untrusted cloud data.** Validate everything read back with the Zod
     schemas in `snapshot.ts` and `validateLevel`. A damaged `sync/state`
     document is an error, never "empty".

@@ -23,7 +23,7 @@ import { decideGift, IP_LIMITS, type GiftDb, type GiftEnv } from "./hint-gift-co
  * @returns The admin app.
  * @throws Error when the setting is missing or is not valid JSON.
  */
-function adminApp(): App {
+export function adminApp(): App {
   const existing = getApps()[0];
   if (existing) return existing;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
