@@ -23,7 +23,16 @@ const N = 6;
 /** Components bigger than this are skipped: their levels would exceed the in-game hint budget. */
 const CAP = 250_000;
 /** Boards at least this deep are recorded as candidates. */
-const RECORD_MIN = 31;
+const RECORD_MIN = Number(process.env.RECORD_MIN ?? "31");
+/** Boards deeper than this are not recorded (lets shallow bands collect only their own depths). */
+const RECORD_MAX = Number(process.env.RECORD_MAX ?? "99");
+/** `RANDOM=1` skips the deep hill climb: random layouts plus a short random walk, for shallow bands. */
+const RANDOM_MODE = process.env.RANDOM === "1";
+/** Filler vehicle count range for random starting layouts. */
+const VEH_MIN = Number(process.env.VEH_MIN ?? "8");
+const VEH_MAX = Number(process.env.VEH_MAX ?? "13");
+/** File prefix for the output, so shallow and deep runs do not overwrite each other. */
+const OUT = process.env.OUT ?? "new";
 
 /** One vehicle in the canonical frame: `line` is its fixed row (horizontal) or column. */
 interface V {
@@ -190,7 +199,7 @@ it("searches for hard layouts", () => {
   const randomLayout = (): V[] => {
     const elen: 2 | 3 = rand() < 0.1 ? 3 : 2;
     const vs: V[] = [{ h: true, len: elen, line: 1 + Math.floor(rand() * 4), pos: Math.floor(rand() * (N - elen)) }];
-    const want = 8 + Math.floor(rand() * 6);
+    const want = VEH_MIN + Math.floor(rand() * (VEH_MAX - VEH_MIN + 1));
     for (let tries = 0; vs.length < want && tries < 300; tries++) {
       const c = randomVehicle();
       if (valid([...vs, c])) vs.push(c);
@@ -228,7 +237,7 @@ it("searches for hard layouts", () => {
     const boards = [...evaluation.deepest, ...evaluation.nearDeepest.map((b) => b)];
     for (const board of boards) {
       const depth = evaluation.deepest.includes(board) ? evaluation.depth : evaluation.depth - 1;
-      if (depth < RECORD_MIN) continue;
+      if (depth < RECORD_MIN || depth > RECORD_MAX) continue;
       const key = JSON.stringify(board.map((v) => [v.h, v.len, v.line, v.pos]));
       if (seen.has(key)) continue;
       seen.add(key);
@@ -237,7 +246,7 @@ it("searches for hard layouts", () => {
   };
   const save = (): void => {
     mkdirSync("tmp-levels", { recursive: true });
-    writeFileSync(`tmp-levels/new-${seed}.json`, JSON.stringify(candidates));
+    writeFileSync(`tmp-levels/${OUT}-${seed}.json`, JSON.stringify(candidates));
   };
 
   let lastSave = Date.now();
@@ -245,7 +254,7 @@ it("searches for hard layouts", () => {
     let cur = randomLayout();
     let curEval = valid(cur) ? evaluate(cur) : undefined;
     let stall = 0;
-    for (let step = 0; step < 4000 && Date.now() < deadline && stall < 60; step++) {
+    for (let step = 0; step < (RANDOM_MODE ? 40 : 4000) && Date.now() < deadline && stall < 60; step++) {
       if (!curEval) {
         // Not solvable or too large: try a different start instead of climbing from nothing.
         cur = randomLayout();
@@ -264,7 +273,7 @@ it("searches for hard layouts", () => {
       }
       record(nextEval);
       // Climb on the deepest board of the component; accept sideways moves to wander plateaus.
-      if (nextEval.depth >= curEval.depth) {
+      if (RANDOM_MODE || nextEval.depth >= curEval.depth) {
         stall = nextEval.depth > curEval.depth ? 0 : stall + 1;
         cur = next;
         curEval = nextEval;
@@ -279,5 +288,5 @@ it("searches for hard layouts", () => {
     }
   }
   save();
-  writeFileSync(`tmp-levels/log-${seed}.txt`, `seed ${seed}: evaluated ${evaluated}, best depth ${best}, candidates ${candidates.length}\n`);
+  writeFileSync(`tmp-levels/log-${OUT}-${seed}.txt`, `seed ${seed}: evaluated ${evaluated}, best depth ${best}, candidates ${candidates.length}\n`);
 }, 3_600_000);

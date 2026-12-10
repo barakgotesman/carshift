@@ -42,9 +42,11 @@ describe("level browser", () => {
     const user = userEvent.setup();
     render(<App />);
     const easyCount = BUILT_IN_LEVELS.filter((l) => l.difficulty === "easy").length;
+    // A band can be longer than one page; only the first page is listed.
+    const shown = Math.min(easyCount, PAGE_SIZE);
     await user.click(await screen.findByRole("button", { name: `Easy (${easyCount})` }));
-    expect(await screen.findByText(`Showing 1-${easyCount} of ${easyCount} levels`)).toBeInTheDocument();
-    expect(cardCount()).toBe(easyCount);
+    expect(await screen.findByText(`Showing 1-${shown} of ${easyCount} levels`)).toBeInTheDocument();
+    expect(cardCount()).toBe(shown);
     expect(window.location.hash).toContain("band=easy");
     // The first easy level keeps its pack number, it is not renumbered from 1.
     const firstEasyNumber = BUILT_IN_LEVELS.findIndex((l) => l.difficulty === "easy") + 1;
@@ -84,6 +86,7 @@ describe("level browser", () => {
     render(<App />);
     const hardCount = BUILT_IN_LEVELS.filter((l) => l.difficulty === "hard").length;
     // An out-of-range page is clamped to the last page rather than showing an empty list.
-    expect(await screen.findByText(`Showing 1-${hardCount} of ${hardCount} levels`)).toBeInTheDocument();
+    const lastPageStart = Math.floor((hardCount - 1) / PAGE_SIZE) * PAGE_SIZE + 1;
+    expect(await screen.findByText(`Showing ${lastPageStart}-${hardCount} of ${hardCount} levels`)).toBeInTheDocument();
   });
 });

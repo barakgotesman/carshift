@@ -1485,21 +1485,26 @@ so read this before adding or changing built-in levels.
     A new level goes at the end of its band and must not be easier than
     the one before it.
 
-### Current pack (170 levels, files in `src/data/built-in-levels/`)
+### Current pack (290 levels, files in `src/data/built-in-levels/`)
 
   Band        Levels   Optimal moves
   ----------- -------- ---------------
-  starter     8        4-6
-  easy        12       7-10
-  medium      14       11-15
-  hard        14       16-22
-  expert      37       23-33
-  challenge   85       30-45 (ordered easiest first; the last levels are the hardest)
+  starter     28       4-6
+  easy        32       7-10
+  medium      34       11-15
+  hard        34       16-22
+  expert      57       23-33
+  challenge   105      30-45
 
 The first 70 levels came from `scripts/build-level-pack.mjs`; the expert and challenge
 bands then grew by 100 levels from the state-space search below (ids continue the
-numbering: `expert-13` to `expert-37`, `challenge-11` to `challenge-85`). Existing ids
-never change, because progress is saved by level id.
+numbering: `expert-13` to `expert-37`, `challenge-11` to `challenge-85`). On 2026-12-10 every band
+got 20 more levels (`starter-09` to `-28`, `easy-13` to `-32`, `medium-15` to `-34`, `hard-15` to
+`-34`, `expert-38` to `-57`, `challenge-86` to `-105`), assembled by `tests/levels/assemble.levels.ts`.
+Each new wave is appended after the old levels and is itself ordered easiest first, so a band's
+difficulty restarts at its low end where the new wave begins (a band cannot keep climbing: starter
+tops out at 6 moves and the old challenge levels already reach 45). Existing ids never change,
+because progress is saved by level id.
 
 ### Adding harder levels (state-space search, fast)
 
@@ -1510,7 +1515,10 @@ minimum move count. A hill climb edits layouts to find components with deeper bo
 few minutes it reached 45 moves.
 
 1.  Find the current ceiling: read the table above (or run `tests/levels/report.levels.ts`).
-2.  Search, several processes in parallel (each about 8 minutes is plenty):
+2.  For shallow bands (below about 31 moves) add `RANDOM=1 RECORD_MIN=4 RECORD_MAX=30 OUT=low` (and
+    `VEH_MIN`/`VEH_MAX` for the vehicle count): random layouts find these quickly and the assembler
+    reads both `new-*.json` and `low-*.json`. It also requires the in-app classifier to agree with the
+    band. Search, several processes in parallel (each about 8 minutes is plenty):
     `SEED=1 SECONDS=480 npx vitest run -c vitest.levels.config.ts tests/levels/build.levels.ts`
     Results go to the git-ignored `tmp-levels/`. Do not run the full test suite at the same time.
 3.  Assemble: edit the targets at the top of `tests/levels/assemble.levels.ts` (`EXPERT`,
@@ -1581,7 +1589,7 @@ few minutes it reached 45 moves.
 ### Difficulty classification and calibration
 
 -   `DEFAULT_DIFFICULTY_CONFIG` (`src/game/solver/difficulty.ts`) holds the cut-off scores. They were
-    fitted to the 170 bundled levels: starter below 34, easy below 51, medium below 63, hard
+    fitted to the first 170 bundled levels: starter below 34, easy below 51, medium below 63, hard
     below 88, expert below 108, otherwise challenge. 85% of bundled levels land in exactly their
     authored band and all of them within one band (expert and challenge genuinely overlap at 30-33
     moves). The old thresholds were far off (nearly every level scored "expert").
