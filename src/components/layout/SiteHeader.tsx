@@ -3,6 +3,7 @@ import { AccountButton } from "../../features/cloud/AccountButton";
 import { useI18n } from "../../hooks/useI18n";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 import { Wordmark } from "../common/Wordmark";
+import { MobileMenu } from "./MobileMenu";
 import { NAV_ITEMS } from "./nav-items";
 
 /** Props of {@link SiteHeader}. */
@@ -24,7 +25,7 @@ export interface SiteHeaderProps {
 export function SiteHeader({ showLanguage }: SiteHeaderProps) {
   const { t } = useI18n();
   return (
-    <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3 lg:h-[var(--site-header-h)] lg:max-w-6xl lg:px-8 lg:py-0">
+    <header className="relative mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3 lg:h-[var(--site-header-h)] lg:max-w-6xl lg:px-8 lg:py-0">
       <Link to="/" aria-label={t("app.name")} className="shrink-0 rounded-xl">
         <Wordmark />
       </Link>
@@ -50,7 +51,11 @@ export function SiteHeader({ showLanguage }: SiteHeaderProps) {
       {/* Account button and (on the landing page) the language switch share the end of the header. */}
       <div className="flex shrink-0 items-center gap-2">
         {showLanguage ? <LanguageSwitcher /> : null}
-        <AccountButton />
+        {/* Phones have no room for it; the hamburger menu carries sign-in / account instead. */}
+        <div className="hidden md:block">
+          <AccountButton />
+        </div>
+        <MobileMenu />
       </div>
     </header>
   );

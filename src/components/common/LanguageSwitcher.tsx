@@ -20,7 +20,7 @@ export function LanguageSwitcher() {
             lang={code}
             aria-pressed={active}
             onClick={() => setLanguage(code)}
-            className={`min-h-11 min-w-12 rounded-[0.6rem] px-3 text-sm font-bold transition-colors duration-100 ${
+            className={`min-h-9 min-w-10 rounded-[0.6rem] px-2 text-xs font-bold md:min-h-11 md:min-w-12 md:px-3 md:text-sm transition-colors duration-100 ${
               active
                 ? "bg-sun text-ink shadow-[inset_0_1.5px_0_rgb(255_255_255/0.5)]"
                 : "text-paper hover:bg-paper/10"
