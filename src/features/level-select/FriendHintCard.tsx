@@ -6,8 +6,12 @@ import { useI18n } from "../../hooks/useI18n";
 import type { MessageKey } from "../../i18n";
 import { copyHintLink, fetchHintLinkToken, hintLinkUrl, shareHintLink, whatsappHintUrl } from "../../services/cloud/hint-link-client";
 
-/** How long the "a friend gave you a hint" notice stays up. */
-const NOTICE_MS = 8_000;
+/**
+ * What this tab has already fetched, kept for the life of the page (not saved anywhere): the link, so
+ * coming back to the personal area does not fetch and flash it again.
+ * (The "a friend gave you a hint" message is a global toast, `FriendHintToast`.)
+ */
+const session: { url?: string } = {};
 
 /** Props of {@link FriendHintCard}. */
 export interface FriendHintCardProps {
@@ -47,32 +51,36 @@ function WhatsAppLogo() {
  */
 export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
   const { t } = useI18n();
-  const { available, signedIn, signIn, getIdToken, friendHints } = useCloudSync();
-  const [url, setUrl] = useState<string | undefined>(undefined);
+  const { available, signedIn, signIn, getIdToken } = useCloudSync();
+  // The link lives in `session` (so it survives leaving and returning); this counter only re-renders when it changes.
+  const [, setVersion] = useState(0);
   const [open, setOpen] = useState(alwaysOpen);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<MessageKey | undefined>(undefined);
-  const [hiddenNoticeId, setHiddenNoticeId] = useState(0);
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  // The notice about arrived hints fades after a few seconds; a new batch shows it again.
-  const noticeId = friendHints?.id ?? 0;
+  /** Shows a link and remembers it for the rest of this page's life. */
+  const setUrl = (next: string | undefined) => {
+    session.url = next;
+    setVersion((value) => value + 1);
+  };
+
+  // Signing out forgets the link, so the next player on this page never sees the previous one.
   useEffect(() => {
-    if (noticeId === 0) return;
-    const id = window.setTimeout(() => setHiddenNoticeId(noticeId), NOTICE_MS);
-    return () => window.clearTimeout(id);
-  }, [noticeId]);
+    if (!signedIn) session.url = undefined;
+  }, [signedIn]);
+  const url = signedIn ? session.url : undefined;
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   // Once the section is open for a signed-in player the link is fetched without another click, so
   // the WhatsApp button (a real link) already has its address. `getIdToken` changes identity only
   // when the provider rebuilds, so this runs once per opening.
-  const autoLoad = open && signedIn && available;
+  const autoLoad = open && signedIn && available && session.url === undefined;
   useEffect(() => {
     if (!autoLoad) return;
     let cancelled = false;
     void (async () => {
+      // No "getting your link" text here: the placeholder tiles below say the same without words.
       setBusy(true);
-      setMessage("friend.loading");
       const idToken = await getIdToken();
       const token = idToken ? await fetchHintLinkToken(idToken, false) : undefined;
       if (cancelled) return;
@@ -119,9 +127,7 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
   };
 
   // Collapsed it is one small key, so the level list stays close to the top on phones.
-  // An unread notice keeps the section open so a gift is never missed.
-  const notice = friendHints && friendHints.id !== hiddenNoticeId ? friendHints : undefined;
-  if (!open && !notice) {
+  if (!open) {
     return (
       <div className="border-t border-paper/15 pt-4">
         <PlateKey size="sm" tone="night" icon="hint" onClick={() => setOpen(true)}>
@@ -141,13 +147,16 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
         {t("friend.title")}
       </h3>
       <p className="text-sm text-muted">{t("friend.body", { max: MAX_FRIEND_HINTS_PER_WINDOW })}</p>
-      {notice ? (
-        <p role="status" className="text-sm font-semibold">
-          {t("friend.received", { n: notice.count })}
-        </p>
-      ) : null}
       {signedIn ? (
         <div className="flex flex-col gap-3">
+          {/* While the link is on its way, grey tiles hold the space so nothing jumps when it arrives. */}
+          {!url && busy ? (
+            <div aria-hidden="true" className="flex gap-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="min-h-16 flex-1 basis-24 animate-pulse rounded-xl border-2 border-paper/15 motion-reduce:animate-none" />
+              ))}
+            </div>
+          ) : null}
           {/* The three ways to send: only shown once there is a link to send. */}
           {url ? (
             <div className="flex flex-wrap gap-2">

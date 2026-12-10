@@ -1,5 +1,6 @@
 import { Outlet, useMatch } from "react-router-dom";
 import { CloudDialogs } from "../../features/cloud/CloudDialogs";
+import { FriendHintToast } from "../../features/friend-hints/FriendHintToast";
 import { useI18n } from "../../hooks/useI18n";
 import { StorageNotice } from "../feedback/StorageNotice";
 import { GameFooter } from "./GameFooter";
@@ -37,6 +38,8 @@ export function AppShell() {
       {playing ? <GameFooter /> : <SiteFooter />}
       {/* The "which save do you want?" question can appear on any screen right after signing in. */}
       <CloudDialogs />
+      {/* "A friend gave you a hint" can arrive while any screen is open, the game included. */}
+      <FriendHintToast />
     </div>
   );
 }
