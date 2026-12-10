@@ -43,7 +43,7 @@ describe("settings and progress in the app", () => {
     const cont = await screen.findByRole("link", { name: en["home.continue"] });
     expect(cont).toHaveAttribute("href", "#/play/starter-02");
     window.location.hash = "#/levels";
-    const done = await screen.findByRole("link", { name: /Play level 1.*Solved, best 4 moves$/ });
+    const done = await screen.findByRole("link", { name: /Play level 1.*Solved, best 4 moves. 3 of 3 stars$/ });
     expect(done).toBeInTheDocument();
   });
 });

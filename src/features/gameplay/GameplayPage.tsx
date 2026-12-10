@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DIFFICULTY_ORDER, getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
+import { LEVEL_OPTIMALS } from "../../data/level-optimals";
 import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import {
@@ -643,7 +644,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           bestTimeMs={result.bestTimeMs}
           newMovesRecord={result.newMovesRecord}
           newTimeRecord={result.newTimeRecord}
-          optimal={optimal}
+          optimal={LEVEL_OPTIMALS[level.id] ?? optimal}
           nextLevelId={nextLevel?.id}
           custom={custom}
           onReplay={() => runHistory("restart")}

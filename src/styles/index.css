@@ -256,6 +256,25 @@ body {
   animation: strike 360ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
 }
 
+/* Earned stars pop in one after another (--i is the star's index); reduced motion drops the animation in the component. */
+@keyframes star-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.15) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+.star-pop {
+  animation: star-pop 380ms cubic-bezier(0.16, 1, 0.3, 1) calc(520ms + var(--i, 0) * 220ms) both;
+}
+
 /*
  * Slow plate-chip confetti: one pass, no flashing. Each piece falls past the
  * bottom edge and fades out before the end. The animation uses `both` fill, so

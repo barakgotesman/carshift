@@ -1,0 +1,44 @@
+import { Icon } from "./Icon";
+import type { Stars } from "../../game/rating/stars";
+
+/** Props of {@link StarRating}. */
+export interface StarRatingProps {
+  /** Stars earned, 1 to 3, or 0 for a level that has not been cleared. */
+  stars: Stars | 0;
+  /** Size of each star in px. */
+  size?: number;
+  /** Earned stars pop in one after another. Leave off for lists and reduced motion. */
+  animate?: boolean;
+  /** Accessible name for the whole rating, e.g. "2 of 3 stars". */
+  label: string;
+}
+
+/** Stars shown in a full rating. */
+const TOTAL = 3;
+
+/**
+ * A row of three stars: earned ones are solid and warm, the rest are outlines, so the result
+ * never depends on colour alone. The row is one image for assistive technology.
+ *
+ * @param props - See {@link StarRatingProps}.
+ * @returns An inline row of stars.
+ */
+export function StarRating({ stars, size = 20, animate = false, label }: StarRatingProps) {
+  return (
+    // Stars are a game result, not text: keep the order left to right in Hebrew too.
+    <span role="img" aria-label={label} dir="ltr" className="inline-flex items-center gap-1">
+      {Array.from({ length: TOTAL }, (_, i) => {
+        const earned = i < stars;
+        return (
+          <span
+            key={i}
+            className={`${earned ? "text-sun" : "text-muted/60"} ${earned && animate ? "star-pop" : ""}`}
+            style={{ "--i": i, display: "inline-flex" } as React.CSSProperties}
+          >
+            <Icon name={earned ? "star" : "star-outline"} size={size} />
+          </span>
+        );
+      })}
+    </span>
+  );
+}

@@ -1,8 +1,10 @@
 import { Icon } from "../../components/common/Icon";
+import { StarRating } from "../../components/common/StarRating";
 import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { useI18n } from "../../hooks/useI18n";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { starsFor } from "../../game/rating/stars";
 import { formatTime } from "../../utils/format-time";
 
 /** Props of {@link CompletionDialog}. */
@@ -13,7 +15,7 @@ export interface CompletionDialogProps {
   moves: number;
   /** How long the run took, in milliseconds. */
   timeMs?: number;
-  /** Solver's shortest solution length, shown as a small yardstick (not the player's record). */
+  /** Solver's shortest solution length. It only rates the run with stars; the number is never shown. */
   optimal?: number;
   /** The player's best move count for this level, including this run. */
   bestMoves: number;
@@ -105,6 +107,8 @@ export function CompletionDialog({
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const perfect = optimal !== undefined && moves <= optimal;
+  // No optimum yet (a custom map whose search has not finished) means no rating, not a guess.
+  const stars = optimal !== undefined ? starsFor(moves, optimal) : undefined;
   return (
     <div className="fixed inset-0 z-20 grid place-items-center overflow-y-auto bg-night/80 p-4">
       {reducedMotion ? null : <Confetti />}
@@ -140,6 +144,9 @@ export function CompletionDialog({
             <p className="font-display text-lg font-black uppercase leading-none tracking-wide">
               {t("game.levelHeading", { n: levelNumber })}
             </p>
+          ) : null}
+          {stars !== undefined ? (
+            <StarRating stars={stars} size={36} animate={!reducedMotion} label={t("complete.stars", { n: stars })} />
           ) : null}
         </div>
 
@@ -187,10 +194,8 @@ export function CompletionDialog({
           <div className="flex flex-col gap-1 text-center">
             <p className="font-semibold">{t("complete.moves", { n: moves })}</p>
             {perfect ? <p className="text-muted">{t("complete.perfect")}</p> : null}
-            {/* What the solver found: a yardstick, not the player's record. */}
-            {optimal !== undefined ? (
-              <p className="text-xs text-muted">{t("complete.solver", { n: optimal })}</p>
-            ) : null}
+            {/* A nudge without the number: the stars are the yardstick. */}
+            {stars !== undefined && stars < 3 ? <p className="text-xs text-muted">{t("complete.starsHint")}</p> : null}
             {nextLevelId ? null : <p className="text-muted">{t(custom ? "complete.mapDone" : "complete.allDone")}</p>}
           </div>
         </div>

@@ -47,10 +47,12 @@ describe("gameplay page", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en["complete.title"])).toBeInTheDocument();
     expect(within(dialog).getByText(/^You escaped in \d+ moves?\.$/)).toBeInTheDocument();
-    // The player's own record comes first and is marked new; the solver's number is a small yardstick.
+    // The player's own record comes first and is marked new; stars rate the run (the solver's number is never shown).
     expect(within(dialog).getByText(en["complete.yourBest"])).toBeInTheDocument();
     expect(within(dialog).getAllByText(en["complete.newRecord"]).length).toBeGreaterThan(0);
-    expect(within(dialog).getByText(/^Solver's best: \d+ moves?$/)).toBeInTheDocument();
+    // The keyboard plan steps one cell at a time, so the move count can exceed the optimum: only check a rating is shown.
+    expect(within(dialog).getByRole("img", { name: /^[123] of 3 stars$/ })).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Solver's best/)).not.toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: en["complete.next"] })).toBeInTheDocument();
   });
 

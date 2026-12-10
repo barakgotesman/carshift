@@ -37,6 +37,27 @@ describe("level browser", () => {
     expect(screen.getByRole("navigation", { name: en["levels.pagination"] })).toBeInTheDocument();
   });
 
+  it("rates solved levels with stars derived from the best move count", async () => {
+    // Shortest solutions: starter-01 is 4 moves, starter-02 is 4, starter-03 is 5.
+    const entry = (bestMoves: number) => ({ bestMoves, completedAt: "2026-01-01T00:00:00.000Z", completions: 1 });
+    window.localStorage.setItem(
+      "carshift.progress",
+      JSON.stringify({
+        schemaVersion: 1,
+        levels: { "starter-01": entry(4), "starter-02": entry(9), "starter-03": entry(6) },
+      }),
+    );
+    window.location.hash = "#/levels";
+    render(<App />);
+    const results = await screen.findByRole("region", { name: en["levels.results"] });
+    const links = within(results).getAllByRole("link");
+    expect(links[0]).toHaveAccessibleName(/3 of 3 stars$/);
+    expect(links[1]).toHaveAccessibleName(/1 of 3 stars$/);
+    expect(links[2]).toHaveAccessibleName(/2 of 3 stars$/);
+    // An unsolved level carries no rating.
+    expect(links[3]).not.toHaveAccessibleName(/stars/);
+  });
+
   it("filters by difficulty, keeps level numbers, and writes the filter to the URL", async () => {
     window.location.hash = "#/levels";
     const user = userEvent.setup();
