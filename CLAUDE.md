@@ -1696,3 +1696,47 @@ anything under `src/services/cloud`.
 -   `firebase init` only writes `firebase.json`; Authentication and Firestore
     are applied by `firebase deploy` (the Firebase MCP tool `firebase_deploy`
     with `only: auth` or `firestore`).
+
+------------------------------------------------------------------------
+
+## 29. Achievements and Ordered Progression
+
+Owner decisions 2026-12-10. Decision record: `docs/decisions/0005-achievements-and-ordered-progression.md`.
+
+### Stars
+
+-   A finished level is rated 1-3 stars from the player's best move count (`src/game/rating/stars.ts`):
+    3 = the shortest solution, 2 = up to optimal + max(2, 30%), 1 = any clear. Stars are derived, never
+    stored, so there is no progress or cloud schema change.
+-   The level list cannot solve 290 levels, so every bundled level's shortest solution lives in the
+    generated `src/data/level-optimals.ts` (`node scripts/generate-level-optimals.mjs`, read from
+    `tests/goldens/goldens.json`). A test fails when it is stale. Rerun it after changing built-in levels.
+-   The solver's move count is no longer shown to the player; stars replace it.
+
+### Achievements
+
+-   About 50 achievements, defined as data in `src/game/achievements/catalog.ts` (pure, no React). Ids are
+    saved, so never rename one. Adding one means a catalog entry plus `ach.<id>.name` and `ach.<id>.desc` in
+    both locale files (a test checks both). Ladders (the same goal at rising levels) are listed in `LADDERS`
+    and shown as one card with levels.
+-   Most are derived from progress and star ratings, so players who already had progress earn them at once
+    (one summary toast). Run-based ones come from the `run` event reported by the game screen
+    (undos, hints, restarts, time of day); counters (`noHintRuns`, `noUndoRuns`, `friendHints`) only count
+    first clears of bundled levels so replays cannot farm them.
+-   Saved in `carshift.achievements` (`src/storage/achievement-repository.ts`): unlock times and counters only.
+    An unlock is never taken back.
+-   Cloud sync: an optional `achievements` field on `users/{uid}/sync/state`. Merge is the union of unlocks
+    (earliest time wins) and the larger counter (`mergeAchievements`). **`firestore.rules` must allow the
+    field before a build that writes it is live**: deploy the rules first (`firebase deploy --only firestore`).
+-   UI: `#/achievements`, a toast on any screen, a list in the completion dialog, a link in the personal area.
+    In Hebrew never force `dir="ltr"` around a translated "X מתוך Y" sentence; only bare numbers.
+
+### Ordered progression
+
+-   A bundled level opens only after the one before it is cleared (`src/game/progression/unlock.ts`). Derived
+    from progress, nothing stored. Cleared levels always stay open, even past a gap (progress from before the
+    rule). Custom maps are never locked.
+-   The level list shows open levels only, plus one greyed locked card for the next level. Counts, pages and
+    the difficulty filter cover open levels only, and a difficulty appears once one of its levels is open.
+    There is no "go to level" box.
+-   A direct link to a locked level shows a notice with a link to the level the player is up to.

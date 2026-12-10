@@ -1,5 +1,8 @@
 import { Icon } from "../../components/common/Icon";
 import { StarRating } from "../../components/common/StarRating";
+import { getAchievement } from "../../game/achievements";
+import type { MessageKey } from "../../i18n";
+import { AchievementBadge } from "../achievements/AchievementBadge";
 import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { useI18n } from "../../hooks/useI18n";
@@ -25,6 +28,8 @@ export interface CompletionDialogProps {
   newMovesRecord: boolean;
   /** This run set a new time record (or was the first timed clear). */
   newTimeRecord: boolean;
+  /** Ids of the achievements this run unlocked, listed under the stars. */
+  achievements?: string[];
   /** Id of the next level, or `undefined` after the last one. */
   nextLevelId?: string;
   /** True for a user-made map: the footer links to My Maps instead of the level list. */
@@ -101,6 +106,7 @@ export function CompletionDialog({
   newMovesRecord,
   newTimeRecord,
   nextLevelId,
+  achievements = [],
   custom = false,
   onReplay,
 }: CompletionDialogProps) {
@@ -190,6 +196,27 @@ export function CompletionDialog({
               ) : null}
             </div>
           </div>
+
+          {/* New achievements: a medal and a name each, with a way to the full list. */}
+          {achievements.length > 0 ? (
+            <div role="status" className="well flex flex-col gap-2 px-3 py-2.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("ach.complete")}</span>
+              <ul className="flex flex-col gap-2">
+                {achievements.map((id) => {
+                  const definition = getAchievement(id);
+                  return definition ? (
+                    <li key={id} className="flex items-center gap-3">
+                      <AchievementBadge icon={definition.icon} unlocked size={36} />
+                      <span className="flex min-w-0 flex-col leading-tight">
+                        <span className="font-display text-base font-black">{t(`ach.${id}.name` as MessageKey)}</span>
+                        <span className="text-xs text-muted">{t(`ach.${id}.desc` as MessageKey)}</span>
+                      </span>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </div>
+          ) : null}
 
           <div className="flex flex-col gap-1 text-center">
             <p className="font-semibold">{t("complete.moves", { n: moves })}</p>

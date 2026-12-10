@@ -7,7 +7,7 @@
  */
 
 /** Which kind of saved data changed. */
-export type ChangeArea = "progress" | "settings" | "hints" | "maps";
+export type ChangeArea = "progress" | "settings" | "hints" | "maps" | "achievements";
 
 /** One local change. */
 export interface LocalChange {

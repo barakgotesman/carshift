@@ -15,6 +15,23 @@ function fromTemplate(template: string): RegExp {
   return new RegExp(escaped.replace(/\{\w+\}/g, ".+"));
 }
 
+/**
+ * Saves progress with level 1 cleared, before the page loads, so level 2 is open (levels open in order).
+ *
+ * @param page - The Playwright page to seed.
+ */
+async function clearLevelOne(page: import("@playwright/test").Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "carshift.progress",
+      JSON.stringify({
+        schemaVersion: 1,
+        levels: { "starter-01": { bestMoves: 4, completedAt: "2026-12-01T10:00:00.000Z", completions: 1 } },
+      }),
+    );
+  });
+}
+
 test.describe("gameplay", () => {
   test("solves level 1 from the keyboard and shows the completion dialog", async ({ page }) => {
     await page.goto("/#/play/starter-01");
@@ -31,6 +48,7 @@ test.describe("gameplay", () => {
   });
 
   test("undo, redo and restart keep the move counter in step", async ({ page }) => {
+    await clearLevelOne(page);
     await page.goto("/#/play/starter-02");
     await page.getByRole("group", { name: en["game.boardLabel"] }).focus();
     const [first] = keyPlan(getLevelById("starter-02")!);
@@ -46,12 +64,14 @@ test.describe("gameplay", () => {
   });
 
   test("a hint names a vehicle to move", async ({ page }) => {
+    await clearLevelOne(page);
     await page.goto("/#/play/starter-02");
     await page.getByRole("button", { name: en["game.hint"] }).click();
     await expect(page.getByText(fromTemplate(en["game.hintMove"]))).toBeVisible();
   });
 
   test("dragging the board does not scroll the page", async ({ page }) => {
+    await clearLevelOne(page);
     await page.goto("/#/play/starter-02");
     const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible();

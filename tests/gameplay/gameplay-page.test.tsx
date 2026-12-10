@@ -53,10 +53,44 @@ describe("gameplay page", () => {
     // The keyboard plan steps one cell at a time, so the move count can exceed the optimum: only check a rating is shown.
     expect(within(dialog).getByRole("img", { name: /^[123] of 3 stars$/ })).toBeInTheDocument();
     expect(within(dialog).queryByText(/Solver's best/)).not.toBeInTheDocument();
+    // The very first clear unlocks an achievement, listed in the dialog (no separate toast on top of it).
+    expect(within(dialog).getByText(en["ach.complete"])).toBeInTheDocument();
+    expect(within(dialog).getByText(en["ach.first-escape.name"])).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: en["complete.next"] })).toBeInTheDocument();
   });
 
+  it("keeps a level locked until the one before it is cleared, and points to the level the player is up to", async () => {
+    window.location.hash = "#/play/starter-05";
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: en["game.lockedTitle"] })).toBeInTheDocument();
+    expect(screen.getByText("Clear level 1 first to open it.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to level 1" })).toHaveAttribute("href", "#/play/starter-01");
+    // The board never mounts for a locked level.
+    expect(screen.queryByRole("group", { name: en["game.boardLabel"] })).not.toBeInTheDocument();
+  });
+
+  it("lets a level that was cleared before the rule existed stay open, even past a gap", async () => {
+    window.localStorage.setItem(
+      "carshift.progress",
+      JSON.stringify({
+        schemaVersion: 1,
+        levels: { "starter-05": { bestMoves: 9, completedAt: "2026-12-01T10:00:00.000Z", completions: 1 } },
+      }),
+    );
+    window.location.hash = "#/play/starter-05";
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Level 5" })).toBeInTheDocument();
+  });
+
   it("supports undo and redo, and disables them at the ends of history", async () => {
+    // Level 2 is only open once level 1 is cleared.
+    window.localStorage.setItem(
+      "carshift.progress",
+      JSON.stringify({
+        schemaVersion: 1,
+        levels: { "starter-01": { bestMoves: 4, completedAt: "2026-12-01T10:00:00.000Z", completions: 1 } },
+      }),
+    );
     window.location.hash = "#/play/starter-02";
     const user = userEvent.setup();
     render(<App />);

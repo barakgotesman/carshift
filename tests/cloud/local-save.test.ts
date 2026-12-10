@@ -4,6 +4,7 @@ import { BUILT_IN_LEVELS } from "../../src/data/level-packs";
 import { readLocalSave, writeLocalSave } from "../../src/services/cloud/local-save";
 import { EMPTY_SAVE, type SaveData } from "../../src/services/cloud/snapshot";
 import { notifyLocalChange, onLocalChange, onRemoteApplied, withoutNotifications } from "../../src/storage/change-events";
+import { achievementRepository } from "../../src/storage/achievement-repository";
 import { hintRepository } from "../../src/storage/hint-repository";
 import { closeDbForTests, DB_NAME } from "../../src/storage/indexed-db";
 import { levelRepository } from "../../src/storage/level-repository";
@@ -142,6 +143,17 @@ describe("reading and writing this device's save", () => {
     await writeLocalSave(save, { uid: "me", at: at(7) });
     expect(await readLocalSave()).toEqual(save);
     expect(syncMetaRepository.load()).toMatchObject({ boundUid: "me", lastSyncAt: at(7) });
+  });
+
+  it("reads and writes achievements, and reports none while there are none", async () => {
+    expect((await readLocalSave()).achievements).toBeUndefined();
+    const achievements = { unlocked: { "first-escape": at(1) }, counters: { noHintRuns: 2 } };
+    await writeLocalSave({ ...EMPTY_SAVE, achievements });
+    expect(achievementRepository.load()).toEqual(achievements);
+    expect((await readLocalSave()).achievements).toEqual(achievements);
+    // A save without achievements leaves this device's own alone (like settings and hints).
+    await writeLocalSave(EMPTY_SAVE);
+    expect(achievementRepository.load()).toEqual(achievements);
   });
 
   it("removes maps the written save does not have", async () => {

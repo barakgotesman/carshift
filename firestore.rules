@@ -22,15 +22,17 @@ service cloud.firestore {
         && data.levelJson is string && data.levelJson.size() <= 65536;
     }
 
-    // The small document that holds progress, settings, hints and deletion records.
+    // The small document that holds progress, settings, hints, achievements and deletion records.
     match /users/{uid}/sync/state {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(
-          ['schemaVersion', 'progress', 'lastPlayed', 'settings', 'hints', 'deletedMaps'])
+          ['schemaVersion', 'progress', 'lastPlayed', 'settings', 'hints', 'achievements', 'deletedMaps'])
         && request.resource.data.schemaVersion == 1
         && request.resource.data.progress is map
-        && request.resource.data.deletedMaps is map;
+        && request.resource.data.deletedMaps is map
+        // Optional and added later: older saves have none. Unlock times and running totals only.
+        && (!('achievements' in request.resource.data) || request.resource.data.achievements is map);
     }
 
     // One document per saved map.

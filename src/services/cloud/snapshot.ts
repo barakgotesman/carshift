@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { MAX_HINTS, type HintStock } from "../../game/hints/hint-stock";
 import { validateLevel, type LevelDefinition } from "../../game/engine";
+import type { AchievementData } from "../../game/achievements/types";
+import { achievementDataSchema } from "../../storage/achievement-repository";
 import { validateSettings, type Settings } from "../../storage/settings-repository";
 
 /** Largest level text accepted from the cloud (a 6x6 map is well under 4 KB). */
@@ -39,6 +41,8 @@ export interface SaveData {
   settings?: { value: Settings; updatedAt: string };
   /** Hint allowance and when it last changed. Absent when the player never used a hint. */
   hints?: { stock: HintStock; updatedAt: string };
+  /** Unlocked achievements and running totals. Absent when the player never earned one. */
+  achievements?: AchievementData;
   /** Saved maps keyed by level id. */
   maps: Record<string, MapRecord>;
   /** Deletion records: map id to the time it was deleted, so a deleted map does not come back. */
@@ -80,6 +84,9 @@ const cloudStateSchema = z.object({
     })
     .optional(),
   deletedMaps: z.record(z.string().max(200), isoString).refine((r) => Object.keys(r).length <= 5_000),
+  // Optional and added later: older documents have none, and a damaged one is dropped (badges come
+  // back from the next check) rather than failing the whole save.
+  achievements: achievementDataSchema.optional().catch(undefined),
 });
 
 /** Shape of one `users/{uid}/maps/{id}` document. */
@@ -100,7 +107,7 @@ const cloudMapSchema = z.object({
 export function parseCloudState(raw: unknown): Omit<SaveData, "maps"> | undefined {
   const parsed = cloudStateSchema.safeParse(raw);
   if (!parsed.success) return undefined;
-  const { progress, lastPlayed, settings, hints, deletedMaps } = parsed.data;
+  const { progress, lastPlayed, settings, hints, deletedMaps, achievements } = parsed.data;
   const checkedSettings = settings ? validateSettings(settings.value) : undefined;
   return {
     progress,
@@ -108,6 +115,7 @@ export function parseCloudState(raw: unknown): Omit<SaveData, "maps"> | undefine
     ...(lastPlayed ? { lastPlayed } : {}),
     ...(settings && checkedSettings ? { settings: { value: checkedSettings, updatedAt: settings.updatedAt } } : {}),
     ...(hints ? { hints: { stock: { count: hints.count, anchorMs: hints.anchorMs }, updatedAt: hints.updatedAt } } : {}),
+    ...(achievements ? { achievements } : {}),
   };
 }
 
@@ -127,6 +135,7 @@ export function toCloudState(save: SaveData): Record<string, unknown> {
     ...(save.hints
       ? { hints: { count: save.hints.stock.count, anchorMs: save.hints.stock.anchorMs, updatedAt: save.hints.updatedAt } }
       : {}),
+    ...(save.achievements ? { achievements: save.achievements } : {}),
   };
 }
 

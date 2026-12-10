@@ -1,3 +1,4 @@
+import type { AchievementData } from "../../game/achievements/types";
 import { EPOCH_ISO, type MapRecord, type ProgressEntry, type SaveData } from "./snapshot";
 
 /** How long a deletion record is kept before it is dropped (180 days). */
@@ -34,6 +35,29 @@ export function mergeProgressEntry(a: ProgressEntry, b: ProgressEntry): Progress
     completions: Math.max(a.completions, b.completions),
     ...(times.length > 0 ? { bestTimeMs: Math.min(...times) } : {}),
   };
+}
+
+/**
+ * Combines the achievements of both sides: every unlock from either side is kept (with its
+ * earliest time) and every running total takes the larger value, so nothing earned is ever lost
+ * and the order of the arguments does not matter.
+ *
+ * @param a - Achievements from one side, if any.
+ * @param b - Achievements from the other side, if any.
+ * @returns The combined achievements, or `undefined` when neither side has any.
+ */
+export function mergeAchievements(a: AchievementData | undefined, b: AchievementData | undefined): AchievementData | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const unlocked: Record<string, string> = { ...a.unlocked };
+  for (const [id, at] of Object.entries(b.unlocked)) {
+    const existing = unlocked[id];
+    // The earlier unlock is the true one: the same badge reached on two devices is one badge.
+    if (existing === undefined || isLater(existing, at)) unlocked[id] = at;
+  }
+  const counters: Record<string, number> = { ...a.counters };
+  for (const [name, value] of Object.entries(b.counters)) counters[name] = Math.max(counters[name] ?? 0, value);
+  return { unlocked, counters };
 }
 
 /**
@@ -133,6 +157,7 @@ export function mergeSaves(a: SaveData, b: SaveData, nowMs: number = Date.now())
   const lastPlayed = newest(a.lastPlayed, b.lastPlayed, (value) => value.at);
   const settings = newest(a.settings, b.settings, (value) => value.updatedAt);
   const hints = newest(a.hints, b.hints, (value) => value.updatedAt);
+  const achievements = mergeAchievements(a.achievements, b.achievements);
   const { maps, deletedMaps } = mergeMaps(a.maps, b.maps, mergeTombstones(a.deletedMaps, b.deletedMaps, nowMs));
 
   return {
@@ -142,6 +167,7 @@ export function mergeSaves(a: SaveData, b: SaveData, nowMs: number = Date.now())
     ...(lastPlayed ? { lastPlayed } : {}),
     ...(settings ? { settings } : {}),
     ...(hints ? { hints } : {}),
+    ...(achievements ? { achievements } : {}),
   };
 }
 

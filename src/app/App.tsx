@@ -1,5 +1,6 @@
 import { RouterProvider } from "react-router-dom";
 import { CLOUD_AVAILABLE, loadCloudBackend } from "../services/cloud/load-backend";
+import { AchievementProvider } from "./providers/AchievementProvider";
 import { CloudSyncProvider } from "./providers/CloudSyncProvider";
 import { I18nProvider } from "./providers/I18nProvider";
 import { ProgressProvider } from "./providers/ProgressProvider";
@@ -20,7 +21,9 @@ export function App() {
         <SoundSync />
         <CloudSyncProvider available={CLOUD_AVAILABLE} loadBackend={loadCloudBackend}>
           <ProgressProvider>
-            <RouterProvider router={router} />
+            <AchievementProvider>
+              <RouterProvider router={router} />
+            </AchievementProvider>
           </ProgressProvider>
         </CloudSyncProvider>
       </I18nProvider>

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AchievementProvider } from "../../src/app/providers/AchievementProvider";
 import { CloudSyncProvider } from "../../src/app/providers/CloudSyncProvider";
 import { I18nProvider } from "../../src/app/providers/I18nProvider";
 import { ProgressProvider } from "../../src/app/providers/ProgressProvider";
@@ -59,12 +60,14 @@ function Everything({
       <I18nProvider>
         <CloudSyncProvider available={available} loadBackend={async () => made.backend}>
           <ProgressProvider>
-            <MemoryRouter>
-              <Routes>
-                <Route path="/" element={children} />
-                <Route path="/me" element={<p>personal area</p>} />
-              </Routes>
-            </MemoryRouter>
+            <AchievementProvider>
+              <MemoryRouter>
+                <Routes>
+                  <Route path="/" element={children} />
+                  <Route path="/me" element={<p>personal area</p>} />
+                </Routes>
+              </MemoryRouter>
+            </AchievementProvider>
           </ProgressProvider>
         </CloudSyncProvider>
       </I18nProvider>

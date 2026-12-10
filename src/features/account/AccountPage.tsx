@@ -3,6 +3,8 @@ import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
 import { UserAvatar } from "../../components/common/UserAvatar";
 import { BUILT_IN_LEVELS } from "../../data/level-packs";
+import { ACHIEVEMENTS } from "../../game/achievements";
+import { useAchievements } from "../../hooks/useAchievements";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
@@ -39,10 +41,18 @@ export function AccountPage() {
   const { t, language } = useI18n();
   const { signedIn, profile, signIn } = useCloudSync();
   const { progress } = useProgress();
+  const { data: achievements } = useAchievements();
+  const earned = ACHIEVEMENTS.filter((definition) => achievements.unlocked[definition.id] !== undefined).length;
   const solved = BUILT_IN_LEVELS.filter((level) => progress[level.id]).length;
   const since = signedIn && profile?.memberSince ? formatMemberSince(profile.memberSince, language) : "";
   /** Small rounded label used for the facts under the name. */
   const chip = "inline-flex items-center gap-1.5 rounded-full bg-paper/10 px-3 py-1 text-xs font-bold";
+  /** Link into the achievements page, with how many are earned (numbers stay left-to-right). */
+  const achievementsLink = (
+    <PlateKey to="/achievements" tone="paper" size="sm" icon="star" className="w-fit">
+      {t("ach.view")} <span dir="ltr" className="tabular-nums">{earned}/{ACHIEVEMENTS.length}</span>
+    </PlateKey>
+  );
   return (
     <div className="flex flex-col gap-6 pt-1">
       <div className="flex flex-col gap-4">
@@ -76,6 +86,7 @@ export function AccountPage() {
               <div className="max-w-sm">
                 <LedMeter value={solved} max={BUILT_IN_LEVELS.length} label={t("levels.overall", { done: solved, total: BUILT_IN_LEVELS.length })} />
               </div>
+              {achievementsLink}
             </div>
           </>
         ) : (
@@ -96,6 +107,7 @@ export function AccountPage() {
                   {t("cloud.signIn")}
                 </span>
               </PlateKey>
+              {achievementsLink}
             </div>
           </>
         )}

@@ -1,4 +1,6 @@
+import { EMPTY_ACHIEVEMENTS } from "../../game/achievements/types";
 import { FULL_HINT_STOCK } from "../../game/hints/hint-stock";
+import { achievementRepository } from "../../storage/achievement-repository";
 import { hintRepository } from "../../storage/hint-repository";
 import { levelRepository } from "../../storage/level-repository";
 import { notifyRemoteApplied, withoutNotifications } from "../../storage/change-events";
@@ -28,10 +30,14 @@ export async function readLocalSave(): Promise<SaveData> {
   const maps: Record<string, MapRecord> = {};
   for (const record of records) maps[record.id] = { source: record.source, savedAt: record.savedAt, level: record.level };
 
+  // Only report achievements once there are some, so a new device still looks empty to the sign-in check.
+  const achievements = achievementRepository.isEmpty() ? undefined : achievementRepository.load();
+
   return {
     progress,
     maps,
     deletedMaps: meta.deletedMaps,
+    ...(achievements ? { achievements } : {}),
     ...(lastPlayedId ? { lastPlayed: { levelId: lastPlayedId, at: meta.stamps.lastPlayed ?? EPOCH_ISO } } : {}),
     ...(meta.stamps.settings ? { settings: { value: settingsRepository.load(), updatedAt: meta.stamps.settings } } : {}),
     ...(meta.stamps.hints ? { hints: { stock: hintRepository.load(), updatedAt: meta.stamps.hints } } : {}),
@@ -68,6 +74,7 @@ export async function writeLocalSave(save: SaveData, binding?: { uid: string; at
 
     if (save.settings) settingsRepository.save(save.settings.value);
     if (save.hints) hintRepository.save(save.hints.stock);
+    if (save.achievements) achievementRepository.replaceAll(save.achievements);
 
     const meta = syncMetaRepository.load();
     syncMetaRepository.save({
@@ -96,6 +103,7 @@ export async function clearLocalSave(): Promise<void> {
     for (const record of await levelRepository.listRecords()) await levelRepository.delete(record.id);
     settingsRepository.save(DEFAULT_SETTINGS);
     hintRepository.save(FULL_HINT_STOCK);
+    achievementRepository.replaceAll(EMPTY_ACHIEVEMENTS);
     syncMetaRepository.clear();
   });
   notifyRemoteApplied();

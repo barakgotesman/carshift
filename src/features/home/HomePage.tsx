@@ -3,7 +3,9 @@ import { Icon } from "../../components/common/Icon";
 import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
 import { BUILT_IN_LEVELS, getContinueLevel } from "../../data/level-packs";
+import { ACHIEVEMENTS } from "../../game/achievements";
 import type { LevelDefinition } from "../../game/engine";
+import { useAchievements } from "../../hooks/useAchievements";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
@@ -59,6 +61,8 @@ export function HomePage() {
   const { t } = useI18n();
   const { progress, lastPlayed } = useProgress();
   const { available: cloudAvailable } = useCloudSync();
+  const { data: achievements } = useAchievements();
+  const earned = ACHIEVEMENTS.filter((definition) => achievements.unlocked[definition.id] !== undefined).length;
   const hasProgress = lastPlayed !== undefined || Object.keys(progress).length > 0;
   // With saved progress the primary action resumes; otherwise it starts level 1.
   const target = hasProgress
@@ -122,6 +126,12 @@ export function HomePage() {
         <li className="flex">
           <PlateKey to="/settings" tone="night" size="md" icon="settings" className="w-full">
             {t("home.settings")}
+          </PlateKey>
+        </li>
+        <li className="col-span-2 flex">
+          <PlateKey to="/achievements" tone="paper" size="md" icon="star" className="w-full">
+            {/* The count is a number: keep it left-to-right in Hebrew. */}
+            {t("home.achievements")} <span dir="ltr">({earned}/{ACHIEVEMENTS.length})</span>
           </PlateKey>
         </li>
       </ul>

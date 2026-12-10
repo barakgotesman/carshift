@@ -7,8 +7,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DIFFICULTY_ORDER, getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
+import { BUILT_IN_LEVELS, DIFFICULTY_ORDER, getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
 import { LEVEL_OPTIMALS } from "../../data/level-optimals";
+import { useAchievements } from "../../hooks/useAchievements";
+import { frontierIndex, isLevelUnlocked } from "../../game/progression/unlock";
 import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import {
@@ -47,6 +49,8 @@ interface RunResult extends RunComparison {
   bestMoves: number;
   /** Player's fastest time after this run. */
   bestTimeMs: number;
+  /** Achievements this run unlocked (ids), for the completion dialog. */
+  achievements: string[];
 }
 
 /** Hint search limits: small so a hint always arrives quickly. */
@@ -61,6 +65,7 @@ const HINT_BUDGET = { maxVisitedStates: 200_000, timeLimitMs: 3_000 } as const;
 export function GameplayPage() {
   const { levelId } = useParams();
   const { t } = useI18n();
+  const { loaded, progress } = useProgress();
   const builtIn = levelId ? getLevelById(levelId) : undefined;
   // Maps from My Maps live in IndexedDB, so they resolve asynchronously.
   const [stored, setStored] = useState<{ id: string; level?: LevelDefinition } | null>(null);
@@ -83,6 +88,28 @@ export function GameplayPage() {
   const loading = !builtIn && stored?.id !== levelId;
   const level = builtIn ?? (stored && stored.id === levelId ? stored.level : undefined);
   if (loading) return <p className="py-10">…</p>;
+  // Ordered progression: a bundled level opens only once the one before it is cleared. Wait for the saved
+  // progress first, so a level that is really open is not shown as locked for a moment.
+  if (builtIn && !loaded) return <p className="py-10">…</p>;
+  if (builtIn) {
+    const completed = new Set(Object.keys(progress));
+    if (!isLevelUnlocked(BUILT_IN_LEVELS, completed, builtIn.id)) {
+      const upTo = BUILT_IN_LEVELS[Math.min(frontierIndex(BUILT_IN_LEVELS, completed), BUILT_IN_LEVELS.length - 1)]!;
+      const upToNumber = getLevelNumber(upTo.id);
+      return (
+        <div role="status" className="flex flex-col items-start gap-4 py-10">
+          <h1 className="font-display text-2xl font-black uppercase">{t("game.lockedTitle")}</h1>
+          <p>{t("game.lockedBody", { m: upToNumber })}</p>
+          <PlateKey to={`/play/${upTo.id}`} tone="orange" icon="play">
+            {t("game.lockedGo", { m: upToNumber })}
+          </PlateKey>
+          <Link to="/levels" className="font-semibold text-sun underline underline-offset-4">
+            {t("game.levels")}
+          </Link>
+        </div>
+      );
+    }
+  }
   if (!level) {
     return (
       <div className="flex flex-col items-start gap-4 py-10">
@@ -109,6 +136,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const reducedMotion = useReducedMotion();
   const { markPlayed, recordCompletion, progress } = useProgress();
   const { settings } = useSettings();
+  const { report: reportAchievement } = useAchievements();
   const hints = useHints();
   // Phones up to 419 px wide cannot fit level info and stats side by side at full size, so the
   // digits shrink a little and the decorative difficulty squares (the text says it too) are hidden.
@@ -126,6 +154,10 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   // The clock and the board stay on hold while the game is paused or the question is open.
   const holding = paused || choosing;
   const [result, setResult] = useState<RunResult | null>(null);
+  // What the player used during this attempt, for the achievements. A restart begins a new attempt, so
+  // undos and hints reset with it; restarts keep counting. A play picked up from a save cannot say what
+  // was used before, so it is marked "resumed" until the player starts fresh.
+  const assist = useRef({ undos: 0, hints: 0, restarts: 0, resumed: restored !== undefined });
   // Latest saved progress, read when a run finishes (before it is recorded).
   const progressRef = useRef(progress);
   useEffect(() => {
@@ -369,6 +401,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
       return;
     }
     setHint({ move, key });
+    assist.current.hints += 1;
     playSound("hint");
     setMessage(t("game.hintMove", { name: nameOf(move.vehicleId) }));
   };
@@ -381,7 +414,12 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const runHistory = (type: "undo" | "redo" | "restart") => {
     dispatch({ type });
     // Restarting begins a fresh timed attempt; undo and redo keep the clock going.
-    if (type === "restart") watch.reset();
+    if (type === "restart") {
+      watch.reset();
+      assist.current = { undos: 0, hints: 0, restarts: assist.current.restarts + 1, resumed: false };
+    } else if (type === "undo") {
+      assist.current.undos += 1;
+    }
     setResult(null);
     // The control deck is exempt from the global click sound, so history keys click here.
     playSound("ui-click");
@@ -502,8 +540,25 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             const timeMs = Math.round(watch.read());
             const previous = progressRef.current[level.id];
             const comparison = compareRun(previous, present.moveCount, timeMs);
+            // Report before the result is shown, so the dialog can list what this run unlocked.
+            const unlockedNow = reportAchievement(
+              {
+                type: "run",
+                levelId: level.id,
+                custom,
+                moves: present.moveCount,
+                timeMs,
+                ...(optimal !== undefined ? { optimal } : {}),
+                ...assist.current,
+                firstClear: !previous,
+                at: new Date(),
+              },
+              // The completion dialog lists them itself, so no toast on top of it.
+              { toast: false },
+            );
             setResult({
               ...comparison,
+              achievements: unlockedNow,
               moves: present.moveCount,
               timeMs,
               bestMoves: Math.min(previous?.bestMoves ?? present.moveCount, present.moveCount),
@@ -609,6 +664,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
                 // A true fresh start: the saved history goes too (a plain restart would keep it for undo).
                 dispatch({ type: "reset" });
                 watch.reset();
+                assist.current = { undos: 0, hints: 0, restarts: assist.current.restarts, resumed: false };
                 setResult(null);
                 setCelebrated(false);
                 setSelectedId(null);
@@ -645,6 +701,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           newMovesRecord={result.newMovesRecord}
           newTimeRecord={result.newTimeRecord}
           optimal={LEVEL_OPTIMALS[level.id] ?? optimal}
+          achievements={result.achievements}
           nextLevelId={nextLevel?.id}
           custom={custom}
           onReplay={() => runHistory("restart")}

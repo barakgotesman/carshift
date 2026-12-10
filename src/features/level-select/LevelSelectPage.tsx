@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { BoardThumb } from "../../components/common/BoardThumb";
 import { Icon } from "../../components/common/Icon";
 import { LedMeter } from "../../components/common/LedMeter";
@@ -9,6 +9,7 @@ import { SegmentDisplay } from "../../components/common/SegmentDisplay";
 import { StarRating } from "../../components/common/StarRating";
 import { LEVEL_OPTIMALS } from "../../data/level-optimals";
 import { BUILT_IN_LEVELS, DIFFICULTY_ORDER } from "../../data/level-packs";
+import { frontierIndex, isLevelUnlocked } from "../../game/progression/unlock";
 import { starsFor } from "../../game/rating/stars";
 import { useI18n } from "../../hooks/useI18n";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -39,8 +40,8 @@ const STATUSES: { value: StatusFilter; label: MessageKey }[] = [
 
 /**
  * Browses the bundled levels one page at a time. A pack can hold thousands of
- * levels, so the list is filtered by difficulty and progress, paged, and can
- * jump straight to a level number. The filter and page live in the URL, so
+ * levels, so the list is filtered by difficulty and progress and paged. The
+ * filter and page live in the URL, so
  * coming back from a level returns to the same page. Each card is a small
  * picture of its board; finished levels show a check and best move count
  * (a shape cue, not colour alone).
@@ -52,17 +53,37 @@ export function LevelSelectPage() {
   const { progress } = useProgress();
   // Phones get a shorter page bar (see pageSlots); 40rem is Tailwind's sm breakpoint.
   const compactPager = useMediaQuery("(max-width: 639px)");
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const resultsRef = useRef<HTMLElement>(null);
-  const [goTo, setGoTo] = useState("");
-  const [goToError, setGoToError] = useState("");
 
   const filter = useMemo(() => parseFilter(params), [params]);
-  const matching = useMemo(() => filterLevels(NUMBERED, filter, progress), [filter, progress]);
-  const counts = useMemo(() => countByBand(NUMBERED, filter.status, progress), [filter.status, progress]);
+  // Levels open in order (see game/progression): everything up to the first uncleared level, plus anything
+  // already cleared. Locked levels are not listed at all, so every count and page below covers open levels only.
+  const completedIds = useMemo(() => new Set(Object.keys(progress)), [progress]);
+  const available = useMemo(
+    () => NUMBERED.filter(({ level }) => isLevelUnlocked(BUILT_IN_LEVELS, completedIds, level.id)),
+    [completedIds],
+  );
+  const matching = useMemo(() => filterLevels(available, filter, progress), [available, filter, progress]);
+  const counts = useMemo(() => countByBand(available, filter.status, progress), [available, filter.status, progress]);
   const page = paginate(matching, filter.page);
   const solved = BUILT_IN_LEVELS.filter((level) => progress[level.id]).length;
+  const frontier = frontierIndex(BUILT_IN_LEVELS, completedIds);
+  // Number of the level the player is up to (what a locked level asks them to clear first).
+  const upToNumber = Math.min(frontier, BUILT_IN_LEVELS.length - 1) + 1;
+  const hiddenCount = BUILT_IN_LEVELS.length - available.length;
+  // Only the very next locked level is shown (grey, with a padlock) as a goal; everything after it stays hidden.
+  const nextLocked = useMemo(
+    () => NUMBERED.find(({ level }) => !isLevelUnlocked(BUILT_IN_LEVELS, completedIds, level.id)),
+    [completedIds],
+  );
+  // It belongs at the end of the list, and only where the filters could have shown it: its own difficulty
+  // (or all) and not under "Done", since it is not cleared.
+  const showNextLocked =
+    nextLocked !== undefined &&
+    page.page === page.pageCount &&
+    (filter.band === "all" || filter.band === nextLocked.level.difficulty) &&
+    filter.status !== "done";
   const filtered = filter.band !== "all" || filter.status !== "all";
 
   // After a page change, bring the top of the results into view (not on first load).
@@ -80,23 +101,6 @@ export function LevelSelectPage() {
    */
   const update = (change: Partial<LevelFilter>) => {
     setParams(filterToParams({ ...filter, page: 1, ...change }), { replace: true });
-  };
-
-  /**
-   * Opens the level with the typed number, if there is one.
-   *
-   * @param event - Form submit event.
-   */
-  const jump = (event: FormEvent) => {
-    event.preventDefault();
-    const n = Number.parseInt(goTo, 10);
-    const target = Number.isInteger(n) ? NUMBERED[n - 1] : undefined;
-    if (!target) {
-      setGoToError(t("levels.goToMissing", { n: goTo.trim() || "?" }));
-      return;
-    }
-    setGoToError("");
-    navigate(`/play/${target.level.id}`);
   };
 
   return (
@@ -118,6 +122,8 @@ export function LevelSelectPage() {
         </div>
         {/* The intro repeats what the screen already shows; phones skip it to keep the list close to the top. */}
         <p className="hidden text-muted sm:block">{t("levels.intro")}</p>
+        {/* Levels open one after another; say how many are still to come while there are any. */}
+        {hiddenCount > 0 ? <p className="text-sm font-semibold text-muted">{t("levels.lockedHint", { n: hiddenCount })}</p> : null}
         <LedMeter
           value={solved}
           max={BUILT_IN_LEVELS.length}
@@ -153,7 +159,10 @@ export function LevelSelectPage() {
               aria-label={t("levels.band")}
               className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap lg:mx-0 lg:flex-col lg:overflow-visible lg:p-0"
             >
-              {(["all", ...DIFFICULTY_ORDER] as const).map((band) => (
+              {(["all", ...DIFFICULTY_ORDER] as const)
+                // A difficulty appears once one of its levels is open (or while it is the selected filter).
+                .filter((band) => band === "all" || counts[band] > 0 || filter.band === band)
+                .map((band) => (
                 <PlateKey
                   key={band}
                   size="sm"
@@ -167,33 +176,6 @@ export function LevelSelectPage() {
                 </PlateKey>
               ))}
             </div>
-          </Plate>
-
-          <Plate title={t("levels.goTo")} titleClassName="sr-only sm:not-sr-only" compact>
-            <form onSubmit={jump} className="flex flex-col gap-2">
-              <div className="flex gap-2">
-                <input
-                  value={goTo}
-                  onChange={(e) => {
-                    setGoTo(e.target.value);
-                    setGoToError("");
-                  }}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={6}
-                  aria-label={t("levels.goTo")}
-                  // A number is code-like text; keep it left-to-right even in Hebrew.
-                  dir="ltr"
-                  className="well min-h-12 min-w-0 flex-1 px-3 text-base font-normal"
-                />
-                <PlateKey tone="blue" size="sm" type="submit">
-                  {t("levels.goToButton")}
-                </PlateKey>
-              </div>
-              <p role="status" className={goToError ? "text-sm font-semibold" : "sr-only"}>
-                {goToError}
-              </p>
-            </form>
           </Plate>
         </aside>
 
@@ -245,6 +227,32 @@ export function LevelSelectPage() {
                   </li>
                 );
               })}
+              {showNextLocked && nextLocked ? (
+                <li key={`locked-${nextLocked.level.id}`}>
+                  {/* Not a link: it cannot be opened yet. Greyed with a padlock, and its name says what unlocks it. */}
+                  <div
+                    role="img"
+                    aria-label={t("levels.lockedCard", { n: nextLocked.number, m: upToNumber })}
+                    className="plate plate-night flex h-full flex-col gap-1.5 p-1.5 opacity-60 sm:gap-2 sm:p-2.5"
+                  >
+                    <BoardThumb level={nextLocked.level} className="w-full opacity-50 grayscale" />
+                    <span className="well flex items-center justify-between px-1.5 py-1 sm:px-2">
+                      <SegmentDisplay
+                        value={nextLocked.number}
+                        digits={Math.max(2, String(nextLocked.number).length)}
+                        tone="paper"
+                        height={22}
+                      />
+                      <span aria-hidden="true" className="text-muted">
+                        <Icon name="lock" size={16} />
+                      </span>
+                    </span>
+                    <span className="mt-auto truncate px-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-muted sm:text-xs sm:tracking-wider">
+                      {t(`difficulty.${nextLocked.level.difficulty}` as const)}
+                    </span>
+                  </div>
+                </li>
+              ) : null}
             </ul>
           )}
 

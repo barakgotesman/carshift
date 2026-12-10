@@ -1,5 +1,6 @@
 import { Outlet, useMatch } from "react-router-dom";
 import { CloudDialogs } from "../../features/cloud/CloudDialogs";
+import { AchievementToast } from "../../features/achievements/AchievementToast";
 import { FriendHintToast } from "../../features/friend-hints/FriendHintToast";
 import { useI18n } from "../../hooks/useI18n";
 import { StorageNotice } from "../feedback/StorageNotice";
@@ -40,6 +41,8 @@ export function AppShell() {
       <CloudDialogs />
       {/* "A friend gave you a hint" can arrive while any screen is open, the game included. */}
       <FriendHintToast />
+      {/* New achievements can unlock on any screen, the game included. */}
+      <AchievementToast />
     </div>
   );
 }
