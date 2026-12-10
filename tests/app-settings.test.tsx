@@ -40,7 +40,7 @@ describe("settings and progress in the app", () => {
     );
     render(<App />);
     // Level 1 is finished, so Continue skips ahead to the first unfinished level.
-    const cont = await screen.findByRole("link", { name: en["home.continue"] });
+    const cont = await screen.findByRole("link", { name: "Continue level 2" });
     expect(cont).toHaveAttribute("href", "#/play/starter-02");
     window.location.hash = "#/levels";
     const done = await screen.findByRole("link", { name: /Play level 1.*Solved, best 4 moves. 3 of 3 stars$/ });

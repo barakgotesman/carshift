@@ -2,7 +2,7 @@ import { BoardThumb, type LaneSlide } from "../../components/common/BoardThumb";
 import { Icon } from "../../components/common/Icon";
 import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
-import { BUILT_IN_LEVELS, getContinueLevel } from "../../data/level-packs";
+import { BUILT_IN_LEVELS, getContinueLevel, getLevelNumber } from "../../data/level-packs";
 import { ACHIEVEMENTS } from "../../game/achievements";
 import type { LevelDefinition } from "../../game/engine";
 import { useAchievements } from "../../hooks/useAchievements";
@@ -72,8 +72,8 @@ export function HomePage() {
 
   return (
     // Wide screens: header, hero and footer together are exactly one viewport tall, so there is no
-    // scrolling. The 1.5rem is the page's bottom padding. The hero plate fills the height and its board scales to fit.
-    <div className="flex flex-col gap-5 pt-1 lg:grid lg:h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-1.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:gap-10 lg:pt-0">
+    // scrolling. The 3rem is the page's top and bottom padding (1.5rem each). The hero plate fills the height and its board scales to fit.
+    <div className="flex flex-col gap-5 pt-1 lg:grid lg:h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:gap-10 lg:pt-0">
       <section className="plate plate-night bolts flex flex-col gap-4 p-5 lg:min-h-0 lg:gap-5 lg:p-7">
         <div className="lg:flex lg:min-h-0 lg:flex-1 lg:items-center lg:justify-center">
           <BoardThumb level={HERO_LEVEL} slides={HERO_SLIDES} animateGate className="mx-auto w-full max-w-[22rem] lg:mx-0 lg:h-full lg:w-auto lg:max-w-full" />
@@ -97,7 +97,7 @@ export function HomePage() {
       <section className="rise-in flex flex-col gap-4" style={{ "--delay": "0.05s" } as React.CSSProperties}>
         {target ? (
           <PlateKey to={`/play/${target.id}`} tone="orange" size="lg" icon="play" className="w-full">
-            {t(hasProgress ? "home.continue" : "home.play")}
+            {hasProgress ? t("home.continueLevel", { n: getLevelNumber(target.id) }) : t("home.play")}
           </PlateKey>
         ) : null}
         <LedMeter

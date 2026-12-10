@@ -64,7 +64,7 @@
   "complete.replay": "Replay",
   "complete.levels": "All levels",
   "complete.allDone": "You've cleared every level in this pack!",
-  "home.continue": "Continue",
+  "home.continueLevel": "Continue level {n}",
   "settings.title": "Settings",
   "settings.sound": "Sound effects",
   "settings.volume": "Volume",

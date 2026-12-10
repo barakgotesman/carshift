@@ -64,7 +64,7 @@
   "complete.replay": "שוב",
   "complete.levels": "כל השלבים",
   "complete.allDone": "פניתם את הדרך בכל השלבים בחבילה הזו!",
-  "home.continue": "להמשיך",
+  "home.continueLevel": "להמשיך שלב {n}",
   "settings.title": "הגדרות",
   "settings.sound": "אפקטי קול",
   "settings.volume": "עוצמת קול",

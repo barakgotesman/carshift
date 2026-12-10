@@ -33,7 +33,7 @@ export function AppShell() {
       </a>
       {playing ? <GameHeader /> : <SiteHeader showLanguage={onHome} />}
       <StorageNotice />
-      <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-6xl px-3 lg:px-6" : "max-w-3xl px-4 pb-10 lg:max-w-6xl lg:px-8 lg:pb-6"}`}>
+      <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-6xl px-3 lg:px-6" : "max-w-3xl px-4 pb-10 pt-4 lg:max-w-6xl lg:px-8 lg:pb-6 lg:pt-6"}`}>
         <Outlet />
       </main>
       {playing ? <GameFooter /> : <SiteFooter />}
