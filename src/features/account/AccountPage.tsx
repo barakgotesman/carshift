@@ -4,8 +4,7 @@ import { PlateKey } from "../../components/common/PlateKey";
 import { UserAvatar } from "../../components/common/UserAvatar";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
-import { FriendHintCard } from "../level-select/FriendHintCard";
-import { HintsStatus } from "../level-select/HintsStatus";
+import { HintsPanel } from "../level-select/HintsPanel";
 import { CloudSavePanel } from "../settings/CloudSavePanel";
 
 /**
@@ -63,10 +62,7 @@ export function AccountPage() {
             </div>
           </Plate>
         ) : null}
-        <Plate title={t("account.hintsTitle")}>
-          <HintsStatus />
-        </Plate>
-        <FriendHintCard alwaysOpen />
+        <HintsPanel alwaysOpen />
         {signedIn ? (
           <CloudSavePanel hideIdentity />
         ) : (

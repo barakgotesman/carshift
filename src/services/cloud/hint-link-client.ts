@@ -24,10 +24,38 @@ export type GiveHintResult =
   | "failed";
 
 const giftReply = z.object({ result: z.enum(["sent", "already-helped", "limit-reached", "own-link"]) });
+const checkReply = z.object({ result: z.enum(["can-give", "already-helped", "limit-reached", "own-link"]) });
 const linkReply = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{22}$/) });
 
 /** The function used to call the server; replaceable in tests. */
 export type Fetcher = (input: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * Asks, without recording anything, whether this friend could give a hint right now. The help page
+ * calls it on load so "you already helped" is shown before the card is offered, not after a press.
+ *
+ * @param token - The token from the link.
+ * @param idToken - The visitor's sign-in token when they have one (lets the server say "this is your own link").
+ * @param fetcher - The network call (defaults to `fetch`).
+ * @returns `can-give` when a press would work, the reason when it would not, or `failed` when the
+ *   server could not be reached (the page then still offers the card, because the press is checked again).
+ */
+export async function checkHint(token: string, idToken?: string, fetcher: Fetcher = fetch): Promise<GiveHintResult | "can-give"> {
+  try {
+    const response = await fetcher("/api/hint-gift", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(idToken ? { authorization: `Bearer ${idToken}` } : {}) },
+      body: JSON.stringify({ token, check: true }),
+    });
+    if (response.status === 404) return "invalid-link";
+    if (response.status === 429) return "rate-limited";
+    if (!response.ok) return "failed";
+    const parsed = checkReply.safeParse(await response.json());
+    return parsed.success ? parsed.data.result : "failed";
+  } catch {
+    return "failed";
+  }
+}
 
 /**
  * Records one hint from a friend for the owner of a link.
@@ -87,6 +115,34 @@ export async function fetchHintLinkToken(idToken: string, rotate = false, fetche
  */
 export function hintLinkUrl(location: { origin: string; pathname: string }, token: string): string {
   return `${location.origin}${location.pathname}#/help/${token}`;
+}
+
+/**
+ * Builds the WhatsApp "send this text" address (opens the app on phones and WhatsApp Web on desktop).
+ *
+ * @param url - The hint link.
+ * @param message - The request text that goes before the link.
+ * @returns A `https://wa.me/?text=...` address with the message and link together.
+ */
+export function whatsappHintUrl(url: string, message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(`${message}\n${url}`)}`;
+}
+
+/**
+ * Copies the request message and the link to the clipboard together, so one paste into any chat
+ * app sends both.
+ *
+ * @param url - The hint link.
+ * @param message - The request text that goes before the link.
+ * @returns True when the clipboard accepted it.
+ */
+export async function copyHintLink(url: string, message: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(`${message}\n${url}`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -35,7 +35,7 @@ class FakeGiftDb implements GiftDb {
     ["other-token", "someone"],
   ]);
   /** Counts of expensive calls, to prove cheap rejections never reach the database. */
-  calls = { ip: 0, find: 0, record: 0 };
+  calls = { ip: 0, find: 0, record: 0, peek: 0 };
 
   async hitIpLimit(ipKey: string, nowMs: number) {
     this.calls.ip += 1;
@@ -62,6 +62,14 @@ class FakeGiftDb implements GiftDb {
       this.visitors.set(input.visitorKey, input.nowMs);
     }
     return outcome;
+  }
+  async peekGift(input: { ownerUid: string; visitorKey: string; nowMs: number }): Promise<GiftOutcome> {
+    this.calls.peek += 1;
+    return decideGift({
+      visitorLastGiftMs: this.visitors.get(input.visitorKey),
+      giftsInWindow: this.gifts.filter((g) => g.ownerUid === input.ownerUid && input.nowMs - g.at < FRIEND_HINT_WINDOW_MS).length,
+      nowMs: input.nowMs,
+    });
   }
   async verifyIdToken(idToken: string) {
     return this.tokens.get(idToken);
@@ -168,6 +176,38 @@ describe("giving a hint", () => {
   });
 });
 
+describe("checking before the press", () => {
+  /** A read-only check from one address. */
+  const check = (t: ReturnType<typeof setup>, ip: string, authorization: string | null = null) =>
+    handleGift(t.env, { bodyText: JSON.stringify({ token: TOKEN, check: true }), ip, authorization }, new MemoryLimiter());
+
+  it("says can-give for a new friend and writes nothing", async () => {
+    const t = setup();
+    expect((await check(t, "1.1.1.1")).body).toEqual({ result: "can-give" });
+    expect(t.db.gifts).toHaveLength(0);
+    expect(t.db.calls.record).toBe(0);
+  });
+
+  it("says already-helped to a friend who gave a hint, before they press again", async () => {
+    const t = setup();
+    await t.visit("1.1.1.1");
+    expect((await check(t, "1.1.1.1")).body).toEqual({ result: "already-helped" });
+    // A different friend is still welcome.
+    expect((await check(t, "2.2.2.2")).body).toEqual({ result: "can-give" });
+    // After 24 hours the same friend may help again.
+    t.clock.now += FRIEND_HINT_WINDOW_MS;
+    expect((await check(t, "1.1.1.1")).body).toEqual({ result: "can-give" });
+  });
+
+  it("says limit-reached when the owner already has 3, and invalid-link for a bad token", async () => {
+    const t = setup();
+    for (const ip of ["1.1.1.1", "2.2.2.2", "3.3.3.3"]) await t.visit(ip);
+    expect((await check(t, "4.4.4.4")).body).toEqual({ result: "limit-reached" });
+    const bad = await handleGift(t.env, { bodyText: JSON.stringify({ token: "z".repeat(22), check: true }), ip: "5.5.5.5", authorization: null }, new MemoryLimiter());
+    expect(bad.status).toBe(404);
+  });
+});
+
 describe("abuse protection", () => {
   it("rejects bad tokens, bad bodies and oversized bodies before touching the database", async () => {
     const t = setup();
@@ -177,7 +217,7 @@ describe("abuse protection", () => {
     expect((await bad(JSON.stringify({ token: "short" }))).status).toBe(400);
     expect((await bad(JSON.stringify({ token: "x".repeat(MAX_BODY_CHARS + 50) }))).status).toBe(400);
     expect((await bad(JSON.stringify({ token: "../../etc/passwd/aaaaaa" }))).status).toBe(400);
-    expect(t.db.calls).toEqual({ ip: 0, find: 0, record: 0 });
+    expect(t.db.calls).toEqual({ ip: 0, find: 0, record: 0, peek: 0 });
   });
 
   it("limits one IP to 10 requests a minute in the database, with Retry-After", async () => {

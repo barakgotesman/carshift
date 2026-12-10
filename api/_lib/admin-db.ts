@@ -94,6 +94,17 @@ export function createAdminGiftDb(db: Firestore): GiftDb {
       });
     },
 
+    async peekGift({ ownerUid, visitorKey, nowMs }) {
+      const windowStartIso = new Date(nowMs - FRIEND_HINT_WINDOW_MS).toISOString();
+      // Plain reads, no transaction: nothing is written, and the real press re-checks atomically.
+      const [visitor, recent] = await Promise.all([
+        db.collection("hintVisitors").doc(visitorKey).get(),
+        db.collection("users").doc(ownerUid).collection("hintGifts").where("createdAt", ">=", windowStartIso).get(),
+      ]);
+      const at: unknown = visitor.data()?.at;
+      return decideGift({ visitorLastGiftMs: typeof at === "number" ? at : undefined, giftsInWindow: recent.size, nowMs });
+    },
+
     async verifyIdToken(idToken) {
       try {
         return (await getAuth(adminApp()).verifyIdToken(idToken)).uid;

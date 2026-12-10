@@ -29,7 +29,22 @@ async function wipe(): Promise<void> {
 
 beforeEach(async () => {
   window.localStorage.clear();
-  vi.stubGlobal("fetch", vi.fn());
+  checkReply = { status: 200, body: { result: "can-give" } };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      // The page's read-only check is answered from `checkReply`; every other call takes the next queued answer.
+      const isCheck = typeof init?.body === "string" && (JSON.parse(init.body) as { check?: boolean }).check === true;
+      if (isCheck) {
+        if (checkReply === "offline") throw new Error("offline");
+        return new Response(JSON.stringify(checkReply.body), { status: checkReply.status });
+      }
+      const next = queued.shift();
+      if (!next) throw new Error("unexpected fetch");
+      return new Response(JSON.stringify(next.body), { status: next.status });
+    }),
+  );
+  queued.length = 0;
   await wipe();
 });
 afterEach(async () => {
@@ -56,26 +71,34 @@ function Everything({ children, available = true, signedIn = false, path = "/" }
   );
 }
 
-/** Makes the next `fetch` answer with a status and JSON body. */
+/** Answers waiting for the next non-check `fetch` calls, oldest first. */
+const queued: { status: number; body: unknown }[] = [];
+/** What the page's read-only check gets; "offline" makes it throw. */
+let checkReply: { status: number; body: unknown } | "offline" = { status: 200, body: { result: "can-give" } };
+
+/** Queues the answer to the next press (or link request): a status and JSON body. */
 function answer(status: number, body: unknown): void {
-  vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+  queued.push({ status, body });
 }
 
 describe("the friend page", () => {
-  /** Renders the page at a hint-link address. */
-  const open = (token: string) =>
-    render(
+  /** Renders the page at a hint-link address. The page first asks the server whether a press would work. */
+  const open = (token: string) => {
+    return render(
       <Everything path={`/help/${token}`}>
         <Routes>
           <Route path="/help/:token" element={<HelpFriendPage />} />
         </Routes>
       </Everything>,
     );
+  };
 
   it("gives nothing away until the button is pressed", async () => {
     open(TOKEN);
     expect(await screen.findByRole("button", { name: "Give a hint" })).toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalled();
+    // The only call so far is the read-only check, and it recorded nothing.
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((vi.mocked(fetch).mock.calls[0]![1] as RequestInit).body as string)).toMatchObject({ check: true });
   });
 
   it("sends one hint when pressed and then offers no second press", async () => {
@@ -84,7 +107,7 @@ describe("the friend page", () => {
     await userEvent.setup().click(await screen.findByRole("button", { name: "Give a hint" }));
     expect(await screen.findByText("Done! Your friend got a hint. Thank you!")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give a hint" })).toBeNull();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("link", { name: "Play CarShift" })).toBeInTheDocument();
   });
 
@@ -97,6 +120,20 @@ describe("the friend page", () => {
     open(TOKEN);
     await userEvent.setup().click(await screen.findByRole("button", { name: "Give a hint" }));
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("says 'already helped' on arrival and never offers the card", async () => {
+    checkReply = { status: 200, body: { result: "already-helped" } };
+    open(TOKEN);
+    expect(await screen.findByText("You already helped this friend. You can give another hint in 24 hours.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Give a hint" })).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("still offers the card when the check cannot reach the server", async () => {
+    checkReply = "offline";
+    open(TOKEN);
+    expect(await screen.findByRole("button", { name: "Give a hint" })).toBeEnabled();
   });
 
   it("lets the friend try again after a network failure or a rate limit", async () => {
@@ -136,17 +173,23 @@ describe("the owner's card", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("fetches the private link for a signed-in player and shows it", async () => {
+  it("fetches the private link when opened and offers WhatsApp and copy", async () => {
     answer(200, { token: TOKEN });
-    // No share sheet in jsdom, so the link is copied (user-event provides the clipboard).
+    // No share sheet in jsdom, so only WhatsApp and copy are offered (user-event provides the clipboard).
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     openCard({ signedIn: true });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Ask a friend for a hint" }));
-    await user.click(await screen.findByRole("button", { name: "Get my link" }));
     expect(await screen.findByDisplayValue(new RegExp(`#/help/${TOKEN}$`))).toBeInTheDocument();
+    // WhatsApp is a real link carrying the message and the link together.
+    const whatsapp = screen.getByRole("link", { name: "WhatsApp" });
+    expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent(whatsapp.getAttribute("href")!)).toContain(`#/help/${TOKEN}`);
+    // Copy puts the request text and the link on the clipboard in one go.
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
     expect(await screen.findByText("Link copied. Send it to a friend.")).toBeInTheDocument();
-    await expect(navigator.clipboard.readText()).resolves.toMatch(new RegExp(`#/help/${TOKEN}$`));
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toMatch(new RegExp(`^Can you give me a hint in CarShift.*\\n.*#/help/${TOKEN}$`));
     // The server was asked with the player's sign-in token.
     const init = vi.mocked(fetch).mock.calls[0]![1] as RequestInit;
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer fake-id-token");
@@ -157,7 +200,6 @@ describe("the owner's card", () => {
     openCard({ signedIn: true });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Ask a friend for a hint" }));
-    await user.click(await screen.findByRole("button", { name: "Get my link" }));
     expect(await screen.findByText("Could not get your link. Check your connection and try again.")).toBeInTheDocument();
   });
 });

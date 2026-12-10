@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
 import { MAX_FRIEND_HINTS_PER_WINDOW } from "../../game/hints/hint-stock";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import type { MessageKey } from "../../i18n";
-import { fetchHintLinkToken, hintLinkUrl, shareHintLink } from "../../services/cloud/hint-link-client";
+import { copyHintLink, fetchHintLinkToken, hintLinkUrl, shareHintLink, whatsappHintUrl } from "../../services/cloud/hint-link-client";
 
 /** How long the "a friend gave you a hint" notice stays up. */
 const NOTICE_MS = 8_000;
@@ -13,22 +12,38 @@ const NOTICE_MS = 8_000;
 /** Props of {@link FriendHintCard}. */
 export interface FriendHintCardProps {
   /**
-   * Show the full card straight away and fetch the link as soon as it appears (the personal
-   * area). Without it the card starts as one small key (the level list).
+   * Show the share options straight away (the personal area). Without it the section starts as one
+   * small key and opens when pressed (the level list).
    */
   alwaysOpen?: boolean;
 }
 
 /**
- * "Ask a friend for a hint", on the level list (collapsed) and in the personal area (open). Signed-in players get their private link to
- * share; everyone else is invited to sign in (the link belongs to an account, so it works from
- * any device and can be replaced if it leaks). Hidden when cloud save is not available, because
+ * The WhatsApp mark, drawn inline so it needs no file. Decorative: the link around it is named.
+ *
+ * @returns An `aria-hidden` SVG in WhatsApp green.
+ */
+function WhatsAppLogo() {
+  return (
+    <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" className="shrink-0" fill="#25D366">
+      <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.8-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.14-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.21.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.2-.24-.59-.49-.51-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.87 1.22 3.07c.15.2 2.1 3.2 5.08 4.48.71.3 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z" />
+      <path d="M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 7c0 5.45-4.44 9.88-9.88 9.88ZM20.46 3.49A11.8 11.8 0 0 0 12.05 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.69 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.17-3.49-8.41Z" fillRule="evenodd" />
+    </svg>
+  );
+}
+
+/**
+ * "Ask a friend for a hint", shown inside the hints panel on the level list (one small key until
+ * pressed) and in the personal area (open). Signed-in players get their private link and three quick
+ * ways to send it: WhatsApp, copy (the message and the link together) and the system share sheet where
+ * the device has one. Everyone else is invited to sign in (the link belongs to an account, so it works
+ * from any device and can be replaced if it leaks). Hidden when cloud save is not available, because
  * the hints reach the player through cloud sync.
  *
- * The link is fetched on demand and held only in memory: it is not saved on the device.
+ * The link is fetched as soon as the section opens and held only in memory: it is not saved on the device.
  *
  * @param props - See {@link FriendHintCardProps}.
- * @returns The card, or nothing when cloud save is unavailable.
+ * @returns The section, or nothing when cloud save is unavailable.
  */
 export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
   const { t } = useI18n();
@@ -38,6 +53,7 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<MessageKey | undefined>(undefined);
   const [hiddenNoticeId, setHiddenNoticeId] = useState(0);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   // The notice about arrived hints fades after a few seconds; a new batch shows it again.
   const noticeId = friendHints?.id ?? 0;
@@ -47,20 +63,24 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
     return () => window.clearTimeout(id);
   }, [noticeId]);
 
-  // In the personal area the link is shown without a click: fetch it once the player is signed in.
-  // `getIdToken` changes identity only when the provider rebuilds, so this runs once per sign-in.
-  const autoLoad = alwaysOpen && signedIn && available;
+  // Once the section is open for a signed-in player the link is fetched without another click, so
+  // the WhatsApp button (a real link) already has its address. `getIdToken` changes identity only
+  // when the provider rebuilds, so this runs once per opening.
+  const autoLoad = open && signedIn && available;
   useEffect(() => {
     if (!autoLoad) return;
     let cancelled = false;
     void (async () => {
       setBusy(true);
+      setMessage("friend.loading");
       const idToken = await getIdToken();
       const token = idToken ? await fetchHintLinkToken(idToken, false) : undefined;
       if (cancelled) return;
       setBusy(false);
-      if (token) setUrl(hintLinkUrl(window.location, token));
-      else setMessage("friend.error");
+      if (token) {
+        setUrl(hintLinkUrl(window.location, token));
+        setMessage(undefined);
+      } else setMessage("friend.error");
     })();
     return () => {
       cancelled = true;
@@ -69,48 +89,41 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
 
   if (!available) return null;
 
-  /**
-   * Gets the player's link (making a new one when asked) and shows it.
-   *
-   * @param rotate - True to replace the old link.
-   * @returns The link address, or `undefined` when it could not be fetched.
-   */
-  const loadLink = async (rotate: boolean): Promise<string | undefined> => {
+  /** Replaces the link with a new one (the old one stops working). */
+  const renew = async () => {
     setBusy(true);
     setMessage("friend.loading");
     const idToken = await getIdToken();
-    const token = idToken ? await fetchHintLinkToken(idToken, rotate) : undefined;
+    const token = idToken ? await fetchHintLinkToken(idToken, true) : undefined;
     setBusy(false);
     if (!token) {
       setMessage("friend.error");
-      return undefined;
+      return;
     }
-    const next = hintLinkUrl(window.location, token);
-    setUrl(next);
+    setUrl(hintLinkUrl(window.location, token));
     setMessage(undefined);
-    return next;
   };
 
-  /**
-   * Shares the link (fetching it first when needed), falling back to copying it.
-   *
-   * @param rotate - True to replace the old link before sharing.
-   */
-  const share = async (rotate: boolean) => {
-    const address = rotate || !url ? await loadLink(rotate) : url;
-    if (!address) return;
-    const outcome = await shareHintLink(address, t("friend.message"));
+  /** Copies the request message and the link together, so one paste into any chat is enough. */
+  const copy = async () => {
+    if (!url) return;
+    setMessage((await copyHintLink(url, t("friend.message"))) ? "friend.copied" : undefined);
+  };
+
+  /** Opens the device's share sheet with the message and link. */
+  const share = async () => {
+    if (!url) return;
+    const outcome = await shareHintLink(url, t("friend.message"));
     if (outcome === "copied") setMessage("friend.copied");
     else if (outcome === "shared") setMessage("friend.shared");
-    else if (outcome === "failed") setMessage(undefined);
   };
 
   // Collapsed it is one small key, so the level list stays close to the top on phones.
-  // An unread notice keeps the card open so a gift is never missed.
+  // An unread notice keeps the section open so a gift is never missed.
   const notice = friendHints && friendHints.id !== hiddenNoticeId ? friendHints : undefined;
   if (!open && !notice) {
     return (
-      <div>
+      <div className="border-t border-paper/15 pt-4">
         <PlateKey size="sm" tone="night" icon="hint" onClick={() => setOpen(true)}>
           {t("friend.title")}
         </PlateKey>
@@ -118,8 +131,15 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
     );
   }
 
+  /** Shared look of the three send tiles: an icon over a short label, easy to hit with a thumb. */
+  const tile =
+    "flex min-h-16 flex-1 basis-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-paper/20 bg-night-2 px-2 py-2 text-center text-sm font-bold transition-colors hover:border-sun hover:text-sun focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+
   return (
-    <Plate title={t("friend.title")}>
+    <div className="flex flex-col gap-3 border-t border-paper/15 pt-4">
+      <h3 className="font-display text-base font-black" style={{ fontStretch: "112%" }}>
+        {t("friend.title")}
+      </h3>
       <p className="text-sm text-muted">{t("friend.body", { max: MAX_FRIEND_HINTS_PER_WINDOW })}</p>
       {notice ? (
         <p role="status" className="text-sm font-semibold">
@@ -128,16 +148,33 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
       ) : null}
       {signedIn ? (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
-            <PlateKey size="sm" icon="hint" disabled={busy} onClick={() => void share(false)}>
-              {url ? t("friend.share") : t("friend.ask")}
-            </PlateKey>
-            {url ? (
-              <PlateKey size="sm" tone="night" disabled={busy} onClick={() => void share(true)}>
-                {t("friend.newLink")}
-              </PlateKey>
-            ) : null}
-          </div>
+          {/* The three ways to send: only shown once there is a link to send. */}
+          {url ? (
+            <div className="flex flex-wrap gap-2">
+              <a href={whatsappHintUrl(url, t("friend.message"))} target="_blank" rel="noopener noreferrer" className={tile}>
+                <WhatsAppLogo />
+                {t("friend.whatsapp")}
+              </a>
+              <button type="button" onClick={() => void copy()} className={tile}>
+                <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+                </svg>
+                {t("friend.copy")}
+              </button>
+              {canShare ? (
+                <button type="button" onClick={() => void share()} className={tile}>
+                  <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+                    <circle cx="6" cy="12" r="2.5" />
+                    <circle cx="18" cy="6" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" />
+                  </svg>
+                  {t("friend.share")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {url ? (
             <label className="flex flex-col gap-1 text-xs text-muted">
               {t("friend.linkLabel")}
@@ -146,15 +183,22 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
                 readOnly
                 dir="ltr"
                 value={url}
-                className="min-h-12 w-full rounded-md border border-current/20 bg-transparent px-3 text-sm text-current"
+                className="min-h-11 w-full rounded-md border border-current/20 bg-transparent px-3 text-sm text-current"
                 onFocus={(event) => event.currentTarget.select()}
               />
-              <span>{t("friend.newLinkNote")}</span>
             </label>
           ) : null}
           {message ? (
             <p role="status" className="text-sm">
               {t(message)}
+            </p>
+          ) : null}
+          {url ? (
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+              <button type="button" disabled={busy} onClick={() => void renew()} className="min-h-11 font-semibold underline underline-offset-2 hover:text-sun disabled:opacity-60">
+                {t("friend.newLink")}
+              </button>
+              <span>{t("friend.newLinkNote")}</span>
             </p>
           ) : null}
         </div>
@@ -165,6 +209,6 @@ export function FriendHintCard({ alwaysOpen = false }: FriendHintCardProps) {
           </PlateKey>
         </div>
       )}
-    </Plate>
+    </div>
   );
 }

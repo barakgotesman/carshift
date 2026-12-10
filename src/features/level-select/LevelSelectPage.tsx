@@ -11,8 +11,7 @@ import { useI18n } from "../../hooks/useI18n";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useProgress } from "../../hooks/useProgress";
 import type { MessageKey } from "../../i18n";
-import { FriendHintCard } from "./FriendHintCard";
-import { HintsStatus } from "./HintsStatus";
+import { HintsPanel } from "./HintsPanel";
 import {
   countByBand,
   filterLevels,
@@ -121,8 +120,7 @@ export function LevelSelectPage() {
           max={BUILT_IN_LEVELS.length}
           label={t("levels.overall", { done: solved, total: BUILT_IN_LEVELS.length })}
         />
-        <HintsStatus />
-        <FriendHintCard />
+        <HintsPanel />
       </div>
 
       {/* Filters sit beside the list on wide screens and above it on phones. */}

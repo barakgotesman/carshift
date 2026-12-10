@@ -20,6 +20,9 @@ export type GiftOutcome =
   /** The friend is the owner (signed in as them), who cannot help themselves. */
   | "own-link";
 
+/** What a read-only check tells the friend's browser before it shows the "Give a hint" card. */
+export type GiftCheck = Exclude<GiftOutcome, "sent"> | "can-give";
+
 /** A finished request: an HTTP status and a JSON body. */
 export interface ApiReply {
   status: number;
@@ -58,6 +61,15 @@ export interface GiftDb {
    * @returns What happened.
    */
   recordGift(input: { ownerUid: string; visitorKey: string; nowMs: number }): Promise<GiftOutcome>;
+  /**
+   * Answers what {@link recordGift} would say, without writing anything. Used to tell a friend
+   * "you already helped" before they press, so the card is never offered when it cannot work. The
+   * answer is advisory: the press itself is still checked in a transaction.
+   *
+   * @param input - Whose link, who is visiting (keyed hash), and the time.
+   * @returns `sent` when a press would succeed now, otherwise the reason it would not.
+   */
+  peekGift(input: { ownerUid: string; visitorKey: string; nowMs: number }): Promise<GiftOutcome>;
   /**
    * Checks a sign-in token.
    *
@@ -189,7 +201,7 @@ export function bearerToken(header: string | null): string | undefined {
 }
 
 /**
- * Handles "a friend presses Give a hint".
+ * Handles "a friend presses Give a hint", or (with `check: true` in the body) "is this friend allowed to?" without recording anything.
  *
  * Order matters: every check that costs nothing runs before any database call, so a flood is
  * turned away cheaply. The checks are body size and token shape, the per-instance limit, then
@@ -221,7 +233,13 @@ export async function handleGift(
   const idToken = bearerToken(request.authorization);
   if (idToken && (await env.db.verifyIdToken(idToken)) === ownerUid) return { status: 200, body: { result: "own-link" } };
 
-  const outcome = await env.db.recordGift({ ownerUid, visitorKey: env.hash(`visitor|${ipKey}|${ownerUid}`), nowMs });
+  const visit = { ownerUid, visitorKey: env.hash(`visitor|${ipKey}|${ownerUid}`), nowMs };
+  // `check: true` only looks: the page asks on load so it can say "you already helped" before offering the card.
+  if (body?.check === true) {
+    const would = await env.db.peekGift(visit);
+    return { status: 200, body: { result: would === "sent" ? "can-give" : would } };
+  }
+  const outcome = await env.db.recordGift(visit);
   return { status: 200, body: { result: outcome } };
 }
 
