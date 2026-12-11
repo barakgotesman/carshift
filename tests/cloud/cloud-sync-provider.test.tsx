@@ -72,6 +72,25 @@ describe("CloudSyncProvider", () => {
     expect(status()).toBe("idle");
   });
 
+  it("loads the cloud code when the page comes back from a Google redirect (iPhone), once", async () => {
+    // Pressing "sign in" leaves the page, so the only trace is the start time saved beforehand.
+    syncMetaRepository.save({ ...syncMetaRepository.load(), signInStartedAt: new Date().toISOString() });
+    const loadBackend = vi.fn(async () => undefined);
+    mount({ loadBackend });
+    await act(async () => {});
+    expect(loadBackend).toHaveBeenCalledTimes(1);
+    // The marker is used up, so a cancelled sign-in does not load Firebase on every visit.
+    expect(syncMetaRepository.load().signInStartedAt).toBeUndefined();
+  });
+
+  it("ignores an old sign-in start that never came back", async () => {
+    syncMetaRepository.save({ ...syncMetaRepository.load(), signInStartedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString() });
+    const loadBackend = vi.fn(async () => undefined);
+    mount({ loadBackend });
+    await act(async () => {});
+    expect(loadBackend).not.toHaveBeenCalled();
+  });
+
   it("does nothing when cloud save is not available in this build", async () => {
     const loadBackend = vi.fn(async () => undefined);
     mount({ available: false, loadBackend });

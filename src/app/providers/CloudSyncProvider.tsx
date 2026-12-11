@@ -23,6 +23,9 @@ function applyFriendHints(count: number): void {
   notifyRemoteApplied();
 }
 
+/** How long after pressing "Sign in" a page load still counts as coming back from Google. */
+const SIGN_IN_RETURN_WINDOW_MS = 10 * 60 * 1000;
+
 /** Props of {@link CloudSyncProvider}. */
 export interface CloudSyncProviderProps {
   /** Loads the cloud backend on first use; resolves to `undefined` when cloud save is unavailable. */
@@ -126,12 +129,27 @@ export function CloudSyncProvider({ loadBackend, available, children }: CloudSyn
     };
   }, []);
 
-  // Restore a session from an earlier visit. Players who never signed in never load Firebase.
+  // Restore a session from an earlier visit, or finish a sign-in that left the page (iPhone
+  // redirect). Players who never signed in never load Firebase.
   useEffect(() => {
-    if (available && syncMetaRepository.load().signedIn) void ensureBackend();
+    if (!available) return;
+    const meta = syncMetaRepository.load();
+    // A sign-in started in the last few minutes may be coming back from Google: Firebase must
+    // be loaded for it to call getRedirectResult, otherwise the player returns still signed out.
+    const startedMs = meta.signInStartedAt ? Date.parse(meta.signInStartedAt) : Number.NaN;
+    const returningFromSignIn = Number.isFinite(startedMs) && Date.now() - startedMs < SIGN_IN_RETURN_WINDOW_MS;
+    if (meta.signInStartedAt) {
+      // One use only, so a cancelled sign-in does not load Firebase on every later visit.
+      const { signInStartedAt: _consumed, ...rest } = meta;
+      void _consumed;
+      syncMetaRepository.save(rest);
+    }
+    if (meta.signedIn || returningFromSignIn) void ensureBackend();
   }, [available, ensureBackend]);
 
   const signIn = useCallback(async () => {
+    // Written before leaving the page: a redirect never returns to this function.
+    syncMetaRepository.save({ ...syncMetaRepository.load(), signInStartedAt: new Date().toISOString() });
     const backend = await ensureBackend();
     if (!backend) return;
     try {

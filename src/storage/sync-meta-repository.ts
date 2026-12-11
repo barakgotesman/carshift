@@ -24,6 +24,7 @@ const metaSchema = z.object({
   lastSyncAt: isoString.optional(),
   signedIn: z.boolean().optional(),
   promptDismissed: z.boolean().optional(),
+  signInStartedAt: isoString.optional(),
   stamps: z.object({
     settings: isoString.optional(),
     hints: isoString.optional(),
@@ -45,6 +46,12 @@ export interface SyncMeta {
   signedIn?: boolean;
   /** True once the player said "No thanks" to the one-time invitation to sign in. */
   promptDismissed?: boolean;
+  /**
+   * When the player last pressed "Sign in with Google" (ISO-8601). A full-page redirect (iPhone)
+   * leaves the app and comes back with `signedIn` still unset, so this lets start-up know a
+   * sign-in may be waiting to be finished. Cleared as soon as start-up has read it.
+   */
+  signInStartedAt?: string;
   /** When each kind of data last changed on this device. Absent means "never changed". */
   stamps: { settings?: string; hints?: string; lastPlayed?: string };
   /** Maps deleted on this device: id to deletion time. */
