@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   achievementHolders,
   biggestWalls,
+  formatDay,
+  formatDayTime,
   levelStats,
   playerCounts,
   rowsToCsv,
@@ -18,6 +20,21 @@ const NOW = Date.parse("2026-12-10T12:00:00.000Z");
 function player(over: Partial<AdminPlayer>): AdminPlayer {
   return { uid: "u", progress: {}, achievements: {}, counters: {}, ...over };
 }
+
+describe("formatDay and formatDayTime", () => {
+  it("show a dash for a missing or unreadable date", () => {
+    expect(formatDay(undefined)).toBe("-");
+    expect(formatDay("")).toBe("-");
+    expect(formatDayTime("not a date")).toBe("-");
+  });
+
+  it("show the day, and the 24-hour time only in formatDayTime", () => {
+    // Noon UTC stays on 8 Dec in every time zone from UTC-11 to UTC+11, so the day is stable.
+    const iso = "2026-12-08T12:00:00Z";
+    expect(formatDay(iso)).toBe("8 Dec 2026");
+    expect(formatDayTime(iso)).toMatch(/^8 Dec 2026,? \d{2}:\d{2}$/);
+  });
+});
 
 describe("toPlayerRow", () => {
   it("counts cleared levels, finds the next one and sums stars", () => {

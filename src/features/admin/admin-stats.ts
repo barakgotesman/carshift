@@ -14,6 +14,8 @@ export interface PlayerRow {
   stars: number;
   /** Unlocked achievements. */
   achievementCount: number;
+  /** Hints held when they last synced, or -1 when unknown (so the column still sorts as a number). */
+  hints: number;
   /** Most recent sign of life: the last level played, else the last sign-in (ISO), or "". */
   lastActive: string;
 }
@@ -39,6 +41,41 @@ export interface PlayerCounts {
 }
 
 const DAY_MS = 86_400_000;
+
+/**
+ * Turns an achievement id into a readable label (the panel is English only).
+ *
+ * @param id - For example `no-hint-10`.
+ * @returns For example "no hint 10".
+ */
+export function achievementLabel(id: string): string {
+  return id.replaceAll("-", " ");
+}
+
+/**
+ * Formats an ISO date for the admin panel (always English, day precision).
+ *
+ * @param iso - The date, or undefined.
+ * @returns For example "8 Dec 2026", or "-" when missing or unreadable.
+ */
+export function formatDay(iso: string | undefined): string {
+  const time = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(time) ? "-" : new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(time);
+}
+
+/**
+ * Formats an ISO date with the time of day for the admin panel. English, 24-hour, and in the
+ * time zone of whoever is looking at the panel (the stored value is UTC).
+ *
+ * @param iso - The date, or undefined.
+ * @returns For example "8 Dec 2026, 14:35", or "-" when missing or unreadable.
+ */
+export function formatDayTime(iso: string | undefined): string {
+  const time = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(time)
+    ? "-"
+    : new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", hour12: false }).format(time);
+}
 
 /**
  * Works out the table row for one player.
@@ -68,6 +105,7 @@ export function toPlayerRow(
     upTo: levels[frontier]?.id,
     stars,
     achievementCount: Object.keys(player.achievements).length,
+    hints: player.hints ?? -1,
     lastActive: player.lastPlayed?.at ?? player.lastSignInAt ?? "",
   };
 }
