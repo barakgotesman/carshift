@@ -17,7 +17,8 @@ export interface SiteHeaderProps {
  * main areas as text links from tablet width up (phones use the home screen and
  * each page's back key instead), and, on the landing page only, the language
  * switch. The current area is marked with an underline and `aria-current`, so
- * it is not shown by colour alone.
+ * it is not shown by colour alone. Phones get a smaller wordmark (and a one-button
+ * language switch) so wordmark, switch and menu button fit one row at 320px.
  *
  * @param props - See {@link SiteHeaderProps}.
  * @returns The page header.
@@ -27,7 +28,7 @@ export function SiteHeader({ showLanguage }: SiteHeaderProps) {
   return (
     <header className="relative mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3 lg:h-[var(--site-header-h)] lg:max-w-6xl lg:px-8 lg:py-0">
       <Link to="/" aria-label={t("app.name")} className="shrink-0 rounded-xl">
-        <Wordmark />
+        <Wordmark className="text-base sm:text-xl" />
       </Link>
       {/* Centred between the wordmark and the switch; without the switch it sits at the end instead. */}
       <nav aria-label={t("nav.main")} className={`hidden flex-1 md:flex ${showLanguage ? "justify-center" : "justify-end"}`}>
