@@ -88,8 +88,9 @@ server-side dependency without asking.
 
 **Exception (owner decision, 2026-12-10):** the owner-only admin panel (`#/admin`) uses one more
 Vercel Function, `api/admin.ts`, that reads Firebase Authentication and Firestore with
-`firebase-admin`. It is read only, lists players by account id (never by name or email), and answers
-only account ids listed in the server setting `ADMIN_UIDS`. See
+`firebase-admin`. It lists players by account id (never by name or email), answers only account ids
+listed in the server setting `ADMIN_UIDS`, and has one write: setting a player's hint stock
+(owner decision 2026-12-11, `docs/decisions/0007-admin-set-hints.md`). See
 `docs/decisions/0006-admin-panel.md`. Do not add any other backend, hosted API, or server-side
 dependency without asking.
 
@@ -1649,7 +1650,8 @@ anything under `src/services/cloud`.
 -   **Account id in the personal area.** `#/me` shows the player their own account id (muted, with a
     tooltip that it is for support). It comes from the sign-in at runtime and is not stored by the
     browser beyond the cloud save itself.
--   **Admin panel.** Read only and gated on the server (`api/_lib/admin-core.ts`): a verified,
+-   **Admin panel.** Reads players, plus one action (`set-hints`: writes only the `hints` field of
+    an existing `sync/state`, count 0 to `MAX_HINTS`, never creates a document; ADR 0007). Gated on the server (`api/_lib/admin-core.ts`): a verified,
     non-revoked sign-in token whose uid is in `ADMIN_UIDS` (Vercel Production, comma separated,
     never a `VITE_` variable). Every refusal is the same 403 and the page then shows "not found".
     It never reads or returns emails. Firestore rules stay closed to clients; the function uses

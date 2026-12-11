@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * The browser's side of the owner's admin panel: one call to `/api/admin`. The server only answers
  * an account id on its admin list; everyone else gets a 403. The reply is validated like
- * any other untrusted input. Nothing here touches storage: the data lives in memory while the panel
+ * any other untrusted input. It can also ask the server to set a player's hint stock. Nothing here touches storage: the data lives in memory while the panel
  * is open.
  */
 
@@ -63,6 +63,45 @@ export async function checkIsAdmin(idToken: string, fetcher: Fetcher = fetch): P
     return parsed.success;
   } catch {
     return false;
+  }
+}
+
+/** How a "set hints" request ended. */
+export type SetHintsResult =
+  | { status: "ok"; hints: number }
+  /** The player or their cloud save no longer exists. */
+  | { status: "missing" }
+  | { status: "forbidden" }
+  | { status: "failed" };
+
+/**
+ * Asks the server to set one player's hint stock. The player's device takes it at its next sync.
+ *
+ * @param idToken - The signed-in admin's sign-in token.
+ * @param uid - The player's account id.
+ * @param count - The wanted stock, a whole number from 0 to the maximum.
+ * @param fetcher - The network call (defaults to `fetch`).
+ * @returns How it ended; never throws.
+ */
+export async function setPlayerHints(
+  idToken: string,
+  uid: string,
+  count: number,
+  fetcher: Fetcher = fetch,
+): Promise<SetHintsResult> {
+  try {
+    const response = await fetcher("/api/admin", {
+      method: "POST",
+      headers: { authorization: `Bearer ${idToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "set-hints", uid, count }),
+    });
+    if (response.status === 403) return { status: "forbidden" };
+    if (response.status === 404) return { status: "missing" };
+    if (!response.ok) return { status: "failed" };
+    const parsed = z.object({ ok: z.literal(true), hints: z.number() }).safeParse(await response.json());
+    return parsed.success ? { status: "ok", hints: parsed.data.hints } : { status: "failed" };
+  } catch {
+    return { status: "failed" };
   }
 }
 

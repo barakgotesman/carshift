@@ -9,6 +9,8 @@ import {
   type AdminEnv,
 } from "../api/_lib/admin-core";
 import { MemoryLimiter } from "../api/_lib/hint-gift-core";
+import { MAX_HINTS } from "../src/game/hints/hint-stock";
+import { parseCloudState } from "../src/services/cloud/snapshot";
 
 const OWNER = "owner-uid";
 const T0 = 1_800_000_000_000;
@@ -19,7 +21,7 @@ function makeEnv(adminUids: string[] = [OWNER]) {
     ["owner-token", OWNER],
     ["other-token", "someone-else"],
   ]);
-  const state = { listCalls: 0 };
+  const state = { listCalls: 0, writes: [] as { uid: string; count: number; nowMs: number }[] };
   const db: AdminDb = {
     async verifyIdToken(token) {
       return uids.get(token);
@@ -27,6 +29,12 @@ function makeEnv(adminUids: string[] = [OWNER]) {
     async listPlayers() {
       state.listCalls += 1;
       return { players: [toAdminPlayer({ uid: "u1" }, undefined)], truncated: false };
+    },
+    async setHints(uid, count, nowMs) {
+      if (uid === "ghost") return "no-player";
+      if (uid === "empty") return "no-save";
+      state.writes.push({ uid, count, nowMs });
+      return "ok";
     },
   };
   const env: AdminEnv = { db, adminUids };
@@ -102,6 +110,70 @@ describe("handleAdmin", () => {
     let last = 200;
     for (let i = 0; i < 40; i++) last = (await call(env, "Bearer owner-token", limiter)).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("handleAdmin set-hints action", () => {
+  /** Runs the action with a fresh limiter. */
+  const act = (env: AdminEnv, authorization: string | null, uid: unknown, count: unknown) =>
+    handleAdmin(env, { authorization, nowMs: T0, action: { kind: "set-hints", uid, count } }, new MemoryLimiter());
+
+  it("sets the stock for the admin and passes the time through", async () => {
+    const { env, state } = makeEnv();
+    const reply = await act(env, "Bearer owner-token", "u1", MAX_HINTS);
+    expect(reply).toEqual({ status: 200, body: { ok: true, hints: MAX_HINTS } });
+    expect(state.writes).toEqual([{ uid: "u1", count: MAX_HINTS, nowMs: T0 }]);
+    expect(state.listCalls).toBe(0);
+  });
+
+  it("accepts 0 and every value up to the maximum", async () => {
+    const { env, state } = makeEnv();
+    for (const count of [0, 1, MAX_HINTS]) expect((await act(env, "Bearer owner-token", "u1", count)).status).toBe(200);
+    expect(state.writes).toHaveLength(3);
+  });
+
+  it.each([
+    ["no header", null],
+    ["an unknown token", "Bearer nope"],
+    ["another player", "Bearer other-token"],
+  ])("refuses %s with the same 403 and writes nothing", async (_name, header) => {
+    const { env, state } = makeEnv();
+    expect(await act(env, header, "u1", MAX_HINTS)).toEqual({ status: 403, body: { error: "forbidden" } });
+    expect(state.writes).toEqual([]);
+  });
+
+  it.each([
+    ["above the maximum", "u1", MAX_HINTS + 1],
+    ["negative", "u1", -1],
+    ["fractional", "u1", 2.5],
+    ["a string", "u1", "7"],
+    ["not a number", "u1", Number.NaN],
+    ["a missing count", "u1", undefined],
+    ["a missing uid", undefined, 3],
+    ["an empty uid", "", 3],
+    ["a uid with a slash", "a/b", 3],
+    ["a uid that is too long", "x".repeat(129), 3],
+  ])("rejects %s with 400 and writes nothing", async (_name, uid, count) => {
+    const { env, state } = makeEnv();
+    expect(await act(env, "Bearer owner-token", uid, count)).toEqual({ status: 400, body: { error: "bad-request" } });
+    expect(state.writes).toEqual([]);
+  });
+
+  it("writes a hints field the app's own cloud schema accepts", async () => {
+    const { env, state } = makeEnv();
+    await act(env, "Bearer owner-token", "u1", 3);
+    const { count, nowMs } = state.writes[0]!;
+    // The exact shape `admin-panel-db.ts` stores next to a player's other fields.
+    const doc = { schemaVersion: 1, progress: {}, deletedMaps: {}, hints: { count, anchorMs: nowMs, updatedAt: new Date(nowMs).toISOString() } };
+    expect(parseCloudState(doc)?.hints?.stock).toEqual({ count: 3, anchorMs: T0 });
+    // And the value that broke a real save (above the maximum) is still refused by that schema.
+    expect(parseCloudState({ ...doc, hints: { ...doc.hints, count: 100 } })).toBeUndefined();
+  });
+
+  it("answers 404 for an unknown player or one without a cloud save", async () => {
+    const { env } = makeEnv();
+    expect(await act(env, "Bearer owner-token", "ghost", 3)).toEqual({ status: 404, body: { error: "no-player" } });
+    expect(await act(env, "Bearer owner-token", "empty", 3)).toEqual({ status: 404, body: { error: "no-save" } });
   });
 });
 

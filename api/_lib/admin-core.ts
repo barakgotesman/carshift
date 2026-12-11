@@ -5,9 +5,11 @@
  * Who may use it is decided here, on the server: the caller's Firebase sign-in token must verify
  * and its account id (uid) must be listed in `ADMIN_UIDS`. Every other outcome (no token, bad
  * token, other player, no list configured) gets the same 403 reply, so the response does not
- * reveal which part failed. The panel is read only, and it works with account ids only: the
- * server never reads or sends anyone's email.
+ * reveal which part failed. The panel works with account ids only: the server never reads or
+ * sends anyone's email. It reads players, and has one action: setting a player's hint stock
+ * (docs/decisions/0007-admin-set-hints.md).
  */
+import { MAX_HINTS } from "../../src/game/hints/hint-stock.js";
 import { bearerToken, MemoryLimiter, type ApiReply } from "./hint-gift-core.js";
 
 /** What the panel shows for one player (a plain-data record, safe to send as JSON). */
@@ -54,6 +56,26 @@ export interface AdminDb {
    * @returns The players, newest sign-in first is not guaranteed; the client sorts.
    */
   listPlayers(): Promise<AdminPlayerList>;
+  /**
+   * Sets a player's hint stock in their cloud save (only the `hints` field is written).
+   *
+   * @param uid - The player's account id.
+   * @param count - The stock to set, already checked to be a whole number from 0 to {@link MAX_HINTS}.
+   * @param nowMs - Current time: becomes both the stock's anchor and its `updatedAt`, so the player's
+   *   device (which keeps the newest hint stamp) takes it at the next sync.
+   * @returns `ok`, `no-player` when the account does not exist, or `no-save` when the player has no
+   *   cloud save yet (writing only `hints` there would create a document the app rejects as damaged).
+   */
+  setHints(uid: string, count: number, nowMs: number): Promise<"ok" | "no-player" | "no-save">;
+}
+
+/** An action the admin asks for besides reading the list. */
+export interface AdminAction {
+  kind: "set-hints";
+  /** The target player's account id (unchecked: {@link handleAdmin} validates it). */
+  uid: unknown;
+  /** The wanted hint stock (unchecked: {@link handleAdmin} validates it). */
+  count: unknown;
 }
 
 /** Everything the panel needs from outside. */
@@ -157,18 +179,46 @@ export function toAdminPlayer(
 /** The one reply for every kind of refusal. */
 const FORBIDDEN: ApiReply = { status: 403, body: { error: "forbidden" } };
 
+/** Longest account id accepted (real ones are 28 characters); keeps junk out of document paths. */
+const MAX_UID_LENGTH = 128;
+
+/**
+ * Validates and performs an admin action for a caller already proven to be an admin.
+ *
+ * @param env - Database and the admin list.
+ * @param action - The requested action, still unchecked.
+ * @param nowMs - Current time.
+ * @param adminUid - The admin's own account id, for the log line.
+ * @returns 200 `{ ok, hints }`, 400 for a bad id or count, 404 when the player or their save does not exist.
+ */
+async function runAction(env: AdminEnv, action: AdminAction, nowMs: number, adminUid: string): Promise<ApiReply> {
+  const { uid, count } = action;
+  // The id becomes a document path segment, so it must be a plain, short, slash-free string.
+  const validUid = typeof uid === "string" && uid.length > 0 && uid.length <= MAX_UID_LENGTH && !uid.includes("/");
+  // The same range the app's own schema accepts; a larger value would make the player's save unreadable.
+  const validCount = typeof count === "number" && Number.isInteger(count) && count >= 0 && count <= MAX_HINTS;
+  if (!validUid || !validCount) return { status: 400, body: { error: "bad-request" } };
+  const outcome = await env.db.setHints(uid, count, nowMs);
+  if (outcome !== "ok") return { status: 404, body: { error: outcome } };
+  // The only record of the action: account ids and the number, no names or emails.
+  console.info(`admin set-hints by ${adminUid} for ${uid}: ${count}`);
+  return { status: 200, body: { ok: true, hints: count } };
+}
+
 /**
  * Handles "send me the players" for the admin.
  *
  * @param env - Database and the admin list.
- * @param request - The `Authorization` header, the current time, and whether the caller only wants
- *   to know if they are an admin (`check`), which skips reading any player.
+ * @param request - The `Authorization` header, the current time, whether the caller only wants
+ *   to know if they are an admin (`check`), which skips reading any player, and an optional action.
  * @param limiter - Per-instance request counter (replaceable in tests).
- * @returns 200 with the players (or just `{ admin: true }` for a check) for an admin, otherwise the same 403 for everyone else.
+ * @returns 200 with the players (or just `{ admin: true }` for a check, or `{ ok: true }` for an
+ *   action) for an admin, otherwise the same 403 for everyone else. A bad action is 400 and
+ *   only an admin ever sees that.
  */
 export async function handleAdmin(
   env: AdminEnv,
-  request: { authorization: string | null; nowMs: number; check?: boolean },
+  request: { authorization: string | null; nowMs: number; check?: boolean; action?: AdminAction },
   limiter: MemoryLimiter = ADMIN_LIMITER,
 ): Promise<ApiReply> {
   const idToken = bearerToken(request.authorization);
@@ -181,6 +231,7 @@ export async function handleAdmin(
   }
   // The personal area asks this on every visit to decide whether to show the link, so it must be cheap.
   if (request.check) return { status: 200, body: { admin: true } };
+  if (request.action) return runAction(env, request.action, request.nowMs, uid);
   const { players, truncated } = await env.db.listPlayers();
   return { status: 200, body: { players, truncated, generatedAt: new Date(request.nowMs).toISOString() } };
 }

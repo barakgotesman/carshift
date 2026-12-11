@@ -1,7 +1,7 @@
 /**
  * The real {@link AdminDb}: Firebase Authentication for account ids and sign-in dates, Firestore for
  * each player's cloud save. Admin access bypasses the Firestore rules, which stay closed to every
- * client. Nothing here writes anything.
+ * client. The only write is `setHints` (one field of one player's `sync/state`).
  */
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
@@ -63,6 +63,23 @@ export function createAdminEnv(): AdminEnv {
         group.forEach((account, index) => players.push(toAdminPlayer(account, snapshots[index]?.data())));
       }
       return { players, truncated };
+    },
+
+    async setHints(uid, count, nowMs) {
+      try {
+        await auth.getUser(uid);
+      } catch {
+        return "no-player";
+      }
+      const ref = firestore.collection("users").doc(uid).collection("sync").doc("state");
+      return firestore.runTransaction(async (transaction) => {
+        // `update` touches only the `hints` field, so progress and achievements written by the
+        // player's device are never overwritten. It also requires the document to exist: creating a
+        // state document with only `hints` would leave it without the fields the app requires.
+        if (!(await transaction.get(ref)).exists) return "no-save" as const;
+        transaction.update(ref, { hints: { count, anchorMs: nowMs, updatedAt: new Date(nowMs).toISOString() } });
+        return "ok" as const;
+      });
     },
   };
   return { db, adminUids: parseAdminUids(process.env.ADMIN_UIDS) };

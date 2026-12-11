@@ -10,7 +10,7 @@ import {
   toPlayerRow,
   type PlayerRow,
 } from "../features/admin/admin-stats";
-import { fetchAdminData, type AdminData } from "../services/cloud/admin-client";
+import { fetchAdminData, setPlayerHints, type AdminData } from "../services/cloud/admin-client";
 import { useCloudSync } from "./useCloudSync";
 
 /** What the players table can be sorted by. */
@@ -68,6 +68,8 @@ export function useAdminPanel() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>({ key: "lastActive", desc: true });
   const [openUid, setOpenUid] = useState<string | undefined>(undefined);
+  /** The last result of "set hints", shown under that player's details. */
+  const [hintsNotice, setHintsNotice] = useState<{ uid: string; text: string } | undefined>(undefined);
 
   // Asked on arrival and on "Refresh"; a stale answer from an earlier call is ignored.
   useEffect(() => {
@@ -113,6 +115,35 @@ export function useAdminPanel() {
   /** Opens a player's details, or closes them when they are already open. */
   const toggleOpen = useCallback((uid: string) => setOpenUid((current) => (current === uid ? undefined : uid)), []);
 
+  /**
+   * Sets a player's hint stock on the server and, when it worked, shows the new number in the table
+   * at once (the player's device takes it at its next sync).
+   *
+   * @param uid - The player's account id.
+   * @param count - The wanted stock.
+   */
+  const setHints = useCallback(
+    async (uid: string, count: number) => {
+      setHintsNotice({ uid, text: "Saving..." });
+      const idToken = await getIdToken();
+      const result = idToken ? await setPlayerHints(idToken, uid, count) : ({ status: "failed" } as const);
+      if (result.status === "ok") {
+        const hints = result.hints;
+        setLoad((current) =>
+          current.status === "ok"
+            ? { status: "ok", data: { ...current.data, players: current.data.players.map((p) => (p.uid === uid ? { ...p, hints } : p)) } }
+            : current,
+        );
+        setHintsNotice({ uid, text: `Set to ${hints}. The player gets it at their next sync.` });
+      } else {
+        const text =
+          result.status === "missing" ? "This player has no cloud save to change." : "Could not set the hints. Try again.";
+        setHintsNotice({ uid, text });
+      }
+    },
+    [getIdToken],
+  );
+
   /** Downloads the visible rows as a CSV file. */
   const exportCsv = useCallback(() => downloadCsv(rowsToCsv(visible), "carshift-players.csv"), [visible]);
 
@@ -133,5 +164,7 @@ export function useAdminPanel() {
     toggleOpen,
     refresh,
     exportCsv,
+    setHints,
+    hintsNotice,
   };
 }

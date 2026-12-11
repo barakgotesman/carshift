@@ -8,7 +8,8 @@ import { PlayerRowView } from "./PlayerRowView";
 
 /**
  * The owner's admin panel (`#/admin`): who signed in, how far each player has got, their
- * achievements, and a few facts about where players get stuck. Read only, English only.
+ * achievements, and a few facts about where players get stuck. English only. The one action is
+ * setting a player's hint stock (in the player's details).
  *
  * The server decides who may see the data (`api/admin.ts`); anyone else, signed in or not, sees
  * the ordinary "page not found" page, so the panel does not advertise itself. All state and logic
@@ -17,7 +18,7 @@ import { PlayerRowView } from "./PlayerRowView";
  * @returns The admin page.
  */
 export function AdminPage() {
-  const { signedIn, load, data, counts, walls, holders, visible, query, setQuery, sort, sortBy, openUid, toggleOpen, refresh, exportCsv } =
+  const { signedIn, load, data, counts, walls, holders, visible, query, setQuery, sort, sortBy, openUid, toggleOpen, refresh, exportCsv, setHints, hintsNotice } =
     useAdminPanel();
 
   // Signed out, or refused by the server: behave like any unknown address.
@@ -40,7 +41,7 @@ export function AdminPage() {
           Admin
         </h1>
         <p className="text-sm opacity-80">
-          Players with cloud save only. Players who never signed in are not counted here. Read only.
+          Players with cloud save only. Players who never signed in are not counted here.
         </p>
       </div>
 
@@ -130,7 +131,14 @@ export function AdminPage() {
                 </thead>
                 <tbody>
                   {visible.map((row) => (
-                    <PlayerRowView key={row.player.uid} row={row} open={openUid === row.player.uid} onToggle={() => toggleOpen(row.player.uid)} />
+                    <PlayerRowView
+                      key={row.player.uid}
+                      row={row}
+                      open={openUid === row.player.uid}
+                      onToggle={() => toggleOpen(row.player.uid)}
+                      onSetHints={setHints}
+                      notice={hintsNotice?.uid === row.player.uid ? hintsNotice.text : undefined}
+                    />
                   ))}
                 </tbody>
               </table>
