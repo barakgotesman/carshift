@@ -86,9 +86,9 @@ export function PlayerRowView({ row, open, onToggle, onSetHints, notice }: Playe
         <tr className="bg-paper/5">
           <td colSpan={7} className="px-3 py-3">
             <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-              <dt className="opacity-70">Joined</dt><dd>{formatDay(player.createdAt)}</dd>
-              <dt className="opacity-70">Last sign-in</dt><dd>{formatDay(player.lastSignInAt)}</dd>
-              <dt className="opacity-70">Last level opened</dt><dd>{player.lastPlayed ? `${player.lastPlayed.levelId} (${formatDay(player.lastPlayed.at)})` : "-"}</dd>
+              <dt className="opacity-70">Joined</dt><dd>{formatDayTime(player.createdAt)}</dd>
+              <dt className="opacity-70">Last sign-in</dt><dd>{formatDayTime(player.lastSignInAt)}</dd>
+              <dt className="opacity-70">Last level opened</dt><dd>{player.lastPlayed ? `${player.lastPlayed.levelId} (${formatDayTime(player.lastPlayed.at)})` : "-"}</dd>
               <dt className="opacity-70">Hints held</dt><dd>{player.hints ?? "-"}</dd>
             </dl>
             <SetHintsControl uid={player.uid} onSetHints={onSetHints} notice={notice} />

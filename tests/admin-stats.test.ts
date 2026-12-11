@@ -28,11 +28,17 @@ describe("formatDay and formatDayTime", () => {
     expect(formatDayTime("not a date")).toBe("-");
   });
 
-  it("show the day, and the 24-hour time only in formatDayTime", () => {
+  it("show DD/MM/YY, and the 24-hour time with seconds only in formatDayTime", () => {
     // Noon UTC stays on 8 Dec in every time zone from UTC-11 to UTC+11, so the day is stable.
     const iso = "2026-12-08T12:00:00Z";
-    expect(formatDay(iso)).toBe("8 Dec 2026");
-    expect(formatDayTime(iso)).toMatch(/^8 Dec 2026,? \d{2}:\d{2}$/);
+    expect(formatDay(iso)).toBe("08/12/26");
+    expect(formatDayTime(iso)).toMatch(/^08\/12\/26 \d{2}:\d{2}:\d{2}$/);
+  });
+
+  it("writes local time with zero padding, midnight as 00 and not 24", () => {
+    // A local-time date, so the expectation holds in any time zone the tests run in.
+    expect(formatDayTime(new Date(2026, 0, 5, 0, 7, 9).toISOString())).toBe("05/01/26 00:07:09");
+    expect(formatDayTime(new Date(2026, 11, 31, 23, 59, 59).toISOString())).toBe("31/12/26 23:59:59");
   });
 });
 
@@ -50,9 +56,14 @@ describe("toPlayerRow", () => {
     expect(row.upTo).toBeUndefined();
   });
 
-  it("uses the last level played as last activity, else the last sign-in", () => {
-    expect(toPlayerRow(player({ lastPlayed: { levelId: "a", at: "2026-12-01T00:00:00Z" }, lastSignInAt: "2026-11-01T00:00:00Z" }), LEVELS, OPTIMALS).lastActive).toBe("2026-12-01T00:00:00Z");
-    expect(toPlayerRow(player({ lastSignInAt: "2026-11-01T00:00:00Z" }), LEVELS, OPTIMALS).lastActive).toBe("2026-11-01T00:00:00Z");
+  it("uses the later of the last level played and the last sign-in as last activity", () => {
+    const active = (extra: Parameters<typeof player>[0]) => toPlayerRow(player(extra), LEVELS, OPTIMALS).lastActive;
+    // A level opened after the last sign-in (a long session) wins...
+    expect(active({ lastPlayed: { levelId: "a", at: "2026-12-01T00:00:00Z" }, lastSignInAt: "2026-11-01T00:00:00Z" })).toBe("2026-12-01T00:00:00Z");
+    // ...but a newer sign-in beats an older level, so a returning player does not look idle.
+    expect(active({ lastPlayed: { levelId: "a", at: "2026-12-11T07:48:10Z" }, lastSignInAt: "2026-12-11T08:56:50Z" })).toBe("2026-12-11T08:56:50Z");
+    expect(active({ lastSignInAt: "2026-11-01T00:00:00Z" })).toBe("2026-11-01T00:00:00Z");
+    expect(active({})).toBe("");
   });
 });
 

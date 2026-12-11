@@ -16,7 +16,7 @@ export interface PlayerRow {
   achievementCount: number;
   /** Hints held when they last synced, or -1 when unknown (so the column still sorts as a number). */
   hints: number;
-  /** Most recent sign of life: the last level played, else the last sign-in (ISO), or "". */
+  /** Most recent sign of life: the later of the last level opened and the last sign-in (ISO), or "". */
   lastActive: string;
 }
 
@@ -53,28 +53,66 @@ export function achievementLabel(id: string): string {
 }
 
 /**
- * Formats an ISO date for the admin panel (always English, day precision).
+ * Formats an ISO date for the admin panel as DD/MM/YY (the owner's preferred format), day precision,
+ * in the time zone of whoever is looking at the panel.
  *
  * @param iso - The date, or undefined.
- * @returns For example "8 Dec 2026", or "-" when missing or unreadable.
+ * @returns For example "08/12/26", or "-" when missing or unreadable.
  */
 export function formatDay(iso: string | undefined): string {
   const time = iso ? Date.parse(iso) : Number.NaN;
-  return Number.isNaN(time) ? "-" : new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(time);
+  return Number.isNaN(time) ? "-" : dayPart(new Date(time));
 }
 
 /**
- * Formats an ISO date with the time of day for the admin panel. English, 24-hour, and in the
- * time zone of whoever is looking at the panel (the stored value is UTC).
+ * Writes a number with at least two digits.
+ *
+ * @param value - A non-negative whole number.
+ * @returns For example "07" or "23".
+ */
+function two(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/**
+ * The `DD/MM/YY` part of a date, in the viewer's time zone (the stored values are UTC).
+ *
+ * @param date - A valid date.
+ * @returns For example "11/12/26".
+ */
+function dayPart(date: Date): string {
+  return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${two(date.getFullYear() % 100)}`;
+}
+
+/**
+ * Formats an ISO date with the time of day for the admin panel as DD/MM/YY hh:mm:ss (24-hour), in
+ * the time zone of whoever is looking at the panel (the stored value is UTC).
  *
  * @param iso - The date, or undefined.
- * @returns For example "8 Dec 2026, 14:35", or "-" when missing or unreadable.
+ * @returns For example "08/12/26 14:35:07", or "-" when missing or unreadable.
  */
 export function formatDayTime(iso: string | undefined): string {
   const time = iso ? Date.parse(iso) : Number.NaN;
-  return Number.isNaN(time)
-    ? "-"
-    : new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", hour12: false }).format(time);
+  if (Number.isNaN(time)) return "-";
+  // Built by hand rather than with Intl: some engines print midnight as "24:00" with hour12:false.
+  const date = new Date(time);
+  return `${dayPart(date)} ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
+}
+
+/**
+ * Picks the later of two ISO dates. A player can sign in (or sync) long after the last level they
+ * opened, so the last level alone would make them look idle.
+ *
+ * @param a - One date, or undefined.
+ * @param b - Another date, or undefined.
+ * @returns The later readable date as given, or "" when neither is readable.
+ */
+function latestOf(a: string | undefined, b: string | undefined): string {
+  const timeA = a ? Date.parse(a) : Number.NaN;
+  const timeB = b ? Date.parse(b) : Number.NaN;
+  if (Number.isNaN(timeA)) return Number.isNaN(timeB) ? "" : (b ?? "");
+  if (Number.isNaN(timeB)) return a ?? "";
+  return timeB > timeA ? (b ?? "") : (a ?? "");
 }
 
 /**
@@ -106,7 +144,7 @@ export function toPlayerRow(
     stars,
     achievementCount: Object.keys(player.achievements).length,
     hints: player.hints ?? -1,
-    lastActive: player.lastPlayed?.at ?? player.lastSignInAt ?? "",
+    lastActive: latestOf(player.lastPlayed?.at, player.lastSignInAt),
   };
 }
 
