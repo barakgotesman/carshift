@@ -238,6 +238,16 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
     return () => abort.abort();
   }, [level]);
 
+  // Tint the page background by difficulty (see data-band in index.css); removed again on leaving
+  // so the other screens keep the default lamp.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.band = level.difficulty;
+    return () => {
+      delete root.dataset.band;
+    };
+  }, [level.difficulty]);
+
   const number = getLevelNumber(level.id);
   const nextLevel = getNextLevel(level.id);
   // A hint only applies to the exact arrangement it was computed for.

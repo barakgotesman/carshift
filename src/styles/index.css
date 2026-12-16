@@ -33,8 +33,33 @@ body {
   color: rgb(var(--c-paper));
   background-color: rgb(var(--c-night));
   /* One pool of light above the plates, like a sign shop's work lamp. */
-  background-image: radial-gradient(120% 55% at 50% -8%, rgb(var(--c-blue) / 0.3), transparent 62%);
+  background-image: radial-gradient(120% 55% at 50% -8%, rgb(var(--c-glow, var(--c-blue)) / 0.3), transparent 62%);
   background-attachment: fixed;
+}
+
+/*
+ * While a level is open the work lamp takes the colour of its difficulty band (the game screen sets
+ * data-band on the root and removes it on leaving). The colours climb from calm to intense and
+ * stay inside the brand palette; the band name is still written in the HUD, so colour is never
+ * the only cue. High contrast switches the gradient off, so these never apply there.
+ */
+:root[data-band="starter"] {
+  --c-glow: 18 184 134; /* green */
+}
+:root[data-band="easy"] {
+  --c-glow: 20 160 190; /* teal */
+}
+:root[data-band="medium"] {
+  --c-glow: 38 99 235; /* blue, the default lamp */
+}
+:root[data-band="hard"] {
+  --c-glow: 124 78 230; /* violet */
+}
+:root[data-band="expert"] {
+  --c-glow: 255 90 31; /* orange */
+}
+:root[data-band="challenge"] {
+  --c-glow: 220 40 90; /* crimson */
 }
 
 ::selection {
