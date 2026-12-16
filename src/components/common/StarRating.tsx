@@ -7,7 +7,7 @@ export interface StarRatingProps {
   stars: Stars | 0;
   /** Size of each star in px. */
   size?: number;
-  /** Earned stars pop in one after another. Leave off for lists and reduced motion. */
+  /** Grey outlines show first, then earned stars fill in one after another. Leave off for lists and reduced motion. */
   animate?: boolean;
   /** Accessible name for the whole rating, e.g. "2 of 3 stars". */
   label: string;
@@ -29,10 +29,28 @@ export function StarRating({ stars, size = 20, animate = false, label }: StarRat
     <span role="img" aria-label={label} dir="ltr" className="inline-flex items-center gap-1">
       {Array.from({ length: TOTAL }, (_, i) => {
         const earned = i < stars;
+        if (animate) {
+          // All three grey outlines are on screen from the start; each earned star is then filled
+          // in on top of its own outline, one after another, so the player sees the slots first.
+          return (
+            <span
+              key={i}
+              className="relative inline-flex text-muted/60"
+              style={{ "--i": i } as React.CSSProperties}
+            >
+              <Icon name="star-outline" size={size} />
+              {earned ? (
+                <span aria-hidden="true" className="star-fill absolute inset-0 inline-flex text-sun">
+                  <Icon name="star" size={size} />
+                </span>
+              ) : null}
+            </span>
+          );
+        }
         return (
           <span
             key={i}
-            className={`${earned ? "text-sun" : "text-muted/60"} ${earned && animate ? "star-pop" : ""}`}
+            className={earned ? "text-sun" : "text-muted/60"}
             style={{ "--i": i, display: "inline-flex" } as React.CSSProperties}
           >
             <Icon name={earned ? "star" : "star-outline"} size={size} />

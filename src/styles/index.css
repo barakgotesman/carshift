@@ -256,23 +256,27 @@ body {
   animation: strike 360ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
 }
 
-/* Earned stars pop in one after another (--i is the star's index); reduced motion drops the animation in the component. */
-@keyframes star-pop {
+/*
+ * Earned stars fill their grey outline one after another (--i is the star's index): a wipe from the
+ * bottom edge up (clip-path) with a small pop at the end. The outlines are already on screen, so the
+ * player sees three empty slots first. Reduced motion drops the animation in the component.
+ */
+@keyframes star-fill {
   0% {
-    opacity: 0;
-    transform: scale(0.3) rotate(-20deg);
+    clip-path: inset(100% 0 0 0);
+    transform: scale(0.9);
   }
-  70% {
-    opacity: 1;
-    transform: scale(1.15) rotate(4deg);
+  65% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1.18);
   }
   100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
   }
 }
-.star-pop {
-  animation: star-pop 380ms cubic-bezier(0.16, 1, 0.3, 1) calc(520ms + var(--i, 0) * 220ms) both;
+.star-fill {
+  animation: star-fill 460ms cubic-bezier(0.16, 1, 0.3, 1) calc(520ms + var(--i, 0) * 260ms) both;
 }
 
 /*
