@@ -18,6 +18,8 @@ export interface ProgressEntry {
   completions: number;
   /** Fastest finishing time in milliseconds, when it was ever timed. */
   bestTimeMs?: number;
+  /** The gold medal: exact shortest solution with no hint, undo or restart. Once set, kept. */
+  gold?: true;
 }
 
 /** One saved map plus where it came from. */
@@ -67,6 +69,7 @@ const progressEntrySchema = z.object({
   completions: z.number().int().min(1).max(1_000_000),
   // Capped at 24 hours: anything larger is corrupt data, not a real run.
   bestTimeMs: z.number().int().min(0).max(86_400_000).optional(),
+  gold: z.literal(true).optional(),
 });
 
 /** Shape of the small `users/{uid}/sync/state` document. */

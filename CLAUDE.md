@@ -1734,9 +1734,20 @@ Owner decisions 2026-12-10. Decision record: `docs/decisions/0005-achievements-a
     `tests/goldens/goldens.json`). A test fails when it is stale. Rerun it after changing built-in levels.
 -   The solver's move count is no longer shown to the player; stars replace it.
 
+### Gold medal
+
+-   Owner decision 2026-12-16. A bundled level earns gold when cleared with exactly the shortest solution and
+    no hint, no undo and no restart since the level was opened (`isGoldRun` in `src/game/rating/gold.ts`). A play
+    picked up from a saved session is never gold (what came before is unknown), and user-made maps never earn it.
+-   Unlike stars it cannot be derived, so it is saved: an optional `gold: true` on each level in `carshift.progress`
+    and in the cloud `progress` map. No version bump (an added optional field; older data reads as no medal). Once set
+    it is never taken back, and the cloud merge keeps it from either side. No `firestore.rules` change is needed
+    (the rules only check that `progress` is a map). Players who cleared levels earlier start without medals.
+-   UI: glowing stars and a sun-coloured number on the level card, and a gold badge plus a note in the completion dialog.
+
 ### Achievements
 
--   About 50 achievements, defined as data in `src/game/achievements/catalog.ts` (pure, no React). Ids are
+-   About 58 achievements, defined as data in `src/game/achievements/catalog.ts` (pure, no React). Ids are
     saved, so never rename one. Adding one means a catalog entry plus `ach.<id>.name` and `ach.<id>.desc` in
     both locale files (a test checks both). Ladders (the same goal at rising levels) are listed in `LADDERS`
     and shown as one card with levels.

@@ -52,9 +52,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const recordCompletion = useCallback((levelId: string, moves: number, timeMs?: number) => {
+  const recordCompletion = useCallback((levelId: string, moves: number, timeMs?: number, gold = false) => {
     setProgress((current) => {
-      const next = combineCompletion(current[levelId], levelId, moves, new Date(), timeMs);
+      const next = combineCompletion(current[levelId], levelId, moves, new Date(), timeMs, gold);
       progressRepository.saveProgress(next).catch((error: unknown) => {
         setStorageError(toStorageError(error).kind);
       });

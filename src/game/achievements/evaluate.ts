@@ -48,8 +48,8 @@ function withRun(ctx: AchievementContext): AchievementContext {
     progress: {
       ...ctx.progress,
       [event.levelId]: existing
-        ? { ...existing, bestMoves: Math.min(existing.bestMoves, event.moves) }
-        : { bestMoves: event.moves, completions: 1 },
+        ? { ...existing, bestMoves: Math.min(existing.bestMoves, event.moves), gold: !!(existing.gold || event.gold) }
+        : { bestMoves: event.moves, completions: 1, gold: !!event.gold },
     },
   };
 }

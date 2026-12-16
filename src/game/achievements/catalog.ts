@@ -25,6 +25,11 @@ export interface Facts {
   bigBrain: number;
   /** Cleared levels whose shortest solution is at least 40 moves. */
   longHaul: number;
+  /** Levels with a gold medal. */
+  gold: number;
+  goldByBand: Record<Difficulty, number>;
+  /** Gold levels whose shortest solution is at least 30 moves. */
+  goldBigBrain: number;
   /** The event that caused this evaluation, when it was a finished run. */
   run?: RunEvent;
   /** Shortest solution of the level just run, when known. */
@@ -66,6 +71,9 @@ export function buildFacts(ctx: AchievementContext, counters: Readonly<Record<st
   const clearedByBand = zero();
   const bandSize = zero();
   const threeStarsByBand = zero();
+  const goldByBand = zero();
+  let gold = 0;
+  let goldBigBrain = 0;
   let cleared = 0;
   let threeStars = 0;
   let totalStars = 0;
@@ -82,6 +90,11 @@ export function buildFacts(ctx: AchievementContext, counters: Readonly<Record<st
     totalCompletions += record.completions;
     maxCompletions = Math.max(maxCompletions, record.completions);
     const optimal = ctx.optimals[level.id];
+    if (record.gold) {
+      gold += 1;
+      goldByBand[level.difficulty] += 1;
+      if (optimal !== undefined && optimal >= 30) goldBigBrain += 1;
+    }
     // Without a known optimum the level cannot be rated, so it earns no stars.
     if (optimal === undefined) continue;
     const stars = starsFor(record.bestMoves, optimal);
@@ -107,6 +120,9 @@ export function buildFacts(ctx: AchievementContext, counters: Readonly<Record<st
     maxCompletions,
     bigBrain,
     longHaul,
+    gold,
+    goldByBand,
+    goldBigBrain,
     ...(run ? { run } : {}),
     ...(run && runOptimal !== undefined ? { runOptimal, runStars: starsFor(run.moves, runOptimal) } : {}),
     ...(runBand ? { runBand } : {}),
@@ -198,6 +214,16 @@ const BASE_ACHIEVEMENTS: readonly AchievementDefinition[] = [
   count("straight-a-student", "stars", "star", (f) => Math.max(1, f.bandSize.starter), (f) => f.threeStarsByBand.starter),
   count("easy-does-it", "stars", "star", (f) => Math.max(1, f.bandSize.easy), (f) => f.threeStarsByBand.easy),
 
+  // Gold: the shortest solution with no hint, undo or restart. Derived from the saved medals.
+  count("first-gold", "stars", "star", 1, (f) => f.gold),
+  count("gold-rush", "stars", "star", 10, (f) => f.gold),
+  count("gold-standard", "stars", "star", 25, (f) => f.gold),
+  count("gold-vault", "stars", "star", 50, (f) => f.gold),
+  count("golden-age", "stars", "star", 100, (f) => f.gold),
+  count("golden-grandmaster", "stars", "star", 1, (f) => f.goldByBand.challenge),
+  count("gold-big-brain", "stars", "star", 1, (f) => f.goldBigBrain),
+  count("heart-of-gold", "stars", "star", (f) => Math.max(1, f.bandSize.starter), (f) => f.goldByBand.starter),
+
   // Style: how you got there.
   feat("clean-getaway", "style", "star", (f) => {
     const run = bundledRun(f);
@@ -260,6 +286,7 @@ export const LADDERS: Readonly<Record<string, readonly string[]>> = {
   "three-stars": ["bullseye", "sharpshooter", "perfectionist", "flawless-fleet"],
   "total-stars": ["star-collector", "constellation", "galaxy-brain"],
   maps: ["architect", "city-planner", "urban-sprawl"],
+  gold: ["first-gold", "gold-rush", "gold-standard", "gold-vault", "golden-age"],
 };
 
 /** Every achievement, with the ladder level filled in for the ones that belong to a ladder. */

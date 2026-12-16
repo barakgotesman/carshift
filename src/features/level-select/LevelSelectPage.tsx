@@ -205,17 +205,17 @@ export function LevelSelectPage() {
                   <li key={level.id}>
                     <Link
                       to={`/play/${level.id}`}
-                      aria-label={`${t("levels.open", { n: number, title: level.title })}${done ? `. ${t("levels.completed", { n: done.bestMoves })}${stars ? `. ${t("levels.stars", { n: stars })}` : ""}` : ""}`}
+                      aria-label={`${t("levels.open", { n: number, title: level.title })}${done ? `. ${t("levels.completed", { n: done.bestMoves })}${stars ? `. ${t("levels.stars", { n: stars })}` : ""}${done.gold ? t("levels.gold") : ""}` : ""}`}
                       className="plate plate-night flex h-full flex-col gap-1.5 p-1.5 transition-transform duration-100 active:translate-y-0.5 active:scale-[0.98] sm:gap-2 sm:p-2.5"
                     >
                       <BoardThumb level={level} className="w-full" />
                       <span className="well flex items-center justify-between px-1.5 py-1 sm:px-2">
-                        <SegmentDisplay value={number} digits={Math.max(2, String(number).length)} tone={done ? "green" : "paper"} height={22} />
+                        <SegmentDisplay value={number} digits={Math.max(2, String(number).length)} tone={done?.gold ? "sun" : done ? "green" : "paper"} height={22} />
                         {done ? (
                           // A shape cue only: the card's accessible name already says solved and the stars.
                           // Levels with no known optimum (never the case for bundled ones) keep the check.
                           <span aria-hidden="true" className="text-transit">
-                            {stars ? <StarRating stars={stars} size={13} label="" /> : <Icon name="check" size={16} />}
+                            {stars ? <StarRating stars={stars} size={13} gold={done?.gold} label="" /> : <Icon name="check" size={16} />}
                           </span>
                         ) : null}
                       </span>

@@ -25,6 +25,11 @@ export interface LevelProgress {
    * timer existed has none, and a missing value never invalidates the record.
    */
   bestTimeMs?: number;
+  /**
+   * Set once the level was cleared with the exact shortest solution and no hint, undo or restart
+   * (the gold medal). Optional: older progress has none, and once set it is never taken back.
+   */
+  gold?: true;
 }
 
 /** Storage contract for progress (replaceable later). */
@@ -48,6 +53,7 @@ const levelEntrySchema = z.object({
   completions: z.number().int().min(1).max(1_000_000),
   // Capped at 24 hours: anything larger is corrupt data, not a real run.
   bestTimeMs: z.number().int().min(0).max(86_400_000).optional(),
+  gold: z.literal(true).optional(),
 });
 
 const fileSchema = z.object({
@@ -98,6 +104,7 @@ export function compareRun(
  * @param moves - Moves used this time.
  * @param now - Completion time (injectable for tests).
  * @param timeMs - How long this run took in milliseconds, when it was timed.
+ * @param gold - True when this run earned the gold medal; an earlier medal is always kept.
  * @returns The updated progress; the input is not mutated.
  */
 export function recordCompletion(
@@ -106,6 +113,7 @@ export function recordCompletion(
   moves: number,
   now: Date = new Date(),
   timeMs?: number,
+  gold = false,
 ): LevelProgress {
   // Round so stored times are whole milliseconds, as the schema requires.
   const time = timeMs === undefined ? undefined : Math.max(0, Math.round(timeMs));
@@ -116,6 +124,7 @@ export function recordCompletion(
       completedAt: now.toISOString(),
       completions: 1,
       ...(time !== undefined ? { bestTimeMs: time } : {}),
+      ...(gold ? { gold: true as const } : {}),
     };
   }
   const bestTime =
@@ -125,6 +134,8 @@ export function recordCompletion(
     bestMoves: Math.min(existing.bestMoves, moves),
     completions: existing.completions + 1,
     ...(bestTime !== undefined ? { bestTimeMs: bestTime } : {}),
+    // A medal is never taken back, whatever the later runs were like.
+    ...(gold || existing.gold ? { gold: true as const } : {}),
   };
 }
 

@@ -28,6 +28,8 @@ export interface CompletionDialogProps {
   newMovesRecord: boolean;
   /** This run set a new time record (or was the first timed clear). */
   newTimeRecord: boolean;
+  /** This run earned the gold medal (shortest solution, no hint, undo or restart). */
+  gold?: boolean;
   /** Ids of the achievements this run unlocked, listed under the stars. */
   achievements?: string[];
   /** Id of the next level, or `undefined` after the last one. */
@@ -107,6 +109,7 @@ export function CompletionDialog({
   newTimeRecord,
   nextLevelId,
   achievements = [],
+  gold = false,
   custom = false,
   onReplay,
 }: CompletionDialogProps) {
@@ -130,7 +133,7 @@ export function CompletionDialog({
         <div className="plate plate-green bolts relative flex flex-col items-center gap-3 px-6 pb-5 pt-7 text-center">
           {perfect ? (
             <span className="strike plate plate-sun absolute -top-5 end-3 grid h-16 w-16 place-items-center rounded-full text-center font-display text-[0.7rem] font-black uppercase leading-tight">
-              {t("complete.perfectBadge")}
+              {t(gold ? "complete.goldBadge" : "complete.perfectBadge")}
             </span>
           ) : null}
           <svg aria-hidden="true" width="84" height="32" viewBox="0 0 84 32">
@@ -152,7 +155,10 @@ export function CompletionDialog({
             </p>
           ) : null}
           {stars !== undefined ? (
-            <StarRating stars={stars} size={36} animate={!reducedMotion} label={t("complete.stars", { n: stars })} />
+            <StarRating stars={stars} size={36} animate={!reducedMotion} gold={gold} label={t("complete.stars", { n: stars })} />
+          ) : null}
+          {gold ? (
+            <p className="text-sm font-bold">{t("complete.goldNote")}</p>
           ) : null}
         </div>
 

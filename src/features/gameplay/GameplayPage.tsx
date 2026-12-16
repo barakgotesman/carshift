@@ -38,6 +38,7 @@ import { CompletionDialog } from "./CompletionDialog";
 import { ModalDialog } from "../../components/common/ModalDialog";
 import { PauseDialog } from "./PauseDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
+import { isGoldRun } from "../../game/rating/gold";
 import { activeSessionRepository } from "../../storage/active-session-repository";
 import { createSession, levelAtState, reduceSession, restoreSession } from "./session";
 
@@ -51,6 +52,8 @@ interface RunResult extends RunComparison {
   bestTimeMs: number;
   /** Achievements this run unlocked (ids), for the completion dialog. */
   achievements: string[];
+  /** This run earned the gold medal. */
+  gold: boolean;
 }
 
 /** Hint search limits: small so a hint always arrives quickly. */
@@ -551,6 +554,13 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             const timeMs = Math.round(watch.read());
             const previous = progressRef.current[level.id];
             const comparison = compareRun(previous, present.moveCount, timeMs);
+            // Gold: the exact shortest solution with no hint, undo or restart (see isGoldRun).
+            const gold = isGoldRun({
+              moves: present.moveCount,
+              optimal: LEVEL_OPTIMALS[level.id] ?? optimal,
+              custom,
+              ...assist.current,
+            });
             // Report before the result is shown, so the dialog can list what this run unlocked.
             const unlockedNow = reportAchievement(
               {
@@ -562,6 +572,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
                 ...(optimal !== undefined ? { optimal } : {}),
                 ...assist.current,
                 firstClear: !previous,
+                gold,
                 at: new Date(),
               },
               // The completion dialog lists them itself, so no toast on top of it.
@@ -570,12 +581,13 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             setResult({
               ...comparison,
               achievements: unlockedNow,
+              gold,
               moves: present.moveCount,
               timeMs,
               bestMoves: Math.min(previous?.bestMoves ?? present.moveCount, present.moveCount),
               bestTimeMs: Math.min(previous?.bestTimeMs ?? timeMs, timeMs),
             });
-            recordCompletion(level.id, present.moveCount, timeMs);
+            recordCompletion(level.id, present.moveCount, timeMs, gold);
           }}
           onKeyDown={handleKeyDown}
         />
@@ -713,6 +725,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           newTimeRecord={result.newTimeRecord}
           optimal={LEVEL_OPTIMALS[level.id] ?? optimal}
           achievements={result.achievements}
+          gold={result.gold}
           nextLevelId={nextLevel?.id}
           custom={custom}
           onReplay={() => runHistory("restart")}

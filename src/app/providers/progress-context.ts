@@ -14,8 +14,8 @@ export interface ProgressValue {
   storageError: StorageErrorKind | null;
   /** Remembers which level the player opened. */
   markPlayed: (levelId: string) => void;
-  /** Records a finished level (keeps the best move count and the fastest time). */
-  recordCompletion: (levelId: string, moves: number, timeMs?: number) => void;
+  /** Records a finished level (keeps the best move count, the fastest time and any gold medal). */
+  recordCompletion: (levelId: string, moves: number, timeMs?: number, gold?: boolean) => void;
   /** Hides the storage warning. */
   dismissError: () => void;
 }

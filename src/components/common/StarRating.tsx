@@ -9,6 +9,8 @@ export interface StarRatingProps {
   size?: number;
   /** Grey outlines show first, then earned stars fill in one after another. Leave off for lists and reduced motion. */
   animate?: boolean;
+  /** Gold medal earned: the stars glow, so the level reads as mastered at a glance. */
+  gold?: boolean;
   /** Accessible name for the whole rating, e.g. "2 of 3 stars". */
   label: string;
 }
@@ -23,10 +25,16 @@ const TOTAL = 3;
  * @param props - See {@link StarRatingProps}.
  * @returns An inline row of stars.
  */
-export function StarRating({ stars, size = 20, animate = false, label }: StarRatingProps) {
+export function StarRating({ stars, size = 20, animate = false, gold = false, label }: StarRatingProps) {
   return (
     // Stars are a game result, not text: keep the order left to right in Hebrew too.
-    <span role="img" aria-label={label} dir="ltr" className="inline-flex items-center gap-1">
+    <span
+      role="img"
+      aria-label={label}
+      dir="ltr"
+      // Gold is also named in the label and the dialog; the glow is only the visual cue.
+      className={`inline-flex items-center gap-1 ${gold ? "drop-shadow-[0_0_5px_rgb(var(--c-sun)/0.9)]" : ""}`}
+    >
       {Array.from({ length: TOTAL }, (_, i) => {
         const earned = i < stars;
         if (animate) {

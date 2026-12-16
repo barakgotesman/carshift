@@ -36,6 +36,8 @@ export type AchievementEvent =
       resumed: boolean;
       /** The level had never been cleared before this run. */
       firstClear: boolean;
+      /** The run earned the gold medal (shortest solution, no hint, undo or restart). */
+      gold?: boolean;
       /** When the run finished (local time decides the time-of-day badges). */
       at: Date;
     }
@@ -50,7 +52,7 @@ export interface AchievementContext {
   /** Shortest solution length of each bundled level. */
   optimals: Readonly<Record<string, number>>;
   /** The player's records per level id. */
-  progress: Readonly<Record<string, { bestMoves: number; completions: number }>>;
+  progress: Readonly<Record<string, { bestMoves: number; completions: number; gold?: boolean }>>;
   /** Saved maps by where they came from. */
   maps: { created: number; imported: number };
   signedIn: boolean;

@@ -18,7 +18,8 @@ function isLater(a: string, b: string): boolean {
 
 /**
  * Combines two records of the same level: the fewest moves, the fastest time, the
- * earliest first completion and the most completions. A record set on either side is kept.
+ * earliest first completion and the most completions. A record set on either side is kept,
+ * and so is a gold medal.
  *
  * `completions` can undercount when both sides played between syncs. Players never see
  * that number, so this is accepted.
@@ -34,6 +35,8 @@ export function mergeProgressEntry(a: ProgressEntry, b: ProgressEntry): Progress
     completedAt: isLater(a.completedAt, b.completedAt) ? b.completedAt : a.completedAt,
     completions: Math.max(a.completions, b.completions),
     ...(times.length > 0 ? { bestTimeMs: Math.min(...times) } : {}),
+    // A medal earned on either side is kept: it is never taken back.
+    ...(a.gold || b.gold ? { gold: true as const } : {}),
   };
 }
 
