@@ -468,7 +468,8 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
                 {t("hud.level")}
               </span>
               <span className="well px-2.5 py-1.5">
-                <SegmentDisplay value={number} digits={2} tone="paper" height={levelDigitHeight} />
+                {/* Wide enough for the number: a fixed 2 digits clamped every level past 99 to "99". */}
+                <SegmentDisplay value={number} digits={Math.max(2, String(number).length)} tone="paper" height={levelDigitHeight} />
               </span>
             </h1>
           )}
