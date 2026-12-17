@@ -170,6 +170,31 @@ export function createGeneratorConfig(
 }
 
 /**
+ * Settings for a run that puts rocks and broken cars on every board. They take cells, so fewer vehicles
+ * fit beside them: the vehicle range is lowered to what the board can hold.
+ *
+ * @param base - The plain config for the chosen difficulty (board size and vehicle range).
+ * @param rocks - How many one-cell rocks every board gets.
+ * @param wrecks - How many broken cars (two cells each) every board gets.
+ * @returns Overrides to pass to {@link createGeneratorConfig}; empty when both counts are 0, so a plain
+ *   run is exactly what it always was (same seed, same levels).
+ */
+export function obstacleOverrides(
+  base: Pick<GeneratorConfig, "rows" | "cols" | "minVehicles" | "maxVehicles">,
+  rocks: number,
+  wrecks: number,
+): Partial<GeneratorConfig> {
+  if (rocks + wrecks === 0) return {};
+  const fits = Math.floor((base.rows * base.cols - rocks - 2 * wrecks) / 2);
+  const maxVehicles = Math.max(1, Math.min(base.maxVehicles, fits));
+  return {
+    obstacles: { rocks: [rocks, rocks], wrecks: [wrecks, wrecks] },
+    maxVehicles,
+    minVehicles: Math.min(base.minVehicles, maxVehicles),
+  };
+}
+
+/**
  * Checks a config before any work starts, so bad input fails fast with a
  * clear message instead of looping through hopeless attempts.
  *

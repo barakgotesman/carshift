@@ -4,6 +4,7 @@ import { PlateKey } from "../../components/common/PlateKey";
 import type { Difficulty } from "../../game/engine";
 import {
   createGeneratorConfig,
+  obstacleOverrides,
   startGeneration,
   type GeneratedLevel,
   type GenerationJob,
@@ -17,6 +18,9 @@ import { levelRepository } from "../../storage/level-repository";
 const BANDS: Difficulty[] = ["starter", "easy", "medium", "hard", "expert"];
 /** How many maps a run may ask for. */
 const COUNTS = [1, 3, 5];
+/** How many rocks and broken cars every generated board may get (0 = none, a plain board). */
+const ROCK_COUNTS = [0, 1, 2, 3];
+const WRECK_COUNTS = [0, 1, 2];
 
 /**
  * Creates a short random seed. Shown to the player so a run can be repeated.
@@ -44,6 +48,8 @@ export function GeneratorPage() {
   const { t } = useI18n();
   const [band, setBand] = useState<Difficulty>("starter");
   const [count, setCount] = useState(3);
+  const [rocks, setRocks] = useState(0);
+  const [wrecks, setWrecks] = useState(0);
   const [seed, setSeed] = useState(randomSeed);
   const [run, setRun] = useState<RunState>({ phase: "idle" });
   const [results, setResults] = useState<GeneratedLevel[]>([]);
@@ -62,7 +68,10 @@ export function GeneratorPage() {
     setRun({ phase: "running" });
     let job: GenerationJob;
     try {
-      job = startGeneration(createGeneratorConfig(band, { seed }), count, (progress) => {
+      // Blocks take cells, so with any of them the vehicle range is lowered to what the board can hold.
+      const plain = createGeneratorConfig(band, { seed });
+      const config = createGeneratorConfig(band, { seed, ...obstacleOverrides(plain, rocks, wrecks) });
+      job = startGeneration(config, count, (progress) => {
         setRun({ phase: "running", progress });
         // Show each level the moment it is verified instead of waiting for the end.
         const found = progress.latest;
@@ -81,7 +90,7 @@ export function GeneratorPage() {
       },
       () => setRun({ phase: "failed" }),
     );
-  }, [band, count, seed]);
+  }, [band, count, seed, rocks, wrecks]);
 
   /**
    * Saves one generated map to the local library.
@@ -144,6 +153,30 @@ export function GeneratorPage() {
             </PlateKey>
           ))}
         </div>
+      </fieldset>
+
+      {/* Rocks and broken cars never move. 0 and 0 gives plain boards, exactly as before. */}
+      <fieldset className="flex flex-col gap-2" disabled={running}>
+        <legend className="mb-1 text-sm font-bold">{t("gen.rocks")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {ROCK_COUNTS.map((option) => (
+            <PlateKey key={option} pressed={rocks === option} onClick={() => setRocks(option)}>
+              {String(option)}
+            </PlateKey>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2" disabled={running}>
+        <legend className="mb-1 text-sm font-bold">{t("gen.wrecks")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {WRECK_COUNTS.map((option) => (
+            <PlateKey key={option} pressed={wrecks === option} onClick={() => setWrecks(option)}>
+              {String(option)}
+            </PlateKey>
+          ))}
+        </div>
+        <p className="text-sm text-muted">{t("gen.blocksHint")}</p>
       </fieldset>
 
       <div className="flex flex-col gap-1">

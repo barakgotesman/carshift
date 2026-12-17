@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { obstacleCells, validateLevel } from "../../src/game/engine";
-import { createGeneratorConfig, createRng, generateBatchSync } from "../../src/game/generator";
+import { createGeneratorConfig, createRng, generateBatchSync, obstacleOverrides } from "../../src/game/generator";
 import { chooseObstacles } from "../../src/game/generator/strategies/layout";
 import { replaySolution, verifyLevelSync } from "../../src/game/solver";
 
@@ -70,4 +70,30 @@ describe("generating levels with blocks", () => {
     const result = generateBatchSync(createGeneratorConfig("starter", { seed: "plain" }), 2);
     for (const { level } of result.levels) expect(level).not.toHaveProperty("obstacles");
   }, SLOW);
+});
+
+describe("the generator screen's block settings", () => {
+  it("changes nothing when there are no rocks and no broken cars", () => {
+    const plain = createGeneratorConfig("expert", { seed: "p" });
+    expect(obstacleOverrides(plain, 0, 0)).toEqual({});
+  });
+
+  it("asks for exactly that many blocks and lowers the vehicle range to what the board can hold", () => {
+    const plain = createGeneratorConfig("expert", { seed: "p" });
+    const overrides = obstacleOverrides(plain, 3, 2);
+    expect(overrides.obstacles).toEqual({ rocks: [3, 3], wrecks: [2, 2] });
+    // 36 cells minus 3 rocks and 2 two-cell broken cars leaves room for 14 vehicles of two cells.
+    expect(overrides.maxVehicles).toBeLessThanOrEqual(14);
+    expect(overrides.minVehicles).toBeLessThanOrEqual(overrides.maxVehicles!);
+    // The result is a config the generator accepts.
+    expect(() => generateBatchSync(createGeneratorConfig("expert", { seed: "p", maxAttemptsPerLevel: 1, ...overrides }), 1)).not.toThrow();
+  });
+
+  it("works for every difficulty the screen offers, with the most blocks it allows", () => {
+    for (const band of ["starter", "easy", "medium", "hard", "expert"] as const) {
+      const plain = createGeneratorConfig(band, { seed: "p" });
+      const config = createGeneratorConfig(band, { seed: "p", maxAttemptsPerLevel: 1, ...obstacleOverrides(plain, 3, 2) });
+      expect(() => generateBatchSync(config, 1), band).not.toThrow();
+    }
+  });
 });

@@ -81,3 +81,13 @@ much of the layout space).
 - Generated levels are not yet checked against built-in or already saved maps
   (the index cannot cross the worker boundary). Their ids are layout-derived, so
   an exact repeat overwrites its own earlier save instead of duplicating it.
+
+## Rocks and broken cars
+
+`GeneratorConfig.obstacles` (`{ rocks: [min, max]; wrecks: [min, max] }`) puts fixed blocks on every board
+(see `docs/level-format.md`). They are chosen first, never in the escape vehicle's lane, and the vehicles are
+packed around them; reverse-solve then labels the boards as usual, because blocks never move and every move
+stays reversible. **When the option is absent the generator draws no random numbers for blocks**, so every
+existing seed gives exactly the levels it gave before. The Generate screen offers 0-3 rocks and 0-2 broken
+cars; `obstacleOverrides` lowers the vehicle range to what the board can hold. The duplicate key includes the
+blocks, so two layouts that differ only in them are different puzzles.

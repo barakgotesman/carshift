@@ -21,6 +21,7 @@ export {
   GENERATOR_PRESETS,
   assertValidGeneratorConfig,
   createGeneratorConfig,
+  obstacleOverrides,
 } from "./presets";
 export type { GenerationStrategy, GeneratorConfig } from "./presets";
 export { createRng, hashSeed } from "./rng";
