@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { BoardThumb } from "../../components/common/BoardThumb";
+import { CountStepper } from "../../components/common/CountStepper";
+import { LedMeter } from "../../components/common/LedMeter";
+import { ObstacleGlyph } from "../../components/common/ObstacleGlyph";
+import { Plate } from "../../components/common/Plate";
 import { PlateKey } from "../../components/common/PlateKey";
+import { SegmentedControl } from "../../components/common/SegmentedControl";
 import type { Difficulty } from "../../game/engine";
 import {
   createGeneratorConfig,
@@ -18,9 +24,9 @@ import { levelRepository } from "../../storage/level-repository";
 const BANDS: Difficulty[] = ["starter", "easy", "medium", "hard", "expert"];
 /** How many maps a run may ask for. */
 const COUNTS = [1, 3, 5];
-/** How many rocks and broken cars every generated board may get (0 = none, a plain board). */
-const ROCK_COUNTS = [0, 1, 2, 3];
-const WRECK_COUNTS = [0, 1, 2];
+/** Most rocks and broken cars every generated board may get (0 = none, a plain board). */
+const MAX_ROCKS = 3;
+const MAX_WRECKS = 2;
 
 /**
  * Creates a short random seed. Shown to the player so a run can be repeated.
@@ -39,13 +45,15 @@ type RunState =
   | { phase: "failed" };
 
 /**
- * Generator screen: pick a difficulty, count and seed, then build verified
- * puzzles in a Web Worker and save the ones you like to My Maps.
+ * Generator screen: pick a difficulty, how many and any rocks or broken cars, then build verified
+ * puzzles in a Web Worker and save the ones you like to My Maps (or save and play in one tap). The seed
+ * is tucked away: it only matters to someone who wants to repeat a result.
  *
  * @returns The generator screen.
  */
 export function GeneratorPage() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [band, setBand] = useState<Difficulty>("starter");
   const [count, setCount] = useState(3);
   const [rocks, setRocks] = useState(0);
@@ -96,18 +104,27 @@ export function GeneratorPage() {
    * Saves one generated map to the local library.
    *
    * @param generated - Map to save.
+   * @returns `true` when it was saved.
    */
-  const save = async (generated: GeneratedLevel) => {
+  const save = async (generated: GeneratedLevel): Promise<boolean> => {
     try {
-      await levelRepository.save(
-        { ...generated.level, createdAt: new Date().toISOString() },
-        "created",
-      );
+      await levelRepository.save({ ...generated.level, createdAt: new Date().toISOString() }, "created");
       setSaved((previous) => new Set(previous).add(generated.level.id));
       setSaveFailed(false);
+      return true;
     } catch {
       setSaveFailed(true);
+      return false;
     }
+  };
+
+  /**
+   * Saves a map and opens it, so a puzzle goes from "found" to "playing" in one tap.
+   *
+   * @param generated - Map to save and play.
+   */
+  const saveAndPlay = async (generated: GeneratedLevel) => {
+    if (saved.has(generated.level.id) || (await save(generated))) navigate(`/play/${generated.level.id}`);
   };
 
   const running = run.phase === "running";
@@ -117,145 +134,175 @@ export function GeneratorPage() {
   const summary = (): string | null => {
     if (run.phase === "failed") return t("gen.failed");
     if (run.phase !== "finished") return null;
-    const key =
-      run.status === "complete" ? "gen.complete" : run.status === "cancelled" ? "gen.cancelled" : "gen.budget";
+    const key = run.status === "complete" ? "gen.complete" : run.status === "cancelled" ? "gen.cancelled" : "gen.budget";
     return t(key, { n: found });
   };
 
   return (
     <div className="flex flex-col gap-5 pt-1">
       <PlateKey to="/my-maps" icon="back" size="icon" tone="night" label={t("gen.back")} className="w-fit rtl:[&_svg]:-scale-x-100" />
-      <h1 className="font-display text-4xl font-black uppercase leading-none" style={{ fontStretch: "125%" }}>
-        {t("gen.title")}
-      </h1>
-      <p className="text-muted">{t("gen.intro")}</p>
+      <div className="flex flex-col gap-2">
+        <h1 className="font-display text-4xl font-black uppercase leading-none" style={{ fontStretch: "125%" }}>
+          {t("gen.title")}
+        </h1>
+        <p className="max-w-prose text-muted">{t("gen.intro")}</p>
+      </div>
 
-      {/* Wide screens keep the controls on the left and fill the right with results as they arrive. */}
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
-      <div className="pin-when-tall flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2" disabled={running}>
-        <legend className="mb-1 text-sm font-bold">{t("gen.difficulty")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {BANDS.map((option) => (
-            <PlateKey key={option} pressed={band === option} onClick={() => setBand(option)}>
-              {t(`difficulty.${option}` as const)}
-            </PlateKey>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-2" disabled={running}>
-        <legend className="mb-1 text-sm font-bold">{t("gen.count")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {COUNTS.map((option) => (
-            <PlateKey key={option} pressed={count === option} onClick={() => setCount(option)}>
-              {String(option)}
-            </PlateKey>
-          ))}
-        </div>
-      </fieldset>
-
-      {/* Rocks and broken cars never move. 0 and 0 gives plain boards, exactly as before. */}
-      <fieldset className="flex flex-col gap-2" disabled={running}>
-        <legend className="mb-1 text-sm font-bold">{t("gen.rocks")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {ROCK_COUNTS.map((option) => (
-            <PlateKey key={option} pressed={rocks === option} onClick={() => setRocks(option)}>
-              {String(option)}
-            </PlateKey>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-2" disabled={running}>
-        <legend className="mb-1 text-sm font-bold">{t("gen.wrecks")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {WRECK_COUNTS.map((option) => (
-            <PlateKey key={option} pressed={wrecks === option} onClick={() => setWrecks(option)}>
-              {String(option)}
-            </PlateKey>
-          ))}
-        </div>
-        <p className="text-sm text-muted">{t("gen.blocksHint")}</p>
-      </fieldset>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="gen-seed" className="text-sm font-bold">
-          {t("gen.seed")}
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="gen-seed"
-            value={seed}
-            maxLength={40}
+      {/* Wide screens keep the settings on one side and fill the other with results as they arrive. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <Plate className="pin-when-tall">
+          <SegmentedControl<Difficulty>
+            label={t("gen.difficulty")}
+            options={BANDS.map((option) => ({ value: option, label: t(`difficulty.${option}` as const) }))}
+            value={band}
+            onChange={setBand}
             disabled={running}
-            // The seed is code-like text; keep it left-to-right even in Hebrew.
-            dir="ltr"
-            onChange={(e) => setSeed(e.target.value)}
-            className="well min-h-12 flex-1 px-3 text-base font-normal"
           />
-          <PlateKey onClick={() => setSeed(randomSeed())} disabled={running}>
-            {t("gen.newSeed")}
-          </PlateKey>
-        </div>
-        <p className="text-sm text-muted">{t("gen.seedHint")}</p>
-      </div>
+          <SegmentedControl<number>
+            label={t("gen.count")}
+            options={COUNTS.map((option) => ({ value: option, label: String(option) }))}
+            value={count}
+            onChange={setCount}
+            disabled={running}
+          />
 
-      {running ? (
-        <PlateKey tone="orange" size="lg" className="w-full" onClick={() => jobRef.current?.cancel()}>
-          {t("gen.stop")}
-        </PlateKey>
-      ) : (
-        <PlateKey tone="green" size="lg" className="w-full" disabled={seed.trim() === ""} onClick={start}>
-          {t("gen.start")}
-        </PlateKey>
-      )}
+          {/* Rocks and broken cars never move. 0 and 0 gives plain boards, exactly as before. */}
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-bold">{t("gen.blocks")}</p>
+            <CountStepper
+              label={t("gen.rocks")}
+              picture={
+                <svg viewBox="0 0 1 1" width={44} height={44} aria-hidden="true">
+                  <ObstacleGlyph block={{ kind: "rock", row: 0, col: 0 }} />
+                </svg>
+              }
+              value={rocks}
+              min={0}
+              max={MAX_ROCKS}
+              onChange={setRocks}
+              disabled={running}
+            />
+            <CountStepper
+              label={t("gen.wrecks")}
+              picture={
+                <svg viewBox="0 0 2 1" width={54} height={27} aria-hidden="true">
+                  <ObstacleGlyph block={{ kind: "wreck", row: 0, col: 0, length: 2, orientation: "horizontal" }} />
+                </svg>
+              }
+              value={wrecks}
+              min={0}
+              max={MAX_WRECKS}
+              onChange={setWrecks}
+              disabled={running}
+            />
+            {rocks + wrecks > 0 ? <p className="text-xs text-muted">{t("gen.blocksHint")}</p> : null}
+          </div>
 
-      {/* A polite live region announces progress and the outcome to screen readers. */}
-      <p role="status" aria-live="polite" className="text-sm text-muted">
-        {running
-          ? t("gen.running", {
-              done: found,
-              total: count,
-              attempts: run.progress?.attempts ?? 0,
-            })
-          : summary()}
-      </p>
-      {saveFailed ? <p role="alert">{t("gen.saveFailed")}</p> : null}
-      </div>
+          {/* The seed only matters to someone repeating a result, so it stays folded away. */}
+          <details className="group well px-3 py-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="inline-block text-xs transition-transform group-open:rotate-90 rtl:-scale-x-100">
+                ▶
+              </span>
+              <span>{t("gen.seedSummary")}</span>
+              <span dir="ltr" className="ms-auto truncate font-normal text-muted">
+                {seed}
+              </span>
+            </summary>
+            <div className="flex flex-col gap-2 pb-2 pt-1">
+              <div className="flex gap-2">
+                <label htmlFor="gen-seed" className="sr-only">
+                  {t("gen.seed")}
+                </label>
+                <input
+                  id="gen-seed"
+                  value={seed}
+                  maxLength={40}
+                  disabled={running}
+                  // The seed is code-like text; keep it left-to-right even in Hebrew.
+                  dir="ltr"
+                  onChange={(e) => setSeed(e.target.value)}
+                  className="well min-h-12 min-w-0 flex-1 px-3 text-base font-normal"
+                />
+                <PlateKey onClick={() => setSeed(randomSeed())} disabled={running}>
+                  {t("gen.newSeed")}
+                </PlateKey>
+              </div>
+              <p className="text-xs text-muted">{t("gen.seedHint")}</p>
+            </div>
+          </details>
 
-      {found > 0 ? (
+          {/* On a phone the key follows the thumb down the page instead of sitting below the fold. */}
+          <div className="sticky bottom-3 z-10 flex flex-col gap-3 lg:static">
+            {running ? (
+              <PlateKey tone="orange" size="lg" className="w-full" onClick={() => jobRef.current?.cancel()}>
+                {t("gen.stop")}
+              </PlateKey>
+            ) : (
+              <PlateKey tone="green" size="lg" className="w-full" disabled={seed.trim() === ""} onClick={start}>
+                {t("gen.start")}
+              </PlateKey>
+            )}
+          </div>
+
+          {running ? (
+            <LedMeter
+              value={found}
+              max={count}
+              label={t("gen.running", { done: found, total: count, attempts: run.progress?.attempts ?? 0 })}
+            />
+          ) : null}
+          {/* A polite live region announces the outcome to screen readers (and shows it to everyone). */}
+          <p role="status" aria-live="polite" className={running ? "sr-only" : "text-sm text-muted"}>
+            {running ? t("gen.running", { done: found, total: count, attempts: run.progress?.attempts ?? 0 }) : summary()}
+          </p>
+          {saveFailed ? <p role="alert">{t("gen.saveFailed")}</p> : null}
+        </Plate>
+
         <section aria-label={t("gen.results")} className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-4">
-            {results.map((generated) => {
-              const { level, solution } = generated;
-              const isSaved = saved.has(level.id);
-              return (
-                <li key={level.id} className="plate plate-night flex flex-col gap-3 p-3 sm:flex-row">
-                  <BoardThumb level={level} className="w-full sm:w-40" />
-                  <div className="flex flex-1 flex-col gap-2">
-                    <h2 className="font-display text-xl font-black">{level.title}</h2>
-                    <p className="text-sm text-muted">
-                      {t(`difficulty.${level.difficulty}` as const)} · {t("gen.moves", { n: solution.length })} ·{" "}
-                      {t("gen.verified")}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <PlateKey tone="blue" disabled={isSaved} onClick={() => void save(generated)}>
-                        {isSaved ? t("gen.saved") : t("gen.save")}
-                      </PlateKey>
-                      {isSaved ? (
-                        <PlateKey to={`/play/${level.id}`} tone="green" icon="play">
-                          {t("maps.play")}
+          {found > 0 ? (
+            <ul className="flex flex-col gap-4">
+              {results.map((generated) => {
+                const { level, solution } = generated;
+                const isSaved = saved.has(level.id);
+                const rockCount = level.obstacles?.filter((b) => b.kind === "rock").length ?? 0;
+                const wreckCount = level.obstacles?.filter((b) => b.kind === "wreck").length ?? 0;
+                return (
+                  <li key={level.id} className="plate plate-night flex flex-col gap-3 p-3 sm:flex-row sm:gap-4 sm:p-4">
+                    <BoardThumb level={level} className="mx-auto w-full max-w-[16rem] sm:mx-0 sm:w-48 sm:max-w-none" />
+                    <div className="flex flex-1 flex-col gap-3">
+                      <h2 className="font-display text-xl font-black leading-tight">{level.title}</h2>
+                      {/* The facts as small chips: easier to scan than one long line. */}
+                      <ul className="flex list-none flex-wrap gap-1.5 text-xs font-bold">
+                        <li className="well px-2.5 py-1">{t(`difficulty.${level.difficulty}` as const)}</li>
+                        <li className="well px-2.5 py-1">{t("gen.moves", { n: solution.length })}</li>
+                        {rockCount > 0 ? <li className="well px-2.5 py-1">{t("gen.rocksCount", { n: rockCount })}</li> : null}
+                        {wreckCount > 0 ? <li className="well px-2.5 py-1">{t("gen.wrecksCount", { n: wreckCount })}</li> : null}
+                        <li className="well px-2.5 py-1 text-transit">{t("gen.verified")}</li>
+                      </ul>
+                      <div className="mt-auto flex flex-wrap gap-2">
+                        <PlateKey tone="green" icon="go" onClick={() => void saveAndPlay(generated)}>
+                          {t("gen.saveAndPlay")}
                         </PlateKey>
-                      ) : null}
+                        <PlateKey tone="blue" disabled={isSaved} onClick={() => void save(generated)}>
+                          {isSaved ? t("gen.saved") : t("gen.save")}
+                        </PlateKey>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            // Before the first run the space is not left empty: it says what will appear here.
+            <div className="plate plate-night hatched hidden flex-col items-center gap-3 p-8 text-center lg:flex">
+              <svg viewBox="0 0 2 1" width={96} height={48} aria-hidden="true">
+                <ObstacleGlyph block={{ kind: "wreck", row: 0, col: 0, length: 2, orientation: "horizontal" }} />
+              </svg>
+              <p className="max-w-xs text-sm text-muted">{t("gen.empty")}</p>
+            </div>
+          )}
         </section>
-      ) : null}
       </div>
     </div>
   );

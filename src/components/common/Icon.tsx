@@ -13,6 +13,8 @@ export type IconName =
   | "levels"
   | "maps"
   | "help"
+  | "plus"
+  | "minus"
   | "go"
   | "medal"
   | "settings"
@@ -53,6 +55,9 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
     paint: "fill",
     d: "M3 3h26v26H3Zm3 11h9v4H6Zm13-8h4v11h-4ZM9 23h6v3H9Zm11-2h6v5h-6Z",
   },
+  // Plus and minus for counters.
+  plus: { paint: "stroke", d: "M16 6v20M6 16h20" },
+  minus: { paint: "stroke", d: "M6 16h20" },
   // A question mark: help and "how to play".
   help: { paint: "stroke", d: "M10 11a6 6 0 1 1 9 5c-2 1.2-3 2-3 4.5M16 27v1.5" },
   // A folded map: three panels with the two fold lines cut through, for "your saved maps".

@@ -38,8 +38,7 @@ describe("Generator page", () => {
     const seed = screen.getByLabelText(en["gen.seed"]);
     await user.clear(seed);
     await user.type(seed, "page-test");
-    // "1" also exists as a rocks and broken-cars choice, so pick it inside the "how many" group.
-    await user.click(within(screen.getByRole("group", { name: en["gen.count"] })).getByRole("button", { name: "1" }));
+    await user.click(within(screen.getByRole("group", { name: en["gen.count"] })).getByRole("radio", { name: "1" }));
     await user.click(screen.getByRole("button", { name: en["gen.start"] }));
 
     expect(await screen.findByText(en["gen.complete.one"], {}, { timeout: 60_000 })).toBeInTheDocument();
@@ -57,16 +56,22 @@ describe("Generator page", () => {
     const user = userEvent.setup();
     render(<App />);
     expect(await screen.findByRole("heading", { level: 1, name: en["gen.title"] })).toBeInTheDocument();
-    // Both groups start at 0 (plain boards).
-    expect(within(screen.getByRole("group", { name: en["gen.rocks"] })).getByRole("button", { name: "0" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(screen.getByRole("group", { name: en["gen.wrecks"] })).getByRole("button", { name: "0" })).toHaveAttribute("aria-pressed", "true");
+    // Both counters start at 0 (plain boards), and "fewer" cannot go below it.
+    const rocks = screen.getByRole("group", { name: en["gen.rocks"] });
+    const wrecks = screen.getByRole("group", { name: en["gen.wrecks"] });
+    expect(within(rocks).getByRole("status")).toHaveTextContent("0");
+    expect(within(wrecks).getByRole("status")).toHaveTextContent("0");
+    expect(within(rocks).getByRole("button", { name: `Fewer ${en["gen.rocks"]}` })).toBeDisabled();
 
     const seed = screen.getByLabelText(en["gen.seed"]);
     await user.clear(seed);
     await user.type(seed, "blocks-page");
-    await user.click(within(screen.getByRole("group", { name: en["gen.count"] })).getByRole("button", { name: "1" }));
-    await user.click(within(screen.getByRole("group", { name: en["gen.rocks"] })).getByRole("button", { name: "2" }));
-    await user.click(within(screen.getByRole("group", { name: en["gen.wrecks"] })).getByRole("button", { name: "1" }));
+    await user.click(within(screen.getByRole("group", { name: en["gen.count"] })).getByRole("radio", { name: "1" }));
+    await user.click(within(rocks).getByRole("button", { name: `More ${en["gen.rocks"]}` }));
+    await user.click(within(rocks).getByRole("button", { name: `More ${en["gen.rocks"]}` }));
+    await user.click(within(wrecks).getByRole("button", { name: `More ${en["gen.wrecks"]}` }));
+    expect(within(rocks).getByRole("status")).toHaveTextContent("2");
+    expect(within(wrecks).getByRole("status")).toHaveTextContent("1");
     await user.click(screen.getByRole("button", { name: en["gen.start"] }));
 
     expect(await screen.findByText(en["gen.complete.one"], {}, { timeout: 60_000 })).toBeInTheDocument();
@@ -76,6 +81,26 @@ describe("Generator page", () => {
     // The saved map still has its blocks after the round trip through storage.
     expect(stored[0]?.obstacles?.filter((b) => b.kind === "rock")).toHaveLength(2);
     expect(stored[0]?.obstacles?.filter((b) => b.kind === "wreck")).toHaveLength(1);
+  }, 90_000);
+
+  it("saves a generated map and opens it in one tap, and shows what it contains", async () => {
+    window.location.hash = "#/generate";
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: en["gen.title"] })).toBeInTheDocument();
+    const seed = screen.getByLabelText(en["gen.seed"]);
+    await user.clear(seed);
+    await user.type(seed, "blocks-page");
+    await user.click(within(screen.getByRole("group", { name: en["gen.count"] })).getByRole("radio", { name: "1" }));
+    await user.click(within(screen.getByRole("group", { name: en["gen.rocks"] })).getByRole("button", { name: `More ${en["gen.rocks"]}` }));
+    await user.click(screen.getByRole("button", { name: en["gen.start"] }));
+    expect(await screen.findByText(en["gen.complete.one"], {}, { timeout: 60_000 })).toBeInTheDocument();
+    // The card lists the difficulty, the moves and the blocks it has, so the player can tell puzzles apart.
+    expect(screen.getByText("1 rock")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: en["gen.saveAndPlay"] }));
+    // It is saved, and the game opens on that map.
+    await vi.waitFor(() => expect(window.location.hash).toMatch(/^#\/play\/cs-gen-[0-9a-f]{8}$/));
+    expect(await levelRepository.list()).toHaveLength(1);
   }, 90_000);
 
   it("links to the generator from My Maps", async () => {
