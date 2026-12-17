@@ -349,6 +349,18 @@ validation errors. Never evaluate imported content as JavaScript.
 
 ------------------------------------------------------------------------
 
+### Fixed blocks (rocks and broken cars)
+
+Owner decision 2026-12-17 (`docs/decisions/0008-level-obstacles.md`). `LevelDefinition` has an optional
+`obstacles?: StaticBlock[]` (`{kind:"rock",row,col}` or `{kind:"wreck",row,col,length,orientation}`). Blocks are
+**not vehicles**: they never appear in `GameState`, `vehicles` or the move count. Omit the field (never write
+`obstacles: []`) so older levels and their goldens hashes are unchanged; `schemaVersion` stays 1 (additive optional
+field). The engine paints them into `buildOccupancy` with `OBSTACLE_ID`; callers that look occupancy up as vehicle ids
+must skip it (`isObstacleId`). The two fast solver copies start each board from `staticMask(level)`. See
+`docs/level-format.md`.
+
+------------------------------------------------------------------------
+
 ## 6. Puzzle Engine
 
 Create a pure TypeScript game engine independent of React and Three.js.
@@ -1497,22 +1509,30 @@ so read this before adding or changing built-in levels.
     A new level goes at the end of its band and must not be easier than
     the one before it.
 
-### Current pack (290 levels, files in `src/data/built-in-levels/`)
+### Current pack (410 levels, files in `src/data/built-in-levels/`)
 
   Band        Levels   Optimal moves
   ----------- -------- ---------------
-  starter     28       4-6
-  easy        32       7-10
-  medium      34       11-15
-  hard        34       16-22
-  expert      57       23-33
-  challenge   105      30-45
+  starter     48       4-6
+  easy        52       7-10
+  medium      54       11-15
+  hard        54       16-22
+  expert      77       23-33
+  challenge   125      30-45
 
 The first 70 levels came from `scripts/build-level-pack.mjs`; the expert and challenge
 bands then grew by 100 levels from the state-space search below (ids continue the
 numbering: `expert-13` to `expert-37`, `challenge-11` to `challenge-85`). On 2026-12-10 every band
 got 20 more levels (`starter-09` to `-28`, `easy-13` to `-32`, `medium-15` to `-34`, `hard-15` to
 `-34`, `expert-38` to `-57`, `challenge-86` to `-105`), assembled by `tests/levels/assemble.levels.ts`.
+On 2026-12-17 every band got another 20 (`starter-29` to `-48`, `easy-33` to `-52`, `medium-35` to `-54`,
+`hard-35` to `-54`, `expert-58` to `-77`, `challenge-106` to `-125`). **The 10th and 20th level of each of those new waves
+have rocks and broken cars** (`obstacles`, see section 5 and `docs/decisions/0008-level-obstacles.md`): `starter-38`/`-48`,
+`easy-42`/`-52`, `medium-44`/`-54`, `hard-44`/`-54`, `expert-67`/`-77`, `challenge-115`/`-125`. Nothing marks them in the
+app; they are ordinary levels in the normal order. They come from `blk-*.json` candidates (run `build.levels.ts` with
+`ROCKS_MIN/MAX` and `WRECKS_MIN/MAX`, `OUT=blk`), and `assemble.levels.ts` puts them in `SPECIAL_SLOTS`. Their move count must
+sit inside the band's range, between their neighbours; the app's classifier may rate a special level one band away
+(`SPECIAL_CLASSIFIER_TOLERANCE`), because blocks shrink the search space and the cut-offs were fitted to plain boards.
 Each new wave is appended after the old levels and is itself ordered easiest first, so a band's
 difficulty restarts at its low end where the new wave begins (a band cannot keep climbing: starter
 tops out at 6 moves and the old challenge levels already reach 45). Existing ids never change,

@@ -30,8 +30,34 @@ Optional fields: `description` (500), `author.displayName` (60), `createdAt`, `t
 is strict), so scripts or extra data cannot ride along. Coordinates are
 zero-based; `row` and `col` are the top-most / left-most cell.
 
-The file format is unchanged by sharing. Changing it needs a new
-`schemaVersion` and a migration.
+### Rocks and broken cars (`obstacles`)
+
+An optional list of fixed blocks that nothing can enter (owner decision 2026-12-17, see
+`docs/decisions/0008-level-obstacles.md`). It is left out, never an empty list, when a level has
+none, so every older map and every bundled level written before it is byte-identical.
+
+```json
+"obstacles": [
+  { "kind": "rock", "row": 4, "col": 2 },
+  { "kind": "wreck", "row": 3, "col": 0, "length": 2, "orientation": "horizontal" }
+]
+```
+
+- `rock` covers one cell. `wreck` is a broken-down car that never moves and covers `length` (2 or 3)
+  cells along `orientation`, anchored at its top-most / left-most cell like a vehicle.
+- Blocks are level data, not vehicles: they are not in `vehicles`, never appear in the game state, and
+  do not change vehicle ids, the move count or star ratings.
+- Rules (checked by `validateLevel`): at most 24 blocks; every cell on the board; no overlap with a
+  vehicle or another block; no block **between the escape vehicle and the exit** (that board could never
+  be solved). A block behind the escape vehicle is allowed.
+- Because blocks never move, every move is still reversible, which the generator's reverse-solve and
+  the exact state-space labelling rely on. One-way tiles, ice and teleports are deliberately not
+  supported for that reason.
+
+The file format is unchanged by sharing. Changing it needs a new `schemaVersion` and a migration.
+`obstacles` is an additive optional field, so it stays at `schemaVersion: 1` and needs no migration;
+an older copy of the app that predates it rejects such a file (the schema is strict) with a readable
+error instead of playing it wrong.
 
 ## Export
 
