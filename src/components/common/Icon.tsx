@@ -14,6 +14,8 @@ export type IconName =
   | "maps"
   | "help"
   | "plus"
+  | "move-h"
+  | "move-v"
   | "minus"
   | "go"
   | "medal"
@@ -55,6 +57,9 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
     paint: "fill",
     d: "M3 3h26v26H3Zm3 11h9v4H6Zm13-8h4v11h-4ZM9 23h6v3H9Zm11-2h6v5h-6Z",
   },
+  // Double arrows: "lies left-right" and "lies up-down".
+  "move-h": { paint: "stroke", d: "M4 16h24M11 9l-7 7 7 7M21 9l7 7-7 7" },
+  "move-v": { paint: "stroke", d: "M16 4v24M9 11l7-7 7 7M9 21l7 7 7-7" },
   // Plus and minus for counters.
   plus: { paint: "stroke", d: "M16 6v20M6 16h20" },
   minus: { paint: "stroke", d: "M6 16h20" },

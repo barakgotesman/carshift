@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { BoardThumb } from "../../components/common/BoardThumb";
-import type { ExitDefinition } from "../../game/engine";
+import { blockCells, type ExitDefinition } from "../../game/engine";
 import {
-  canPlace,
+  blockId,
+  canPlaceId,
   draftToLevel,
   getVehicleCells,
+  itemShape,
   nearestExit,
   stepExit,
   type EditorDraft,
@@ -19,7 +21,7 @@ export interface EditorBoardProps {
   selectedId: string | null;
   ariaLabel: string;
   onSelect(id: string | null): void;
-  /** Asks the reducer to put a vehicle's top-left cell at (row, col). */
+  /** Asks the reducer to put a vehicle's (or rock's, or broken car's) top-left cell at (row, col). */
   onPlace(id: string, row: number, col: number): void;
   onRotate(id: string): void;
   onDelete(id: string): void;
@@ -38,7 +40,7 @@ export interface EditorBoardProps {
   selectionBar?: ReactNode;
 }
 
-/** A drag in progress: which vehicle, where it was grabbed, and where it would land. */
+/** A drag in progress: which vehicle or block, where it was grabbed, and where it would land. */
 interface DragState {
   id: string;
   /** Cell offset between the grabbed cell and the vehicle's top-left cell. */
@@ -146,6 +148,21 @@ export function EditorBoard(props: EditorBoardProps) {
   const vehicleAt = (row: number, col: number) =>
     draft.vehicles.find((v) => getVehicleCells(v, v).some((c) => c.row === row && c.col === col));
 
+  /**
+   * Finds whatever stands on a cell: a vehicle, or a rock or broken car. Blocks are selected by a
+   * position-based id (see `blockId`), so the rest of the board treats both alike.
+   *
+   * @param row - Cell row.
+   * @param col - Cell column.
+   * @returns The selection id, or `undefined` for an empty cell.
+   */
+  const itemAt = (row: number, col: number): string | undefined => {
+    const vehicle = vehicleAt(row, col);
+    if (vehicle) return vehicle.id;
+    const index = (draft.obstacles ?? []).findIndex((block) => blockCells(block).some((c) => c.row === row && c.col === col));
+    return index >= 0 ? blockId(index) : undefined;
+  };
+
   const handleDown = (event: PointerEvent<HTMLDivElement>) => {
     // The gate can be dragged at any time, from any panel, so it is tested before the vehicles.
     const units = unitsAt(event);
@@ -159,13 +176,14 @@ export function EditorBoard(props: EditorBoardProps) {
     // vehicles, so a slip of the finger cannot move a car while the player is placing the exit.
     if (exitFocus) return;
     const { row, col } = cellAt(event);
-    const hit = vehicleAt(row, col);
-    gesture.current = { id: hit?.id ?? null, startRow: row, startCol: col };
-    if (!hit) return;
+    const hitId = itemAt(row, col);
+    const hit = hitId ? itemShape(draft, hitId) : undefined;
+    gesture.current = { id: hitId ?? null, startRow: row, startCol: col };
+    if (!hitId || !hit) return;
     // Keep receiving moves even if the finger leaves the board.
     event.currentTarget.setPointerCapture(event.pointerId);
-    onSelect(hit.id);
-    updateDrag({ id: hit.id, offRow: row - hit.row, offCol: col - hit.col, row: hit.row, col: hit.col, valid: true });
+    onSelect(hitId);
+    updateDrag({ id: hitId, offRow: row - hit.row, offCol: col - hit.col, row: hit.row, col: hit.col, valid: true });
   };
 
   const handleMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -180,13 +198,12 @@ export function EditorBoard(props: EditorBoardProps) {
     // Hint that the gate can be grabbed: the cursor changes only while hovering it.
     if (!drag && layerRef.current) layerRef.current.style.cursor = onGate(units.u, units.v) ? "grab" : "";
     if (!drag) return;
-    const vehicle = draft.vehicles.find((v) => v.id === drag.id);
-    if (!vehicle) return;
+    if (!itemShape(draft, drag.id)) return;
     const cell = cellAt(event);
     const row = cell.row - drag.offRow;
     const col = cell.col - drag.offCol;
     if (row === drag.row && col === drag.col) return;
-    updateDrag({ ...drag, row, col, valid: canPlace(draft, vehicle, row, col) });
+    updateDrag({ ...drag, row, col, valid: canPlaceId(draft, drag.id, row, col) });
   };
 
   const handleUp = (event: PointerEvent<HTMLDivElement>) => {
@@ -203,18 +220,17 @@ export function EditorBoard(props: EditorBoardProps) {
     }
     if (drag) {
       updateDrag(null);
-      const vehicle = draft.vehicles.find((v) => v.id === drag.id);
-      if (vehicle && (drag.row !== vehicle.row || drag.col !== vehicle.col)) {
+      const shape = itemShape(draft, drag.id);
+      if (shape && (drag.row !== shape.row || drag.col !== shape.col)) {
         if (drag.valid) onPlace(drag.id, drag.row, drag.col);
         else onInvalid();
       }
       return;
     }
-    // A tap on an empty cell drops the selected vehicle there (tap-to-place).
+    // A tap on an empty cell drops the selected vehicle or block there (tap-to-place).
     const { row, col } = cellAt(event);
     if (selectedId && row >= 0 && col >= 0) {
-      const vehicle = draft.vehicles.find((v) => v.id === selectedId);
-      if (vehicle && canPlace(draft, vehicle, row, col)) onPlace(selectedId, row, col);
+      if (itemShape(draft, selectedId) && canPlaceId(draft, selectedId, row, col)) onPlace(selectedId, row, col);
       else onInvalid();
     } else {
       onSelect(null);
@@ -225,25 +241,26 @@ export function EditorBoard(props: EditorBoardProps) {
     // The gate handle has its own keys (and stops them from reaching this handler).
     if (exitFocus) return;
     const { key } = event;
-    const selected = draft.vehicles.find((v) => v.id === selectedId);
+    const selected = selectedId ? itemShape(draft, selectedId) : undefined;
     if (key === "Enter" || key === " ") {
       event.preventDefault();
-      const ids = draft.vehicles.map((v) => v.id);
+      // Vehicles first, then the rocks and broken cars.
+      const ids = [...draft.vehicles.map((v) => v.id), ...(draft.obstacles ?? []).map((_, i) => blockId(i))];
       onSelect(ids[(ids.indexOf(selectedId ?? "") + 1) % ids.length] ?? null);
     } else if (key === "Escape") {
       onSelect(null);
-    } else if (selected && (key === "Delete" || key === "Backspace")) {
+    } else if (selectedId && selected && (key === "Delete" || key === "Backspace")) {
       event.preventDefault();
-      onDelete(selected.id);
-    } else if (selected && (key === "r" || key === "R")) {
-      onRotate(selected.id);
-    } else if (selected && key.startsWith("Arrow")) {
+      onDelete(selectedId);
+    } else if (selectedId && selected && (key === "r" || key === "R")) {
+      onRotate(selectedId);
+    } else if (selectedId && selected && key.startsWith("Arrow")) {
       event.preventDefault();
       // Arrow keys mean screen directions; the grid is never mirrored.
       const dRow = key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0;
       const dCol = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
-      if (canPlace(draft, selected, selected.row + dRow, selected.col + dCol)) {
-        onPlace(selected.id, selected.row + dRow, selected.col + dCol);
+      if (canPlaceId(draft, selectedId, selected.row + dRow, selected.col + dCol)) {
+        onPlace(selectedId, selected.row + dRow, selected.col + dCol);
       } else {
         onInvalid();
       }
@@ -286,8 +303,8 @@ export function EditorBoard(props: EditorBoardProps) {
   const frame = (v: { row: number; col: number; orientation: string; length: number }) =>
     box(v.row, v.col, v.orientation === "vertical" ? v.length : 1, v.orientation === "vertical" ? 1 : v.length);
 
-  const selected = draft.vehicles.find((v) => v.id === selectedId);
-  const dragging = drag ? draft.vehicles.find((v) => v.id === drag.id) : undefined;
+  const selected = selectedId ? itemShape(draft, selectedId) : undefined;
+  const dragging = drag ? itemShape(draft, drag.id) : undefined;
 
   // Where the floating toolbar goes on wide screens, as percentages of the board: centred on the
   // selected vehicle (kept inside the board), above it when there is room, otherwise below it.

@@ -2,6 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { validateLevel } from "../../src/game/engine";
 import {
+  blockId,
+  blockIndex,
+  canPlaceBlock,
+  canPlaceId,
+  itemShape,
   nearestExit,
   stepExit,
   withEscapeAligned,
@@ -188,5 +193,117 @@ describe("rocks and broken cars in the editor", () => {
     const cleared = run([{ type: "clear" }], state);
     expect(cleared.present.obstacles).toBeUndefined();
     expect(cleared.present.vehicles.every((v) => v.kind === "escape")).toBe(true);
+  });
+});
+
+describe("placing, turning and deleting rocks and broken cars", () => {
+  /** A fresh editor with the escape car in row 3 (index 2), exit on the right. */
+  const fresh = (): EditorState => createEditorState();
+
+  it("adds a rock away from the escape lane, selects it, and the map stays valid", () => {
+    const next = run([{ type: "addBlock", kind: "rock", orientation: "horizontal" }], fresh());
+    expect(next.present.obstacles).toHaveLength(1);
+    expect(next.selectedId).toBe(blockId(0));
+    const rock = next.present.obstacles![0]!;
+    // Not in the escape car's row, so it is in nobody's way.
+    expect(rock.row).not.toBe(2);
+    expect(validateLevel(draftToLevel(next.present, "x", "2026-01-01T00:00:00Z")).valid).toBe(true);
+  });
+
+  it("adds a broken car in the chosen direction", () => {
+    const horizontal = run([{ type: "addBlock", kind: "wreck", orientation: "horizontal" }], fresh());
+    const vertical = run([{ type: "addBlock", kind: "wreck", orientation: "vertical" }], fresh());
+    expect(horizontal.present.obstacles![0]).toMatchObject({ kind: "wreck", length: 2, orientation: "horizontal" });
+    expect(vertical.present.obstacles![0]).toMatchObject({ kind: "wreck", length: 2, orientation: "vertical" });
+  });
+
+  it("moves a block to a free cell, but refuses a cell that is taken or that cuts off the exit", () => {
+    const withRock = run([{ type: "addBlock", kind: "rock", orientation: "horizontal" }], fresh());
+    // The escape car is at columns 0-1 of row 3 (index 2): a free cell elsewhere works.
+    const moved = run([{ type: "place", id: blockId(0), row: 5, col: 5 }], withRock);
+    expect(moved.present.obstacles![0]).toMatchObject({ row: 5, col: 5 });
+    // On the escape car: refused, and the state is exactly what it was.
+    expect(run([{ type: "place", id: blockId(0), row: 2, col: 0 }], moved)).toBe(moved);
+    // Between the escape car and the exit: refused (that board could never be solved).
+    expect(run([{ type: "place", id: blockId(0), row: 2, col: 4 }], moved)).toBe(moved);
+    // Off the board: refused.
+    expect(run([{ type: "place", id: blockId(0), row: 6, col: 0 }], moved)).toBe(moved);
+    expect(canPlaceBlock(moved.present, 0, 4, 4)).toBe(true);
+    expect(canPlaceId(moved.present, blockId(0), 2, 3)).toBe(false);
+  });
+
+  it("does not let a vehicle be placed on a block", () => {
+    const withRock = run(
+      [
+        { type: "addBlock", kind: "rock", orientation: "horizontal" },
+        { type: "place", id: blockId(0), row: 4, col: 3 },
+        { type: "add", kind: "car", orientation: "horizontal" },
+      ],
+      fresh(),
+    );
+    const car = withRock.present.vehicles.find((v) => v.id === "car-1")!;
+    expect(canPlaceId(withRock.present, car.id, 4, 2)).toBe(false);
+    expect(canPlaceId(withRock.present, car.id, 4, 4)).toBe(true);
+  });
+
+  it("turns a broken car if it fits, refuses if it does not, and leaves a rock alone", () => {
+    const wreck = run(
+      [
+        { type: "addBlock", kind: "wreck", orientation: "horizontal" },
+        { type: "place", id: blockId(0), row: 4, col: 0 },
+      ],
+      fresh(),
+    );
+    const turned = run([{ type: "rotate", id: blockId(0) }], wreck);
+    expect(turned.present.obstacles![0]).toMatchObject({ orientation: "vertical", row: 4, col: 0 });
+    // At the bottom row it cannot stand upright: refused, nothing changes.
+    const low = run([{ type: "place", id: blockId(0), row: 5, col: 0 }], wreck);
+    expect(run([{ type: "rotate", id: blockId(0) }], low)).toBe(low);
+    // A rock has no direction.
+    const rock = run([{ type: "addBlock", kind: "rock", orientation: "horizontal" }], fresh());
+    expect(run([{ type: "rotate", id: blockId(0) }], rock)).toBe(rock);
+  });
+
+  it("deletes a block, drops the field with the last one, and undo brings it back", () => {
+    const two = run(
+      [
+        { type: "addBlock", kind: "rock", orientation: "horizontal" },
+        { type: "addBlock", kind: "wreck", orientation: "horizontal" },
+      ],
+      fresh(),
+    );
+    expect(two.present.obstacles).toHaveLength(2);
+    const one = run([{ type: "delete", id: blockId(0) }], two);
+    expect(one.present.obstacles).toHaveLength(1);
+    expect(one.present.obstacles![0]!.kind).toBe("wreck");
+    expect(one.selectedId).toBeNull();
+    const none = run([{ type: "delete", id: blockId(0) }], one);
+    expect(none.present).not.toHaveProperty("obstacles");
+    expect(draftToLevel(none.present, "x", "")).not.toHaveProperty("obstacles");
+    const back = run([{ type: "undo" }], none);
+    expect(back.present.obstacles).toHaveLength(1);
+  });
+
+  it("names blocks by position and describes them like vehicles", () => {
+    const state = run(
+      [
+        { type: "addBlock", kind: "rock", orientation: "horizontal" },
+        { type: "addBlock", kind: "wreck", orientation: "vertical" },
+      ],
+      fresh(),
+    );
+    expect(blockIndex(blockId(3))).toBe(3);
+    expect(blockIndex("car-3")).toBeUndefined();
+    expect(blockIndex(null)).toBeUndefined();
+    expect(itemShape(state.present, blockId(0))).toMatchObject({ orientation: "horizontal", length: 1 });
+    expect(itemShape(state.present, blockId(1))).toMatchObject({ orientation: "vertical", length: 2 });
+    expect(itemShape(state.present, ESCAPE_ID)).toMatchObject({ length: 2 });
+    expect(itemShape(state.present, blockId(9))).toBeUndefined();
+  });
+
+  it("selecting a block works like selecting a vehicle", () => {
+    const state = run([{ type: "addBlock", kind: "rock", orientation: "horizontal" }, { type: "select", id: null }], fresh());
+    expect(state.selectedId).toBeNull();
+    expect(run([{ type: "select", id: blockId(0) }], state).selectedId).toBe(blockId(0));
   });
 });

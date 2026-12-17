@@ -53,11 +53,65 @@ describe("Map Creator", () => {
     window.location.hash = "#/my-maps";
     const heading = await screen.findByRole("heading", { level: 2, name: "My first map" });
     expect(heading).toBeInTheDocument();
-    // Two-step delete.
+    // Two-step delete (behind the card's "More" menu).
     const card = heading.closest("li") as HTMLElement;
+    await user.click(within(card).getByRole("button", { name: "More actions for My first map" }));
     await user.click(within(card).getByRole("button", { name: en["maps.delete"] }));
     await user.click(within(card).getByRole("button", { name: en["maps.confirmDelete"] }));
     expect(await screen.findByText(en["maps.empty"])).toBeInTheDocument();
+  });
+
+  it("adds, selects and deletes rocks and broken cars, then saves a map that keeps them", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+
+    // A rock is added and selected at once. It has no direction, so the toolbar offers no Rotate.
+    await user.click(screen.getByRole("button", { name: en["edit.rock"] }));
+    const rockBar = await screen.findByRole("toolbar", { name: "Actions for Rock 1" });
+    expect(within(rockBar).queryByRole("button", { name: en["edit.rotate"] })).toBeNull();
+    expect(within(rockBar).queryByRole("button", { name: en["edit.makeEscapeShort"] })).toBeNull();
+    expect(within(rockBar).getByRole("button", { name: en["edit.delete"] })).toBeInTheDocument();
+
+    // A broken car can be turned, and is listed with its place on the board.
+    await user.click(screen.getByRole("button", { name: en["edit.wreck"] }));
+    const wreckBar = await screen.findByRole("toolbar", { name: "Actions for Broken car 1" });
+    expect(within(wreckBar).getByRole("button", { name: en["edit.rotate"] })).toBeInTheDocument();
+    expect(within(wreckBar).queryByRole("button", { name: en["edit.makeEscapeShort"] })).toBeNull();
+    const list = screen.getByRole("list", { name: en["edit.vehicles"] });
+    expect(within(list).getByRole("button", { name: /^Rock 1, row \d, column \d$/ })).toBeInTheDocument();
+    expect(within(list).getByRole("button", { name: /^Broken car 1, row \d, column \d$/ })).toBeInTheDocument();
+
+    // Deleting the broken car takes it out of the list.
+    await user.click(within(wreckBar).getByRole("button", { name: en["edit.delete"] }));
+    expect(within(list).queryByRole("button", { name: /^Broken car 1/ })).toBeNull();
+
+    // Save: the map is checked with its rock on the board, and the saved map still has it.
+    await user.click(screen.getByRole("tab", { name: en["edit.tab.check"] }));
+    await user.click(screen.getByRole("button", { name: en["edit.check"] }));
+    expect(await screen.findByText(/Verified: solvable in \d+ move/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: en["edit.save"] }));
+    expect(await screen.findByText(en["edit.saved"])).toBeInTheDocument();
+    const saved = await levelRepository.list();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.obstacles).toHaveLength(1);
+    expect(saved[0]?.obstacles?.[0]?.kind).toBe("rock");
+  });
+
+  it("a change to the rocks makes an earlier check out of date", async () => {
+    window.location.hash = "#/create";
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    await user.click(screen.getByRole("tab", { name: en["edit.tab.check"] }));
+    await user.click(screen.getByRole("button", { name: en["edit.check"] }));
+    expect(await screen.findByText(/Verified: solvable in \d+ move/)).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: en["edit.tab.vehicles"] }));
+    await user.click(screen.getByRole("button", { name: en["edit.rock"] }));
+    await user.click(screen.getByRole("tab", { name: en["edit.tab.check"] }));
+    // The map changed, so the old verdict no longer applies.
+    expect(screen.getByText(en["edit.stale"])).toBeInTheDocument();
   });
 
   it("reports an unsolvable layout and refuses to save it", async () => {
@@ -157,16 +211,18 @@ describe("Map Creator", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByRole("heading", { level: 1, name: en["edit.title"] });
+    // The items are pictures now, so what the player (and a screen reader) gets is each picture's name.
     const list = screen.getByRole("list", { name: en["edit.vehicles"] });
-    expect(list).toHaveTextContent(en["edit.escapeName"]);
+    const names = (): string[] => within(list).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "");
+    expect(names().join(" | ")).toContain(en["edit.escapeName"]);
     // The internal id of the escape vehicle is "escape"; it must not be what the player reads.
-    expect(list).not.toHaveTextContent(/(^|\s)escape(\s|$)/);
+    expect(names().join(" | ")).not.toMatch(/(^|\s)escape(\s|$|,)/);
     await user.click(screen.getByRole("button", { name: en["edit.addCar"] }));
     await user.click(screen.getByRole("button", { name: en["edit.addTruck"] }));
-    expect(list).toHaveTextContent(`${en["edit.addCar"]} 1`);
-    expect(list).toHaveTextContent(`${en["edit.addTruck"]} 1`);
-    expect(list).not.toHaveTextContent("car-1");
-    expect(list).not.toHaveTextContent("truck-1");
+    expect(names().join(" | ")).toContain(`${en["edit.addCar"]} 1,`);
+    expect(names().join(" | ")).toContain(`${en["edit.addTruck"]} 1,`);
+    expect(names().join(" | ")).not.toContain("car-1");
+    expect(names().join(" | ")).not.toContain("truck-1");
   });
 
   it("moves the exit gate with the keyboard, lines the escape car up and announces it", async () => {

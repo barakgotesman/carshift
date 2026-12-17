@@ -11,9 +11,12 @@ import { toStorageError } from "../../storage/errors";
 import { levelRepository } from "../../storage/level-repository";
 import { ShareActions } from "../sharing/ShareActions";
 import { EditorBoard } from "./EditorBoard";
+import { ItemStrip, OrientationToggle, PaletteTile } from "./ItemPalette";
 import { SelectionBar } from "./SelectionBar";
 import { describeProblem } from "./problem-text";
 import {
+  blockId,
+  blockIndex,
   createEditorState,
   draftFromLevel,
   draftToLevel,
@@ -110,7 +113,11 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
 
   const candidate = useMemo(() => draftToLevel(draft, levelId, createdAt), [draft, levelId, createdAt]);
   // Identifies the exact arrangement a verification belongs to.
-  const draftKey = useMemo(() => JSON.stringify(candidate.board) + JSON.stringify(candidate.vehicles), [candidate]);
+  // Rocks and broken cars are part of the puzzle, so a change to them makes an old verdict stale too.
+  const draftKey = useMemo(
+    () => JSON.stringify(candidate.board) + JSON.stringify(candidate.vehicles) + JSON.stringify(candidate.obstacles ?? []),
+    [candidate],
+  );
   const problems = useMemo(() => {
     const result = validateLevel(candidate);
     return result.valid ? [] : result.errors;
@@ -121,6 +128,9 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
   // The difficulty stored with the map: set when it is saved, from the solver's measurement.
   const [difficulty, setDifficulty] = useState<Difficulty>(existing?.difficulty ?? "easy");
   const selected = draft.vehicles.find((v) => v.id === state.selectedId);
+  // A rock or a broken car can be selected too (by a position-based id, see editor-state).
+  const selectedBlockAt = blockIndex(state.selectedId);
+  const selectedBlock = selectedBlockAt === undefined ? undefined : draft.obstacles?.[selectedBlockAt];
 
   // Stop any running search when leaving the screen.
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -232,6 +242,19 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
   const sideWord = (side: EditorDraft["exit"]["side"]): string => t(`edit.side.${side}` as const).toLowerCase();
 
   /**
+   * Names a rock or broken car for people, numbering each kind ("Rock 2", "Broken car 1").
+   *
+   * @param index - Position in the `obstacles` list.
+   * @returns A localised display name.
+   */
+  const blockName = (index: number): string => {
+    const list = draft.obstacles ?? [];
+    const kind = list[index]?.kind ?? "rock";
+    const number = list.slice(0, index + 1).filter((block) => block.kind === kind).length;
+    return `${t(kind === "rock" ? "edit.rock" : "edit.wreck")} ${number}`;
+  };
+
+  /**
    * Moves the exit gate (dragged on the board or stepped with the arrow keys) and lines the
    * escape car up with it when there is room. Both happen as one undo step, and the change is
    * announced so the car never moves without the player being told.
@@ -250,6 +273,21 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
       before && after && (before.row !== after.row || before.col !== after.col || before.orientation !== after.orientation);
     const moved = t("edit.exitMoved", { side: sideWord(exit.side), n: exit.index + 1 });
     say(aligned ? `${moved} ${t("edit.exitAligned")}` : moved);
+  };
+
+  /**
+   * Adds a rock or a broken car, or reports that there is no room for it.
+   *
+   * @param kind - Rock or broken car.
+   */
+  const addBlock = (kind: "rock" | "wreck") => {
+    const action = { type: "addBlock", kind, orientation } as const;
+    if (editorReducer(state, action) === state) {
+      say(t("edit.noRoom"));
+      return;
+    }
+    dispatch(action);
+    setSaved(false);
   };
 
   /**
@@ -290,7 +328,8 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         onSelect={(id) => {
           dispatch({ type: "select", id });
           const v = draft.vehicles.find((x) => x.id === id);
-          say(v ? t("edit.selected", { name: vehicleName(v) }) : "");
+          const at = blockIndex(id);
+          say(v ? t("edit.selected", { name: vehicleName(v) }) : at !== undefined ? t("edit.selected", { name: blockName(at) }) : "");
         }}
         onPlace={(id, row, col) => {
           dispatch({ type: "place", id, row, col });
@@ -307,7 +346,31 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
         onInvalid={() => say(t("edit.invalidMove"))}
         selectionBar={
           // Only on the Vehicles panel: while the exit is edited the vehicles are locked.
-          selected && tab === "vehicles" ? (
+          selectedBlock && selectedBlockAt !== undefined && tab === "vehicles" ? (
+            <SelectionBar
+              name={blockName(selectedBlockAt)}
+              isEscape={false}
+              isBlock
+              canRotate={selectedBlock.kind === "wreck"}
+              onRotate={() => {
+                const action = { type: "rotate", id: blockId(selectedBlockAt) } as const;
+                // A broken car turns around its top-left cell, so the new footprint can be blocked.
+                if (editorReducer(state, action) === state) {
+                  say(t("edit.cannotRotate"));
+                  return;
+                }
+                dispatch(action);
+                setSaved(false);
+              }}
+              onMakeEscape={() => undefined}
+              onDelete={() => {
+                dispatch({ type: "delete", id: blockId(selectedBlockAt) });
+                setSaved(false);
+                say(t("edit.deleted", { name: blockName(selectedBlockAt) }));
+              }}
+              onDone={() => dispatch({ type: "select", id: null })}
+            />
+          ) : selected && tab === "vehicles" ? (
             <SelectionBar
               name={vehicleName(selected)}
               isEscape={selected.kind === "escape"}
@@ -363,39 +426,49 @@ function CreatorSession({ existing }: { existing?: LevelDefinition }) {
       <TabList tabs={tabs} active={tab} onChange={setTab} label={t("edit.panels")} />
       <TabPanel id="vehicles" active={tab === "vehicles"}>
       <Plate>
-        <div className="flex gap-2" role="group" aria-label={t("edit.add")}>
-          {(["horizontal", "vertical"] as const).map((o) => (
-            <PlateKey key={o} pressed={orientation === o} onClick={() => setOrientation(o)} className="flex-1">
-              {t(o === "horizontal" ? "edit.horizontal" : "edit.vertical")}
-            </PlateKey>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <PlateKey tone="blue" className="flex-1" onClick={() => add("car")}>
-            {t("edit.addCar")}
-          </PlateKey>
-          <PlateKey tone="blue" className="flex-1" onClick={() => add("truck")}>
-            {t("edit.addTruck")}
-          </PlateKey>
+        {/* Pictures, not words: the direction toggle turns the pictures on the tiles, so the choice shows. */}
+        <OrientationToggle
+          value={orientation}
+          onChange={setOrientation}
+          label={t("edit.add")}
+          horizontalLabel={t("edit.horizontal")}
+          verticalLabel={t("edit.vertical")}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <PaletteTile kind="car" index={0} orientation={orientation} label={t("edit.addCar")} onAdd={() => add("car")} />
+          <PaletteTile kind="truck" index={1} orientation={orientation} label={t("edit.addTruck")} onAdd={() => add("truck")} />
         </div>
         <p className="text-sm text-muted">{t("edit.vehiclesHint")}</p>
-        {/* A list gives screen-reader and keyboard users a direct way to pick any vehicle. */}
-        <ul aria-label={t("edit.vehicles")} className="flex flex-wrap gap-2">
-          {draft.vehicles.map((v) => (
-            <li key={v.id}>
-              <button
-                type="button"
-                aria-pressed={v.id === state.selectedId}
-                aria-label={t("edit.vehicleItem", { name: vehicleName(v), row: v.row + 1, col: v.col + 1 })}
-                onClick={() => dispatch({ type: "select", id: v.id })}
-                className={`well min-h-11 px-3 text-sm font-bold ${v.id === state.selectedId ? "ring-2 ring-sun" : ""}`}
-              >
-                {vehicleName(v)}
-                {v.kind === "escape" ? " ★" : ""}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {/* Rocks and broken cars never move when the map is played. */}
+        <p className="mt-1 text-sm font-bold">{t("edit.blocks")}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <PaletteTile kind="rock" orientation={orientation} label={t("edit.rock")} onAdd={() => addBlock("rock")} />
+          <PaletteTile kind="wreck" orientation={orientation} label={t("edit.wreck")} onAdd={() => addBlock("wreck")} />
+        </div>
+        <p className="text-sm text-muted">{t("edit.blocksHint")}</p>
+        {/* What is on the board, as pictures: tap one to select it. Also the direct way for keyboard and
+            screen-reader users to pick any item. */}
+        <ItemStrip
+          label={t("edit.vehicles")}
+          selectedId={state.selectedId}
+          onSelect={(id) => dispatch({ type: "select", id })}
+          items={[
+            ...draft.vehicles.map((v, i) => ({
+              id: v.id,
+              kind: (v.kind === "truck" ? "truck" : "car") as "car" | "truck",
+              orientation: v.orientation,
+              index: i,
+              escape: v.kind === "escape",
+              label: t("edit.vehicleItem", { name: vehicleName(v), row: v.row + 1, col: v.col + 1 }),
+            })),
+            ...(draft.obstacles ?? []).map((block, index) => ({
+              id: blockId(index),
+              kind: block.kind,
+              orientation: block.kind === "wreck" ? block.orientation : ("horizontal" as const),
+              label: t("edit.blockItem", { name: blockName(index), row: block.row + 1, col: block.col + 1 }),
+            })),
+          ]}
+        />
       </Plate>
       </TabPanel>
 

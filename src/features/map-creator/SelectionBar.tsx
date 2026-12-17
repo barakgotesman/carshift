@@ -7,6 +7,10 @@ export interface SelectionBarProps {
   name: string;
   /** The escape vehicle is already the escape vehicle and can never be deleted. */
   isEscape: boolean;
+  /** A rock or a broken car: it can never be the escape vehicle. */
+  isBlock?: boolean;
+  /** Whether turning it makes sense (a rock has no direction). */
+  canRotate?: boolean;
   onRotate(): void;
   onMakeEscape(): void;
   onDelete(): void;
@@ -26,7 +30,7 @@ export interface SelectionBarProps {
  * @param props - See {@link SelectionBarProps}.
  * @returns A labelled toolbar.
  */
-export function SelectionBar({ name, isEscape, onRotate, onMakeEscape, onDelete, onDone }: SelectionBarProps) {
+export function SelectionBar({ name, isEscape, isBlock = false, canRotate = true, onRotate, onMakeEscape, onDelete, onDone }: SelectionBarProps) {
   const { t } = useI18n();
   return (
     <div
@@ -34,14 +38,18 @@ export function SelectionBar({ name, isEscape, onRotate, onMakeEscape, onDelete,
       aria-label={t("edit.selectionTools", { name })}
       className="plate plate-night flex items-stretch gap-1.5 p-1.5 lg:gap-1 lg:rounded-xl lg:p-1 lg:[&_.deck-label]:text-[0.6rem] lg:[&_.key-face]:min-h-[2.6rem] lg:[&_.key-face]:py-1 lg:[&_svg]:h-[18px] lg:[&_svg]:w-[18px]"
     >
-      <PlateKey size="tile" icon="restart" onClick={onRotate} className="lg:w-[3.5rem] lg:flex-none">
-        <span className="deck-label">{t("edit.rotate")}</span>
-      </PlateKey>
+      {canRotate ? (
+        <PlateKey size="tile" icon="restart" onClick={onRotate} className="lg:w-[3.5rem] lg:flex-none">
+          <span className="deck-label">{t("edit.rotate")}</span>
+        </PlateKey>
+      ) : null}
       {isEscape ? null : (
         <>
-          <PlateKey size="tile" tone="orange" icon="star" onClick={onMakeEscape} className="lg:w-[4.3rem] lg:flex-none">
-            <span className="deck-label">{t("edit.makeEscapeShort")}</span>
-          </PlateKey>
+          {isBlock ? null : (
+            <PlateKey size="tile" tone="orange" icon="star" onClick={onMakeEscape} className="lg:w-[4.3rem] lg:flex-none">
+              <span className="deck-label">{t("edit.makeEscapeShort")}</span>
+            </PlateKey>
+          )}
           <PlateKey size="tile" tone="night" icon="trash" onClick={onDelete} className="lg:w-[3.5rem] lg:flex-none">
             <span className="deck-label">{t("edit.delete")}</span>
           </PlateKey>

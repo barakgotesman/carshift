@@ -1,7 +1,10 @@
 import {
+  MAX_OBSTACLES,
+  blockCells,
   buildOccupancy,
   getVehicleCells,
   isPlacementClear,
+  validateLevel,
   type Difficulty,
   type ExitDefinition,
   type ExitSide,
@@ -48,6 +51,7 @@ export interface EditorState {
 /** Things the author can do. Every action that changes the draft is undoable. */
 export type EditorAction =
   | { type: "add"; kind: "car" | "truck"; orientation: Orientation }
+  | { type: "addBlock"; kind: "rock" | "wreck"; orientation: Orientation }
   | { type: "place"; id: string; row: number; col: number }
   | { type: "rotate"; id: string }
   | { type: "delete"; id: string }
@@ -182,6 +186,145 @@ export function canPlace(
 }
 
 /**
+ * Prefix of the selection id of a rock or a broken car. Blocks have no ids of their own, so one is
+ * named by its position in the level's `obstacles` list (`block:0`, `block:1`, ...). Vehicle ids
+ * never start with it, so the same `select`, `place`, `rotate` and `delete` actions serve both.
+ */
+export const BLOCK_PREFIX = "block:";
+
+/**
+ * Builds the selection id of a block.
+ *
+ * @param index - Position in the `obstacles` list.
+ * @returns The id, such as `block:2`.
+ */
+export function blockId(index: number): string {
+  return `${BLOCK_PREFIX}${index}`;
+}
+
+/**
+ * Reads a block's position out of a selection id.
+ *
+ * @param id - A selection id (vehicle or block), or `null`.
+ * @returns The index in the `obstacles` list, or `undefined` when the id is not a block id.
+ */
+export function blockIndex(id: string | null | undefined): number | undefined {
+  if (!id || !id.startsWith(BLOCK_PREFIX)) return undefined;
+  const n = Number(id.slice(BLOCK_PREFIX.length));
+  return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
+/** The shape every selectable thing on the editor board has: where it is and how it lies. */
+export interface ItemShape {
+  row: number;
+  col: number;
+  orientation: Orientation;
+  length: number;
+}
+
+/**
+ * Describes a vehicle or a block by id, so the board can draw, drag and move both the same way.
+ *
+ * @param draft - Current draft.
+ * @param id - Vehicle id or block id.
+ * @returns Its position and footprint, or `undefined` when nothing has that id.
+ */
+export function itemShape(draft: EditorDraft, id: string): ItemShape | undefined {
+  const index = blockIndex(id);
+  if (index !== undefined) {
+    const block = draft.obstacles?.[index];
+    if (!block) return undefined;
+    // A rock is one cell; a broken car lies like a vehicle does.
+    return block.kind === "wreck"
+      ? { row: block.row, col: block.col, orientation: block.orientation, length: block.length }
+      : { row: block.row, col: block.col, orientation: "horizontal", length: 1 };
+  }
+  const vehicle = draft.vehicles.find((v) => v.id === id);
+  return vehicle ? { row: vehicle.row, col: vehicle.col, orientation: vehicle.orientation, length: vehicle.length } : undefined;
+}
+
+/**
+ * Tells whether a draft's rocks and broken cars are all placed legally: on the board, clear of every
+ * vehicle and of each other, and not between the escape car and its exit. It is the engine's own
+ * validation, so the editor can never allow what the game would refuse.
+ *
+ * @param draft - Draft to check.
+ * @returns `true` when validation finds no problem with the blocks.
+ */
+function blocksAreLegal(draft: EditorDraft): boolean {
+  const result = validateLevel(asLevel(draft));
+  return result.valid || !result.errors.some((issue) => issue.code.startsWith("obstacle-"));
+}
+
+/**
+ * Replaces one block of a draft.
+ *
+ * @param draft - Draft to change.
+ * @param index - Position of the block.
+ * @param block - The new block.
+ * @returns A new draft.
+ */
+function withBlock(draft: EditorDraft, index: number, block: StaticBlock): EditorDraft {
+  return { ...draft, obstacles: (draft.obstacles ?? []).map((b, i) => (i === index ? block : b)) };
+}
+
+/**
+ * Checks whether a rock or a broken car could stand at a cell.
+ *
+ * @param draft - Current draft.
+ * @param index - Position of the block in the `obstacles` list.
+ * @param row - Candidate top-most row.
+ * @param col - Candidate left-most column.
+ * @returns `true` when the placement is legal.
+ */
+export function canPlaceBlock(draft: EditorDraft, index: number, row: number, col: number): boolean {
+  const block = draft.obstacles?.[index];
+  if (!block) return false;
+  return blocksAreLegal(withBlock(draft, index, { ...block, row, col } as StaticBlock));
+}
+
+/**
+ * Checks whether a vehicle or a block (by selection id) could stand at a cell.
+ *
+ * @param draft - Current draft.
+ * @param id - Vehicle id or block id.
+ * @param row - Candidate top-most row.
+ * @param col - Candidate left-most column.
+ * @returns `true` when the placement is legal; `false` for an unknown id.
+ */
+export function canPlaceId(draft: EditorDraft, id: string, row: number, col: number): boolean {
+  const index = blockIndex(id);
+  if (index !== undefined) return canPlaceBlock(draft, index, row, col);
+  const vehicle = draft.vehicles.find((v) => v.id === id);
+  return vehicle ? canPlace(draft, vehicle, row, col) : false;
+}
+
+/**
+ * Finds the first free spot for a new rock or broken car. It looks outside the escape car's lane first,
+ * so a new block does not land where it is most likely to be in the way, then anywhere that is legal.
+ *
+ * @param draft - Current draft, with the new block already appended at the end of `obstacles`.
+ * @returns Its top-left cell, or `undefined` if the board has no room.
+ */
+function findFreeBlockSpot(draft: EditorDraft): { row: number; col: number } | undefined {
+  const index = (draft.obstacles?.length ?? 1) - 1;
+  const block = draft.obstacles?.[index];
+  if (!block) return undefined;
+  const horizontalExit = draft.exit.side === "left" || draft.exit.side === "right";
+  const inLane = (row: number, col: number): boolean => (horizontalExit ? row === draft.exit.index : col === draft.exit.index);
+  for (const avoidLane of [true, false]) {
+    for (let row = 0; row < draft.rows; row++) {
+      for (let col = 0; col < draft.cols; col++) {
+        const moved = { ...block, row, col } as StaticBlock;
+        if (avoidLane && blockCells(moved).some((cell) => inLane(cell.row, cell.col))) continue;
+        if (blocksAreLegal(withBlock(draft, index, moved))) return { row, col };
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
  * Picks an unused id such as `car-3`.
  *
  * @param vehicles - Existing vehicles.
@@ -252,7 +395,26 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const vehicle: VehicleDefinition = { id, kind: action.kind, ...spot, length, orientation: action.orientation };
       return commit(state, { ...draft, vehicles: [...draft.vehicles, vehicle] }, id);
     }
+    case "addBlock": {
+      const list = draft.obstacles ?? [];
+      if (list.length >= MAX_OBSTACLES) return state;
+      const fresh: StaticBlock =
+        action.kind === "rock"
+          ? { kind: "rock", row: 0, col: 0 }
+          : { kind: "wreck", row: 0, col: 0, length: 2, orientation: action.orientation };
+      const probe = { ...draft, obstacles: [...list, fresh] };
+      const spot = findFreeBlockSpot(probe);
+      if (!spot) return state;
+      return commit(state, withBlock(probe, list.length, { ...fresh, ...spot } as StaticBlock), blockId(list.length));
+    }
     case "place": {
+      const index = blockIndex(action.id);
+      if (index !== undefined) {
+        const block = draft.obstacles?.[index];
+        if (!block || !canPlaceBlock(draft, index, action.row, action.col)) return state;
+        if (block.row === action.row && block.col === action.col) return { ...state, selectedId: action.id };
+        return commit(state, withBlock(draft, index, { ...block, row: action.row, col: action.col } as StaticBlock), action.id);
+      }
       const vehicle = draft.vehicles.find((v) => v.id === action.id);
       if (!vehicle || !canPlace(draft, vehicle, action.row, action.col)) return state;
       if (vehicle.row === action.row && vehicle.col === action.col) return { ...state, selectedId: vehicle.id };
@@ -262,6 +424,15 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return commit(state, { ...draft, vehicles }, vehicle.id);
     }
     case "rotate": {
+      const index = blockIndex(action.id);
+      if (index !== undefined) {
+        const block = draft.obstacles?.[index];
+        // A rock has no direction; a broken car turns around its top-left cell if the new footprint fits.
+        if (!block || block.kind !== "wreck") return state;
+        const turned: StaticBlock = { ...block, orientation: block.orientation === "horizontal" ? "vertical" : "horizontal" };
+        if (!blocksAreLegal(withBlock(draft, index, turned))) return state;
+        return commit(state, withBlock(draft, index, turned), action.id);
+      }
       const vehicle = draft.vehicles.find((v) => v.id === action.id);
       if (!vehicle) return state;
       const turned = { ...vehicle, orientation: vehicle.orientation === "horizontal" ? "vertical" : "horizontal" } as VehicleDefinition;
@@ -270,6 +441,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return commit(state, { ...draft, vehicles: draft.vehicles.map((v) => (v.id === action.id ? turned : v)) }, vehicle.id);
     }
     case "delete": {
+      const index = blockIndex(action.id);
+      if (index !== undefined) {
+        const list = draft.obstacles ?? [];
+        if (index >= list.length) return state;
+        const rest = list.filter((_, i) => i !== index);
+        // The field is dropped when the last block goes, so the map is exactly as it was before blocks.
+        const { obstacles: _gone, ...without } = draft;
+        void _gone;
+        return commit(state, rest.length > 0 ? { ...draft, obstacles: rest } : without, null);
+      }
       const vehicle = draft.vehicles.find((v) => v.id === action.id);
       // The escape vehicle is required; it can be swapped but not deleted.
       if (!vehicle || vehicle.kind === "escape") return state;
@@ -300,7 +481,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const escape = draft.vehicles.filter((v) => v.kind === "escape");
       const hasBlocks = (draft.obstacles?.length ?? 0) > 0;
       if (draft.vehicles.length === escape.length && !hasBlocks) return state;
-      // Rocks and broken cars go too: the editor has no tool to remove them one by one yet.
+      // Rocks and broken cars go too: "clear" means back to the empty board.
       const { obstacles: _obstacles, ...rest } = draft;
       void _obstacles;
       return commit(state, { ...rest, vehicles: escape }, null);
