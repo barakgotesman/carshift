@@ -580,3 +580,53 @@ html {
     transform: translateY(0);
   }
 }
+
+/*
+ * Moving on to the next level keeps the player on the board: the old board slides away toward the
+ * reading direction, and the new one slides in from it. Reduced motion shortens both to an instant
+ * through the global rules above.
+ */
+@keyframes board-out {
+  to {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+}
+
+@keyframes board-in {
+  from {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+}
+
+.board-out {
+  animation: board-out 240ms ease-in both;
+}
+
+.board-in {
+  animation: board-in 300ms ease-out both;
+}
+
+/* In Hebrew "forward" is to the left, so the slide runs the other way. */
+:root[dir="rtl"] .board-out {
+  animation-name: board-out-rtl;
+}
+
+:root[dir="rtl"] .board-in {
+  animation-name: board-in-rtl;
+}
+
+@keyframes board-out-rtl {
+  to {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+}
+
+@keyframes board-in-rtl {
+  from {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+}

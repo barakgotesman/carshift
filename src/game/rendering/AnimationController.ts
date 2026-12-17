@@ -152,9 +152,10 @@ export class AnimationController {
     this.targets.add(target);
     if (this.reducedMotion) {
       // Apply end values immediately; keep the same completion contract.
-      const { duration: _d, ease: _e, onUpdate, ...end } = vars;
+      const { duration: _d, ease: _e, delay: _delay, onUpdate, ...end } = vars;
       void _d;
       void _e;
+      void _delay;
       Object.assign(target, end);
       onUpdate?.();
       this.requestRender();

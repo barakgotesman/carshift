@@ -18,7 +18,7 @@ export interface CompletionDialogProps {
   moves: number;
   /** How long the run took, in milliseconds. */
   timeMs?: number;
-  /** Solver's shortest solution length. It only rates the run with stars; the number is never shown. */
+  /** Solver's shortest solution length. It rates the run with stars and is shown next to the player's moves. */
   optimal?: number;
   /** The player's best move count for this level, including this run. */
   bestMoves: number;
@@ -36,6 +36,11 @@ export interface CompletionDialogProps {
   nextLevelId?: string;
   /** True for a user-made map: the footer links to My Maps instead of the level list. */
   custom?: boolean;
+  /**
+   * Called instead of following the "next level" link, so the screen can slide to the next board.
+   * Without it the link navigates normally.
+   */
+  onNext?(nextLevelId: string): void;
   onReplay(): void;
 }
 
@@ -111,6 +116,7 @@ export function CompletionDialog({
   achievements = [],
   gold = false,
   custom = false,
+  onNext,
   onReplay,
 }: CompletionDialogProps) {
   const { t } = useI18n();
@@ -171,6 +177,16 @@ export function CompletionDialog({
                 <SegmentDisplay value={moves} digits={3} tone="sun" height={34} />
               </span>
             </div>
+            {/* The shortest possible solution, so the player can see how close the run was. */}
+            {optimal !== undefined ? (
+              <div className="flex flex-col items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("complete.optimalLabel")}</span>
+                <span className="well px-3 py-2">
+                  <SegmentDisplay value={optimal} digits={3} tone="paper" height={34} />
+                  <span className="sr-only">{t("complete.optimalSr", { n: optimal })}</span>
+                </span>
+              </div>
+            ) : null}
             {timeMs !== undefined ? (
               <div className="flex flex-col items-center gap-1.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.time")}</span>
@@ -227,8 +243,10 @@ export function CompletionDialog({
           <div className="flex flex-col gap-1 text-center">
             <p className="font-semibold">{t("complete.moves", { n: moves })}</p>
             {perfect ? <p className="text-muted">{t("complete.perfect")}</p> : null}
-            {/* A nudge without the number: the stars are the yardstick. */}
-            {stars !== undefined && stars < 3 ? <p className="text-xs text-muted">{t("complete.starsHint")}</p> : null}
+            {/* Name the target so the player knows what earns the third star. */}
+            {stars !== undefined && stars < 3 && optimal !== undefined ? (
+              <p className="text-xs text-muted">{t("complete.starsHint", { n: optimal })}</p>
+            ) : null}
             {nextLevelId ? null : <p className="text-muted">{t(custom ? "complete.mapDone" : "complete.allDone")}</p>}
           </div>
         </div>
@@ -237,7 +255,23 @@ export function CompletionDialog({
         <div className="flex flex-col gap-3">
           {nextLevelId ? (
             // Focus the main call to action so keyboard users can continue immediately.
-            <PlateKey to={`/play/${nextLevelId}`} autoFocus tone="orange" size="lg" icon="play">
+            <PlateKey
+              to={`/play/${nextLevelId}`}
+              autoFocus
+              tone="orange"
+              size="lg"
+              icon="play"
+              onClick={
+                onNext
+                  ? (event) => {
+                      // Keep the link for keyboard and new-tab use; a plain click slides to the next board instead.
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                      event.preventDefault();
+                      onNext(nextLevelId);
+                    }
+                  : undefined
+              }
+            >
               {t("complete.next")}
             </PlateKey>
           ) : null}

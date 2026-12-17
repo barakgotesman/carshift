@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { BUILT_IN_LEVELS, DIFFICULTY_ORDER, getLevelById, getLevelNumber, getNextLevel } from "../../data/level-packs";
 import { LEVEL_OPTIMALS } from "../../data/level-optimals";
 import { useAchievements } from "../../hooks/useAchievements";
@@ -28,7 +28,8 @@ import { useHints } from "../../hooks/useHints";
 import { useI18n } from "../../hooks/useI18n";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useProgress } from "../../hooks/useProgress";
-import { playSound } from "../../hooks/useSound";
+import { playSound, setMusicMood } from "../../hooks/useSound";
+import { slideRate, varyRate } from "../../services/audio/variation";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useSettings } from "../../hooks/useSettings";
 import { useStopwatch } from "../../hooks/useStopwatch";
@@ -157,6 +158,12 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   // The clock and the board stay on hold while the game is paused or the question is open.
   const holding = paused || choosing;
   const [result, setResult] = useState<RunResult | null>(null);
+  // "Next level" keeps the player on the board: the old board slides out, then the route changes and the
+  // new board slides in. `leaving` is the slide-out; `arriving` was set by the previous level's slide-out.
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  const [arriving] = useState(() => (location.state as { chained?: boolean } | null)?.chained === true);
   // What the player used during this attempt, for the achievements. A restart begins a new attempt, so
   // undos and hints reset with it; restarts keep counting. A play picked up from a save cannot say what
   // was used before, so it is marked "resumed" until the player starts fresh.
@@ -246,8 +253,11 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.band = level.difficulty;
+    // The music takes on the band's feel too: softer and slower for starter, brighter for challenge.
+    setMusicMood(level.difficulty);
     return () => {
       delete root.dataset.band;
+      setMusicMood("default");
     };
   }, [level.difficulty]);
 
@@ -281,8 +291,11 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
       watch.start();
       // Sound only after the engine accepted the move: a swoosh, then the settle "tock"
       // scheduled to land roughly when the slide animation ends.
-      playSound("vehicle-slide");
-      playSound("vehicle-snap", { delay: 0.14 });
+      // Trucks sound deeper than cars and every play differs a little, so repeats do not sound robotic.
+      const length = level.vehicles.find((v) => v.id === move.vehicleId)?.length ?? 2;
+      const distance = Math.abs(move.toRow - move.fromRow) + Math.abs(move.toCol - move.fromCol);
+      playSound("vehicle-slide", { rate: slideRate(length, distance) });
+      playSound("vehicle-snap", { delay: 0.14, rate: varyRate(length === 3 ? 0.9 : 1) });
       setCelebrated(false);
       setMessage(t("game.moved", { name: nameOf(move.vehicleId), n: session.present.moveCount + 1 }));
     },
@@ -311,7 +324,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const handleBlocked = useCallback(
     (id: string, direction: -1 | 1 = 1) => {
       boardRef.current?.nudge(id, direction);
-      playSound("move-invalid");
+      playSound("move-invalid", { rate: varyRate(1, 0.05) });
       setMessage(t("game.blocked", { name: nameOf(id) }));
     },
     [t, nameOf],
@@ -455,6 +468,29 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const record = progress[level.id];
 
   const showComplete = solved && celebrated;
+
+  /**
+   * Moves on to the next level with a slide: the dialog closes and the board slides away, then
+   * the route changes (the next board slides in). With reduced motion it changes at once.
+   *
+   * @param id - Id of the next level.
+   */
+  const goNext = (id: string) => {
+    playSound("ui-click");
+    if (reducedMotion) {
+      navigate(`/play/${id}`);
+      return;
+    }
+    setLeavingTo(id);
+  };
+
+  // Finish the slide-out. The animation end event moves on; the timer is a safety net in case the
+  // event never fires (a hidden tab, or the animation being switched off by a setting).
+  useEffect(() => {
+    if (!leavingTo) return;
+    const timer = window.setTimeout(() => navigate(`/play/${leavingTo}`, { state: { chained: true } }), 400);
+    return () => window.clearTimeout(timer);
+  }, [leavingTo, navigate]);
   const rank = DIFFICULTY_ORDER.indexOf(level.difficulty);
 
   return (
@@ -533,7 +569,16 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         </div>
       </div>
 
-      <div inert={showComplete || holding} className="board-region min-h-0 flex-1">
+      <div
+        inert={showComplete || holding || leavingTo !== null}
+        className={`board-region min-h-0 flex-1 ${leavingTo ? "board-out" : arriving && !reducedMotion ? "board-in" : ""}`}
+        onAnimationEnd={(event) => {
+          // Only the slide-out of this region itself counts, not animations of anything inside it.
+          if (leavingTo && event.target === event.currentTarget && event.animationName.startsWith("board-out")) {
+            navigate(`/play/${leavingTo}`, { state: { chained: true } });
+          }
+        }}
+      >
         <GameBoard
           handleRef={boardRef}
           level={level}
@@ -714,7 +759,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         />
       ) : null}
 
-      {showComplete && result ? (
+      {showComplete && result && !leavingTo ? (
         <CompletionDialog
           levelNumber={custom ? undefined : number}
           moves={result.moves}
@@ -728,6 +773,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           gold={result.gold}
           nextLevelId={nextLevel?.id}
           custom={custom}
+          onNext={goNext}
           onReplay={() => runHistory("restart")}
         />
       ) : null}

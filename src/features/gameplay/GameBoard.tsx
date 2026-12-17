@@ -149,6 +149,8 @@ export function GameBoard(props: GameBoardProps) {
         },
       });
       board = { scene, renderer, pointer };
+      // The cars settle onto the board as the level opens.
+      renderer.playIntro();
     } catch {
       // No WebGL (or context creation failed): show a message instead of crashing.
       // The failure is only discoverable by touching the DOM, so state must be set here.

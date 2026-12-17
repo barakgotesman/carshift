@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEventHandler, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon, type IconName } from "./Icon";
 
@@ -41,7 +41,7 @@ interface KeyCommon {
 export type PlateKeyProps = KeyCommon &
   (
     | ({ to?: undefined } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof KeyCommon>)
-    | { to: string; autoFocus?: boolean }
+    | { to: string; autoFocus?: boolean; onClick?: MouseEventHandler<HTMLAnchorElement> }
   );
 
 /**
@@ -69,7 +69,7 @@ export function PlateKey(props: PlateKeyProps) {
 
   if (props.to !== undefined) {
     return (
-      <Link to={props.to} autoFocus={props.autoFocus} aria-label={label} className={wellClass}>
+      <Link to={props.to} autoFocus={props.autoFocus} onClick={props.onClick} aria-label={label} className={wellClass}>
         {face}
       </Link>
     );

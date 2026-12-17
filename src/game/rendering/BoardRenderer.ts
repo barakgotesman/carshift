@@ -43,6 +43,8 @@ interface VehicleVisual {
   emphasis: { scale: number };
   /** Landing squash factors along (x) and across (y) the vehicle axis; 1 = no squash. */
   squash: { x: number; y: number };
+  /** Whether the selection emphasis is currently applied, so an unchanged selection never restarts a tween. */
+  selected: boolean;
 }
 
 /**
@@ -135,6 +137,40 @@ export class BoardRenderer {
   }
 
   /**
+   * Plays the opening "settle in": every vehicle pops up from nothing in turn and lands with a
+   * small squash, as if the puzzle were being set out for the player.
+   *
+   * Only the scale is animated, never the position, so the engine cell stays authoritative and
+   * the board can be played straight away. Under reduced motion the vehicles are simply there.
+   */
+  playIntro(): void {
+    const count = this.visuals.size;
+    // Keep the whole intro short however many vehicles there are: the stagger is capped at 0.4s.
+    const step = count > 1 ? Math.min(0.035, 0.4 / (count - 1)) : 0;
+    let index = 0;
+    for (const visual of this.visuals.values()) {
+      const order = index++;
+      if (this.animation.reducedMotion) continue;
+      visual.emphasis.scale = 0;
+      this.applyScale(visual);
+      visual.mesh.root.position.z = Z_DRAGGED;
+      void this.animation
+        .to(visual.emphasis, {
+          scale: 1,
+          duration: 0.32,
+          delay: order * step,
+          ease: "back.out(1.6)",
+          onUpdate: () => this.applyScale(visual),
+        })
+        .then(() => {
+          visual.mesh.root.position.z = Z_VEHICLE;
+          void this.animation.squash(visual.squash, () => this.applyScale(visual));
+        });
+    }
+    this.boardScene.requestRender();
+  }
+
+  /**
    * Shows a vehicle at an exact (fractional) position while it is dragged.
    *
    * @param vehicleId - Vehicle being dragged.
@@ -161,6 +197,10 @@ export class BoardRenderer {
     for (const visual of this.visuals.values()) {
       const selected = visual.def.id === vehicleId;
       visual.mesh.ring.visible = selected;
+      // Nothing changed for this vehicle: leave its scale alone. Tweening it to 1 anyway would cancel
+      // a running animation on it, such as the opening settle-in, which starts before the first select.
+      if (selected === visual.selected) continue;
+      visual.selected = selected;
       void this.animation.to(visual.emphasis, {
         scale: selected ? SELECTED_SCALE : 1,
         duration: 0.14,
@@ -310,6 +350,7 @@ export class BoardRenderer {
       rest: { row: position?.row ?? def.row, col: position?.col ?? def.col },
       emphasis: { scale: 1 },
       squash: { x: 1, y: 1 },
+      selected: false,
     };
     mesh.root.position.z = Z_VEHICLE;
     this.place(visual);

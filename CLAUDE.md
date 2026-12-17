@@ -1732,7 +1732,7 @@ Owner decisions 2026-12-10. Decision record: `docs/decisions/0005-achievements-a
 -   The level list cannot solve 290 levels, so every bundled level's shortest solution lives in the
     generated `src/data/level-optimals.ts` (`node scripts/generate-level-optimals.mjs`, read from
     `tests/goldens/goldens.json`). A test fails when it is stale. Rerun it after changing built-in levels.
--   The solver's move count is no longer shown to the player; stars replace it.
+-   The shortest solution is shown on the completion dialog next to the player's own moves (owner decision 2026-12-17, replacing the 2026-12-10 rule that hid it); stars still rate the run.
 
 ### Gold medal
 

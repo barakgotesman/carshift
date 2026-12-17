@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { getLevelById } from "../../src/data/level-packs";
+import { LEVEL_OPTIMALS } from "../../src/data/level-optimals";
 import { keyPlan } from "../helpers/keyboard-solution";
 import en from "../../src/i18n/locales/en.json";
 
@@ -47,12 +48,13 @@ describe("gameplay page", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en["complete.title"])).toBeInTheDocument();
     expect(within(dialog).getByText(/^You escaped in \d+ moves?\.$/)).toBeInTheDocument();
-    // The player's own record comes first and is marked new; stars rate the run (the solver's number is never shown).
+    // The player's own record comes first and is marked new; stars rate the run, and the shortest solution is shown beside the moves.
     expect(within(dialog).getByText(en["complete.yourBest"])).toBeInTheDocument();
     expect(within(dialog).getAllByText(en["complete.newRecord"]).length).toBeGreaterThan(0);
     // The keyboard plan steps one cell at a time, so the move count can exceed the optimum: only check a rating is shown.
     expect(within(dialog).getByRole("img", { name: /^[123] of 3 stars$/ })).toBeInTheDocument();
-    expect(within(dialog).queryByText(/Solver's best/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(en["complete.optimalLabel"])).toBeInTheDocument();
+    expect(within(dialog).getByText(`Shortest possible: ${LEVEL_OPTIMALS["starter-01"]} moves`)).toBeInTheDocument();
     // The very first clear unlocks an achievement, listed in the dialog (no separate toast on top of it).
     expect(within(dialog).getByText(en["ach.complete"])).toBeInTheDocument();
     expect(within(dialog).getByText(en["ach.first-escape.name"])).toBeInTheDocument();
