@@ -721,5 +721,428 @@ export const HARD_LEVELS: readonly LevelDefinition[] = [
       { id: "c10", kind: "car", row: 2, col: 2, length: 2, orientation: "vertical" },
       { id: "c11", kind: "car", row: 2, col: 0, length: 2, orientation: "vertical" }
     ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-35",
+    title: "Polar Plaza",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t1", kind: "truck", row: 5, col: 2, length: 3, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 0, col: 1, length: 2, orientation: "vertical" },
+      { id: "c3", kind: "car", row: 3, col: 2, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 3, col: 0, length: 2, orientation: "horizontal" },
+      { id: "t5", kind: "truck", row: 0, col: 4, length: 3, orientation: "vertical" },
+      { id: "t6", kind: "truck", row: 3, col: 5, length: 3, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 1, col: 2, length: 2, orientation: "horizontal" },
+      { id: "t8", kind: "truck", row: 0, col: 0, length: 3, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 4, col: 3, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-36",
+    title: "Dusty Harbor",
+    board: { rows: 6, cols: 6, exit: { side: "bottom", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 2, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 1, col: 4, length: 2, orientation: "vertical" },
+      { id: "c2", kind: "car", row: 1, col: 0, length: 2, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 4, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 3, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 5, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 2, col: 3, length: 2, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 4, col: 0, length: 2, orientation: "vertical" },
+      { id: "c8", kind: "car", row: 4, col: 5, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 3, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c10", kind: "car", row: 0, col: 3, length: 2, orientation: "vertical" },
+      { id: "c11", kind: "car", row: 0, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c12", kind: "car", row: 1, col: 1, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-37",
+    title: "Rusty Passage",
+    board: { rows: 6, cols: 6, exit: { side: "left", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 4, col: 4, length: 2, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 2, col: 0, length: 3, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 2, col: 1, length: 3, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 2, col: 3, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 0, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 0, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t7", kind: "truck", row: 5, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 4, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 0, col: 5, length: 2, orientation: "vertical" },
+      { id: "t10", kind: "truck", row: 1, col: 1, length: 3, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-38",
+    title: "Distant Market",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 3, col: 3, length: 2, orientation: "horizontal" },
+      { id: "t2", kind: "truck", row: 1, col: 5, length: 3, orientation: "vertical" },
+      { id: "c3", kind: "car", row: 3, col: 1, length: 2, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 5, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 4, col: 1, length: 2, orientation: "vertical" },
+      { id: "c6", kind: "car", row: 4, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 1, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 5, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 0, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t10", kind: "truck", row: 0, col: 3, length: 3, orientation: "horizontal" },
+      { id: "c11", kind: "car", row: 0, col: 0, length: 2, orientation: "vertical" },
+      { id: "c12", kind: "car", row: 1, col: 2, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-39",
+    title: "Sleepy Junction",
+    board: { rows: 6, cols: 6, exit: { side: "left", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 3, length: 2, orientation: "horizontal" },
+      { id: "t1", kind: "truck", row: 0, col: 3, length: 3, orientation: "horizontal" },
+      { id: "t2", kind: "truck", row: 3, col: 3, length: 3, orientation: "vertical" },
+      { id: "c3", kind: "car", row: 4, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t4", kind: "truck", row: 0, col: 2, length: 3, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 5, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 3, col: 1, length: 2, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 1, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 2, col: 0, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 5, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c10", kind: "car", row: 0, col: 0, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-40",
+    title: "Gritty Gate",
+    board: { rows: 6, cols: 6, exit: { side: "top", index: 4 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 4, length: 3, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 5, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 0, col: 2, length: 2, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 2, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 1, col: 0, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 0, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 1, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 4, col: 2, length: 2, orientation: "vertical" },
+      { id: "c8", kind: "car", row: 4, col: 1, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 2, col: 5, length: 2, orientation: "vertical" },
+      { id: "c10", kind: "car", row: 4, col: 5, length: 2, orientation: "vertical" },
+      { id: "c11", kind: "car", row: 0, col: 3, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-41",
+    title: "Dusty Loop",
+    board: { rows: 6, cols: 6, exit: { side: "bottom", index: 1 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 0, col: 1, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 4, col: 4, length: 2, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 5, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c3", kind: "car", row: 0, col: 3, length: 2, orientation: "horizontal" },
+      { id: "t4", kind: "truck", row: 1, col: 3, length: 3, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 2, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t6", kind: "truck", row: 4, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 3, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 3, col: 0, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 0, col: 5, length: 2, orientation: "vertical" },
+      { id: "c10", kind: "car", row: 1, col: 0, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-42",
+    title: "Broken Harbor",
+    board: { rows: 6, cols: 6, exit: { side: "top", index: 1 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 4, col: 1, length: 2, orientation: "vertical" },
+      { id: "t1", kind: "truck", row: 1, col: 3, length: 3, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 1, col: 4, length: 3, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 0, col: 3, length: 3, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 2, col: 2, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 3, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 4, col: 4, length: 2, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 5, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 0, col: 0, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 0, col: 2, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-43",
+    title: "Rusty Depot",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 1 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 1, col: 0, length: 2, orientation: "horizontal" },
+      { id: "t1", kind: "truck", row: 0, col: 1, length: 3, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 2, col: 3, length: 2, orientation: "horizontal" },
+      { id: "t3", kind: "truck", row: 2, col: 5, length: 3, orientation: "vertical" },
+      { id: "t4", kind: "truck", row: 4, col: 0, length: 3, orientation: "horizontal" },
+      { id: "t5", kind: "truck", row: 1, col: 2, length: 3, orientation: "vertical" },
+      { id: "c6", kind: "car", row: 4, col: 3, length: 2, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 2, col: 1, length: 2, orientation: "vertical" },
+      { id: "c8", kind: "car", row: 5, col: 1, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 5, col: 4, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-44",
+    title: "Sleepy Dock",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 3, col: 0, length: 2, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 2, col: 4, length: 3, orientation: "vertical" },
+      { id: "c3", kind: "car", row: 1, col: 5, length: 2, orientation: "vertical" },
+      { id: "t4", kind: "truck", row: 0, col: 0, length: 3, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 2, col: 2, length: 2, orientation: "vertical" },
+      { id: "c6", kind: "car", row: 3, col: 1, length: 2, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 2, col: 3, length: 2, orientation: "vertical" },
+      { id: "c8", kind: "car", row: 4, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 3, col: 5, length: 2, orientation: "vertical" }
+    ],
+    obstacles: [
+      { kind: "wreck", row: 1, col: 2, length: 2, orientation: "horizontal" },
+      { kind: "rock", row: 5, col: 5 }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-45",
+    title: "Hidden Plaza",
+    board: { rows: 6, cols: 6, exit: { side: "left", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 3, col: 5, length: 2, orientation: "vertical" },
+      { id: "c2", kind: "car", row: 4, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c3", kind: "car", row: 1, col: 0, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 1, col: 1, length: 2, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 3, col: 0, length: 2, orientation: "vertical" },
+      { id: "t6", kind: "truck", row: 1, col: 3, length: 3, orientation: "horizontal" },
+      { id: "t7", kind: "truck", row: 5, col: 0, length: 3, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 2, col: 1, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 2, col: 3, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-46",
+    title: "Bright Bridge",
+    board: { rows: 6, cols: 6, exit: { side: "bottom", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 3, col: 2, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 1, col: 0, length: 2, orientation: "vertical" },
+      { id: "c2", kind: "car", row: 1, col: 1, length: 2, orientation: "horizontal" },
+      { id: "c3", kind: "car", row: 4, col: 4, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 3, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 3, col: 0, length: 2, orientation: "horizontal" },
+      { id: "t6", kind: "truck", row: 5, col: 0, length: 3, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 2, col: 5, length: 2, orientation: "vertical" },
+      { id: "t8", kind: "truck", row: 0, col: 3, length: 3, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 0, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c10", kind: "car", row: 4, col: 0, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-47",
+    title: "Iron Hill",
+    board: { rows: 6, cols: 6, exit: { side: "left", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 0, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 1, col: 4, length: 2, orientation: "vertical" },
+      { id: "c3", kind: "car", row: 4, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 3, col: 2, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 0, col: 2, length: 2, orientation: "vertical" },
+      { id: "t6", kind: "truck", row: 0, col: 0, length: 3, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 5, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 3, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 0, col: 1, length: 2, orientation: "vertical" },
+      { id: "c10", kind: "car", row: 2, col: 5, length: 2, orientation: "vertical" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-48",
+    title: "Patient Maze",
+    board: { rows: 6, cols: 6, exit: { side: "top", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 4, col: 2, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 2, col: 3, length: 2, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 0, col: 2, length: 3, orientation: "horizontal" },
+      { id: "c3", kind: "car", row: 4, col: 3, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 2, col: 5, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 4, col: 4, length: 2, orientation: "horizontal" },
+      { id: "t6", kind: "truck", row: 1, col: 4, length: 3, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 0, col: 1, length: 2, orientation: "vertical" },
+      { id: "c8", kind: "car", row: 0, col: 5, length: 2, orientation: "vertical" },
+      { id: "c9", kind: "car", row: 3, col: 0, length: 2, orientation: "vertical" },
+      { id: "t10", kind: "truck", row: 0, col: 0, length: 3, orientation: "vertical" },
+      { id: "c11", kind: "car", row: 5, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c12", kind: "car", row: 3, col: 1, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-49",
+    title: "Hasty Lot",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 1 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 1, col: 3, length: 2, orientation: "horizontal" },
+      { id: "t1", kind: "truck", row: 2, col: 3, length: 3, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 0, col: 5, length: 3, orientation: "vertical" },
+      { id: "c3", kind: "car", row: 0, col: 2, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 3, col: 4, length: 2, orientation: "horizontal" },
+      { id: "t5", kind: "truck", row: 4, col: 0, length: 3, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 4, col: 4, length: 2, orientation: "vertical" },
+      { id: "c7", kind: "car", row: 1, col: 0, length: 2, orientation: "vertical" },
+      { id: "c8", kind: "car", row: 0, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 5, col: 2, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-50",
+    title: "Wild Ferry",
+    board: { rows: 6, cols: 6, exit: { side: "top", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 4, col: 2, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 0, col: 0, length: 2, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 3, col: 3, length: 3, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 3, col: 0, length: 3, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 3, col: 5, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 1, col: 5, length: 2, orientation: "vertical" },
+      { id: "t6", kind: "truck", row: 0, col: 2, length: 3, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 2, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c9", kind: "car", row: 5, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c10", kind: "car", row: 1, col: 2, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-51",
+    title: "Iron Yard",
+    board: { rows: 6, cols: 6, exit: { side: "right", index: 1 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 1, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 3, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 2, col: 3, length: 2, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 3, col: 1, length: 3, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 1, col: 5, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 2, col: 2, length: 2, orientation: "vertical" },
+      { id: "t7", kind: "truck", row: 4, col: 2, length: 3, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 0, col: 2, length: 2, orientation: "vertical" },
+      { id: "t9", kind: "truck", row: 5, col: 2, length: 3, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-52",
+    title: "Dusty Bridge",
+    board: { rows: 6, cols: 6, exit: { side: "bottom", index: 3 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 1, col: 3, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 2, col: 1, length: 2, orientation: "horizontal" },
+      { id: "t2", kind: "truck", row: 5, col: 3, length: 3, orientation: "horizontal" },
+      { id: "c3", kind: "car", row: 0, col: 2, length: 2, orientation: "vertical" },
+      { id: "c4", kind: "car", row: 0, col: 0, length: 2, orientation: "vertical" },
+      { id: "c5", kind: "car", row: 4, col: 0, length: 2, orientation: "vertical" },
+      { id: "c6", kind: "car", row: 3, col: 1, length: 2, orientation: "vertical" },
+      { id: "t7", kind: "truck", row: 2, col: 5, length: 3, orientation: "vertical" },
+      { id: "t8", kind: "truck", row: 4, col: 2, length: 3, orientation: "horizontal" },
+      { id: "t9", kind: "truck", row: 0, col: 3, length: 3, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-53",
+    title: "Broken Ramp",
+    board: { rows: 6, cols: 6, exit: { side: "bottom", index: 4 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 1, col: 4, length: 2, orientation: "vertical" },
+      { id: "c1", kind: "car", row: 3, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c2", kind: "car", row: 4, col: 1, length: 2, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 5, col: 2, length: 3, orientation: "horizontal" },
+      { id: "c4", kind: "car", row: 0, col: 2, length: 2, orientation: "horizontal" },
+      { id: "t5", kind: "truck", row: 1, col: 2, length: 3, orientation: "vertical" },
+      { id: "c6", kind: "car", row: 2, col: 0, length: 2, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 4, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 3, col: 3, length: 2, orientation: "horizontal" }
+    ]
+  },
+  {
+    schemaVersion: 1,
+    id: "hard-54",
+    title: "Gritty Route",
+    board: { rows: 6, cols: 6, exit: { side: "left", index: 2 } },
+    escapeVehicleId: "escape",
+    difficulty: "hard",
+    vehicles: [
+      { id: "escape", kind: "escape", row: 2, col: 4, length: 2, orientation: "horizontal" },
+      { id: "c1", kind: "car", row: 4, col: 2, length: 2, orientation: "vertical" },
+      { id: "t2", kind: "truck", row: 1, col: 3, length: 3, orientation: "vertical" },
+      { id: "t3", kind: "truck", row: 3, col: 0, length: 3, orientation: "vertical" },
+      { id: "t4", kind: "truck", row: 5, col: 3, length: 3, orientation: "horizontal" },
+      { id: "c5", kind: "car", row: 0, col: 2, length: 2, orientation: "horizontal" },
+      { id: "c6", kind: "car", row: 4, col: 3, length: 2, orientation: "horizontal" },
+      { id: "c7", kind: "car", row: 3, col: 1, length: 2, orientation: "horizontal" },
+      { id: "c8", kind: "car", row: 3, col: 5, length: 2, orientation: "vertical" }
+    ],
+    obstacles: [
+      { kind: "wreck", row: 0, col: 4, length: 2, orientation: "vertical" },
+      { kind: "rock", row: 0, col: 0 }
+    ]
   }
 ];

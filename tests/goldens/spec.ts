@@ -14,7 +14,8 @@ export const GOLDEN_TRUNCATED = {
  * targets, and a tiny cap so exploration is only partial.
  */
 export const GOLDEN_PICKS = {
-  levelIds: ["starter-01", "easy-02", "medium-01", "hard-07"],
+  // starter-38 and medium-44 are levels with rocks and broken cars: the fast explorer is checked against the reference with blocks too.
+  levelIds: ["starter-01", "easy-02", "medium-01", "hard-07", "starter-38", "medium-44"],
   seeds: ["a", "b", "c"],
   targets: [
     { min: 3, max: 6 },

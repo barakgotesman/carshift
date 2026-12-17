@@ -122,8 +122,8 @@ describe("level browser", () => {
   });
 
   it("starts from the filter in the address, and ignores a bad one", async () => {
-    // Everything up to the end of the hard band is cleared, so all of it is open.
-    clearFirst(130);
+    // Everything up to the end of the hard band is cleared, so all of it is open (the pack grows, so count it).
+    clearFirst(BUILT_IN_LEVELS.map((l) => l.difficulty).lastIndexOf("hard") + 1);
     window.location.hash = "#/levels?band=hard&page=99";
     render(<App />);
     const hardCount = BUILT_IN_LEVELS.filter((l) => l.difficulty === "hard").length;
