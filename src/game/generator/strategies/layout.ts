@@ -1,9 +1,11 @@
-import type {
-  GameState,
-  LevelDefinition,
-  Orientation,
-  VehicleDefinition,
-  VehicleLength,
+import {
+  blockCells,
+  type GameState,
+  type LevelDefinition,
+  type Orientation,
+  type StaticBlock,
+  type VehicleDefinition,
+  type VehicleLength,
 } from "../../engine";
 import type { GeneratorConfig } from "../presets";
 import type { Rng } from "../rng";
@@ -51,6 +53,7 @@ export function buildLevel(
   exitIndex: number,
   vehicles: VehicleDefinition[],
   id: string,
+  obstacles: readonly StaticBlock[] = [],
 ): LevelDefinition {
   return {
     schemaVersion: 1,
@@ -60,8 +63,65 @@ export function buildLevel(
     escapeVehicleId: ESCAPE_ID,
     difficulty: "easy",
     vehicles,
+    // Left out when there are none, so a plain level is exactly what it was before blocks existed.
+    ...(obstacles.length > 0 ? { obstacles: obstacles.map((block) => ({ ...block })) } : {}),
     tags: ["generated"],
   };
+}
+
+/**
+ * Chooses where the rocks and broken cars go. They never touch the escape vehicle lane, so the
+ * starting arrangement stays a board the escape vehicle can leave, and never overlap each other.
+ *
+ * Draws no random numbers at all when the config asks for no blocks, so seeds made before blocks
+ * existed keep producing byte-identical levels.
+ *
+ * @param config - Generator config (board size, exit side and the `obstacles` ranges).
+ * @param rng - Random source.
+ * @param exitIndex - Exit lane, which is kept clear.
+ * @returns The blocks (empty without the config option), or `undefined` if they would not fit.
+ */
+export function chooseObstacles(config: GeneratorConfig, rng: Rng, exitIndex: number): StaticBlock[] | undefined {
+  if (!config.obstacles) return [];
+  const rocks = rng.int(config.obstacles.rocks[0], config.obstacles.rocks[1]);
+  const wrecks = rng.int(config.obstacles.wrecks[0], config.obstacles.wrecks[1]);
+  const { rows, cols } = config;
+  const horizontalExit = isHorizontalExit(config);
+  const taken = new Set<number>();
+  const inLane = (row: number, col: number): boolean => (horizontalExit ? row === exitIndex : col === exitIndex);
+  const blocks: StaticBlock[] = [];
+
+  /** Tries random spots for one block; gives up after a bounded number of tries. */
+  const put = (make: () => StaticBlock): boolean => {
+    for (let tries = 0; tries < 60; tries++) {
+      const block = make();
+      const cells = blockCells(block);
+      const fits = cells.every(
+        ({ row, col }) => row >= 0 && row < rows && col >= 0 && col < cols && !inLane(row, col) && !taken.has(row * cols + col),
+      );
+      if (!fits) continue;
+      for (const { row, col } of cells) taken.add(row * cols + col);
+      blocks.push(block);
+      return true;
+    }
+    return false;
+  };
+
+  // Broken cars first: they are bigger, so they are the hardest to fit.
+  for (let i = 0; i < wrecks; i++) {
+    const ok = put(() => {
+      const orientation: Orientation = rng.chance(0.5) ? "horizontal" : "vertical";
+      return orientation === "horizontal"
+        ? { kind: "wreck", length: 2, orientation, row: rng.int(0, rows - 1), col: rng.int(0, cols - 2) }
+        : { kind: "wreck", length: 2, orientation, row: rng.int(0, rows - 2), col: rng.int(0, cols - 1) };
+    });
+    if (!ok) return undefined;
+  }
+  for (let i = 0; i < rocks; i++) {
+    const ok = put(() => ({ kind: "rock", row: rng.int(0, rows - 1), col: rng.int(0, cols - 1) }));
+    if (!ok) return undefined;
+  }
+  return blocks;
 }
 
 /**

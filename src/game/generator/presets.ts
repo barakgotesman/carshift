@@ -47,6 +47,12 @@ export interface GeneratorConfig {
    * count as duplicates (0 = exact duplicates only).
    */
   nearDuplicateDistance: number;
+  /**
+   * Fixed blocks to put on the board: how many rocks and how many broken cars (each a `[min, max]`
+   * range). Leave it out for a plain board. When it is absent the generator draws no random numbers
+   * for blocks at all, so every seed gives exactly the levels it gave before blocks existed.
+   */
+  obstacles?: { rocks: [number, number]; wrecks: [number, number] };
 }
 
 /** Per-difficulty tuning that {@link createGeneratorConfig} starts from. */
@@ -184,8 +190,17 @@ export function assertValidGeneratorConfig(config: GeneratorConfig): void {
   if (!Number.isInteger(config.minVehicles) || config.minVehicles < 1 || config.maxVehicles < config.minVehicles) {
     throw new RangeError("Vehicle range must satisfy 1 ≤ minVehicles ≤ maxVehicles.");
   }
-  if (config.maxVehicles > Math.floor((config.rows * config.cols) / 2)) {
+  // Blocks take cells too (a rock one, a broken car two), so fewer vehicles fit beside them.
+  const blockCells = config.obstacles ? config.obstacles.rocks[1] + 2 * config.obstacles.wrecks[1] : 0;
+  if (config.maxVehicles > Math.floor((config.rows * config.cols - blockCells) / 2)) {
     throw new RangeError("Too many vehicles for this board size.");
+  }
+  if (config.obstacles) {
+    const { rocks, wrecks } = config.obstacles;
+    const whole = [...rocks, ...wrecks].every((n) => Number.isInteger(n) && n >= 0);
+    if (!whole || rocks[1] < rocks[0] || wrecks[1] < wrecks[0]) {
+      throw new RangeError("Block counts must be whole numbers with min at most max.");
+    }
   }
   if (config.truckRatio < 0 || config.truckRatio > 1) {
     throw new RangeError("truckRatio must be between 0 and 1.");

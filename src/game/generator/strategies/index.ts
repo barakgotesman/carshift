@@ -1,9 +1,10 @@
-import type { LevelDefinition } from "../../engine";
+import { obstacleCells, type LevelDefinition } from "../../engine";
 import type { GenerationStrategy, GeneratorConfig } from "../presets";
 import type { Rng } from "../rng";
 import {
   buildLevel,
   chooseExitIndex,
+  chooseObstacles,
   chooseVehicleSpecs,
   escapeAt,
   laneCells,
@@ -45,18 +46,21 @@ export interface Candidate {
 export function reverseSolve(config: GeneratorConfig, rng: Rng): Candidate | undefined {
   const exitIndex = chooseExitIndex(config, rng);
   const escape = escapeAt(config, exitIndex, rng.pick(startOffsets(config)));
+  // Rocks and broken cars go down first (none, and no random draws, unless the config asks for them).
+  const obstacles = chooseObstacles(config, rng, exitIndex);
+  if (!obstacles) return undefined;
   // Reserving the lane keeps the origin solvable in one move, so the search
-  // is guaranteed to find at least one solved board.
+  // is guaranteed to find at least one solved board. Blocks are kept out of it too.
   const vehicles = placeVehicles(
     config,
     chooseVehicleSpecs(config, rng),
     [escape],
     rng,
-    laneCells(config, exitIndex),
+    [...laneCells(config, exitIndex), ...obstacleCells({ obstacles })],
   );
   if (!vehicles) return undefined;
 
-  const originLevel = buildLevel(config, exitIndex, vehicles, "candidate");
+  const originLevel = buildLevel(config, exitIndex, vehicles, "candidate", obstacles);
   const state = pickStateByDistance(
     originLevel,
     rng,
@@ -79,9 +83,11 @@ export function reverseSolve(config: GeneratorConfig, rng: Rng): Candidate | und
 export function randomPlacement(config: GeneratorConfig, rng: Rng): Candidate | undefined {
   const exitIndex = chooseExitIndex(config, rng);
   const escape = escapeAt(config, exitIndex, rng.pick(startOffsets(config)));
-  const vehicles = placeVehicles(config, chooseVehicleSpecs(config, rng), [escape], rng);
+  const obstacles = chooseObstacles(config, rng, exitIndex);
+  if (!obstacles) return undefined;
+  const vehicles = placeVehicles(config, chooseVehicleSpecs(config, rng), [escape], rng, obstacleCells({ obstacles }));
   if (!vehicles) return undefined;
-  return { level: buildLevel(config, exitIndex, vehicles, "candidate"), strategy: "random-placement" };
+  return { level: buildLevel(config, exitIndex, vehicles, "candidate", obstacles), strategy: "random-placement" };
 }
 
 /**
