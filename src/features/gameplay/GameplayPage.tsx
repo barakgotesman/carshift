@@ -42,6 +42,7 @@ import { PauseDialog } from "./PauseDialog";
 import { GameBoard, type GameBoardHandle } from "./GameBoard";
 import { isGoldRun } from "../../game/rating/gold";
 import { activeSessionRepository } from "../../storage/active-session-repository";
+import { HELP_EVENT } from "../how-to-play/help-events";
 import { createSession, levelAtState, reduceSession, restoreSession } from "./session";
 
 /** What the completion dialog shows about the run that just finished. */
@@ -178,8 +179,15 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   const [paused, setPaused] = useState(false);
   // A play in progress was found: ask whether to continue it or start over before anything runs.
   const [choosing, setChoosing] = useState(restored !== undefined);
-  // The clock and the board stay on hold while the game is paused or the question is open.
-  const holding = paused || choosing;
+  // The help dialog (opened from the header, outside this screen) also rests the clock and the board.
+  const [helpOpen, setHelpOpen] = useState(false);
+  useEffect(() => {
+    const onHelp = (event: Event) => setHelpOpen((event as CustomEvent<boolean>).detail === true);
+    window.addEventListener(HELP_EVENT, onHelp);
+    return () => window.removeEventListener(HELP_EVENT, onHelp);
+  }, []);
+  // The clock and the board stay on hold while the game is paused, the question is open or help is read.
+  const holding = paused || choosing || helpOpen;
   const [result, setResult] = useState<RunResult | null>(null);
   // "Next level" keeps the player on the board: the old board slides out, then the route changes and the
   // new board slides in. `leaving` is the slide-out; `arriving` was set by the previous level's slide-out.

@@ -134,6 +134,21 @@ export function HomePage() {
         </li>
       </ul>
 
+      {/* A new player needs the lessons most: a full key until they have played, a quiet link afterwards. */}
+      {hasProgress ? (
+        <Link
+          to="/how-to-play"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg text-sm font-semibold text-muted underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <Icon name="help" size={16} />
+          {t("nav.howToPlay")}
+        </Link>
+      ) : (
+        <PlateKey to="/how-to-play" tone="night" icon="help" className="w-full">
+          {t("nav.howToPlay")}
+        </PlateKey>
+      )}
+
       {/* Phones only (it renders nothing elsewhere or once the game is installed). */}
       <InstallAppButton />
 

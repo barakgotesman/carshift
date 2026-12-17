@@ -4,6 +4,7 @@ import { AccountPage } from "../features/account/AccountPage";
 import { AchievementsPage } from "../features/achievements/AchievementsPage";
 import { HelpFriendPage } from "../features/friend-hints/HelpFriendPage";
 import { HomePage } from "../features/home/HomePage";
+import { HowToPlayPage } from "../features/how-to-play/HowToPlayPage";
 import { NotFoundPage } from "../features/home/NotFoundPage";
 import { PrivacyPage } from "../features/privacy/PrivacyPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
@@ -17,6 +18,7 @@ export const router = createHashRouter([
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/levels", element: <LevelSelectPage /> },
+      { path: "/how-to-play", element: <HowToPlayPage /> },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/my-maps", element: <MyMapsPage /> },

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { LevelDefinition } from "../../game/engine";
 import { ObstacleGlyph } from "./ObstacleGlyph";
 import { VehicleGlyph } from "./VehicleGlyph";
@@ -31,6 +31,15 @@ export interface BoardThumbProps {
   slides?: Record<string, LaneSlide>;
   /** Show the animated exit chevrons (title screen only). */
   animateGate?: boolean;
+  /**
+   * Shifts vehicles away from the cell the level puts them in, in cells, keyed by vehicle id. The
+   * How to play demos use it to slide cars around; a change glides when `offsetMs` is above 0.
+   */
+  offsets?: Record<string, { dx: number; dy: number }>;
+  /** Milliseconds a change in `offsets` takes to glide (0 = jump at once). */
+  offsetMs?: number;
+  /** Extra SVG drawn on top of the board, in board cell units (for example the demo's pointer). */
+  children?: ReactNode;
 }
 
 /**
@@ -41,7 +50,7 @@ export interface BoardThumbProps {
  * @param props - See {@link BoardThumbProps}.
  * @returns An inline SVG whose user units are board cells.
  */
-export function BoardThumb({ level, className, slides, animateGate }: BoardThumbProps) {
+export function BoardThumb({ level, className, slides, animateGate, offsets, offsetMs = 0, children }: BoardThumbProps) {
   const { rows, cols, exit } = level.board;
   const horizontalExit = exit.side === "left" || exit.side === "right";
   const mid = exit.index + 0.5;
@@ -113,6 +122,21 @@ export function BoardThumb({ level, className, slides, animateGate }: BoardThumb
             }
           />
         );
+        const offset = offsets?.[vehicle.id];
+        if (offset) {
+          // A CSS transform on the group glides the car; its units are board cells (the SVG's user units).
+          return (
+            <g
+              key={vehicle.id}
+              style={{
+                transform: `translate(${offset.dx}px, ${offset.dy}px)`,
+                transition: offsetMs > 0 ? `transform ${offsetMs}ms ease-in-out` : "none",
+              }}
+            >
+              {glyph}
+            </g>
+          );
+        }
         const slide = slides?.[vehicle.id];
         if (!slide) return <g key={vehicle.id}>{glyph}</g>;
         const horizontal = vehicle.orientation === "horizontal";
@@ -132,6 +156,7 @@ export function BoardThumb({ level, className, slides, animateGate }: BoardThumb
           </g>
         );
       })}
+      {children}
     </svg>
   );
 }
