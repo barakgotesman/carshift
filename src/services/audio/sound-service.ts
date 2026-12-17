@@ -1,5 +1,3 @@
-import type { Difficulty } from "../../game/engine/types";
-
 /** Names of every sound effect; each maps to a file in `public/audio/`. */
 export type SoundName =
   | "vehicle-slide"
@@ -8,12 +6,6 @@ export type SoundName =
   | "level-complete"
   | "ui-click"
   | "hint";
-
-/**
- * Which feel the background music takes on: one of the difficulty bands, or `default`
- * on screens that are not a level.
- */
-export type MusicMood = Difficulty | "default";
 
 /** Options for one {@link SoundService.play} call. */
 export interface PlayOptions {
@@ -25,22 +17,6 @@ export interface PlayOptions {
   rate?: number;
 }
 
-/**
- * How each mood colours the music: a low-pass cut-off in Hz (lower is softer) and a playback
- * speed. Calm bands sound softer and slower; harder bands brighter and quicker.
- */
-export const MUSIC_MOODS: Record<MusicMood, { cutoff: number; rate: number }> = {
-  starter: { cutoff: 1800, rate: 0.96 },
-  easy: { cutoff: 2600, rate: 0.98 },
-  medium: { cutoff: 4000, rate: 1 },
-  hard: { cutoff: 7000, rate: 1.02 },
-  expert: { cutoff: 12000, rate: 1.04 },
-  challenge: { cutoff: 20000, rate: 1.06 },
-  default: { cutoff: 12000, rate: 1.04 },
-};
-
-/** Seconds a change of mood takes, so a new band glides in instead of jumping. */
-const MOOD_RAMP_SECONDS = 1.2;
 
 /** Centralised, optional, non-blocking sound playback. */
 export interface SoundService {
@@ -57,8 +33,6 @@ export interface SoundService {
   setMusicEnabled(enabled: boolean): void;
   /** Sets the music volume from 0 to 1, on top of the master volume. */
   setMusicVolume(volume: number): void;
-  /** Colours the music for a difficulty band (or `default`); changes glide over about a second. */
-  setMusicMood(mood: MusicMood): void;
   /** Sets the master volume from 0 to 1. */
   setVolume(volume: number): void;
   /** Releases the audio context and decoded buffers. */
@@ -129,37 +103,6 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
   /** Gain node of the playing loop, kept so the volume slider can change it live. */
   let musicGain: GainNode | undefined;
   let musicVolume = 0.5;
-  let musicMood: MusicMood = "default";
-  /** Low-pass filter of the playing loop, kept so a mood change can ramp it live. */
-  let musicFilter: BiquadFilterNode | undefined;
-
-  /**
-   * Moves the playing music toward the current mood: the cut-off and the speed ramp
-   * smoothly. Does nothing when no loop is playing (the mood is applied when it starts).
-   *
-   * @param immediate - Jump straight there instead of gliding (used when the loop starts).
-   */
-  const applyMood = (immediate = false): void => {
-    const target = MUSIC_MOODS[musicMood];
-    const source = musicSource;
-    if (!context || !source) return;
-    try {
-      const end = context.currentTime + (immediate ? 0 : MOOD_RAMP_SECONDS);
-      if (musicFilter) {
-        musicFilter.frequency.cancelScheduledValues(context.currentTime);
-        musicFilter.frequency.setValueAtTime(musicFilter.frequency.value, context.currentTime);
-        musicFilter.frequency.linearRampToValueAtTime(target.cutoff, end);
-      }
-      if (source.playbackRate) {
-        source.playbackRate.cancelScheduledValues(context.currentTime);
-        source.playbackRate.setValueAtTime(source.playbackRate.value, context.currentTime);
-        source.playbackRate.linearRampToValueAtTime(target.rate, end);
-      }
-    } catch {
-      // The mood is only colour: a failure here must never touch gameplay or the music itself.
-    }
-  };
-
   /**
    * Computes the master gain. Squaring the slider makes it track perceived
    * loudness, so the lower half of the slider is usefully quiet.
@@ -229,7 +172,6 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
     const source = musicSource;
     musicSource = undefined;
     musicGain = undefined;
-    musicFilter = undefined;
     try {
       source?.stop();
     } catch {
@@ -254,25 +196,11 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
       source.loop = true;
       const gain = context.createGain();
       gain.gain.value = musicGainValue();
-      // A low-pass filter colours the track per difficulty. If it cannot be built, the music
-      // still plays, just without the colouring.
-      let filter: BiquadFilterNode | undefined;
-      try {
-        filter = context.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.value = MUSIC_MOODS[musicMood].cutoff;
-        source.connect(filter);
-        filter.connect(gain);
-      } catch {
-        filter = undefined;
-        source.connect(gain);
-      }
+      source.connect(gain);
       gain.connect(master);
       source.start();
       musicSource = source;
       musicGain = gain;
-      musicFilter = filter;
-      applyMood(true);
     } catch {
       // Music failing must never affect gameplay.
     }
@@ -342,12 +270,6 @@ export function createSoundService(deps: SoundServiceDeps): SoundService {
     setMusicVolume(next) {
       musicVolume = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
       if (musicGain) musicGain.gain.value = musicGainValue();
-    },
-
-    setMusicMood(next) {
-      if (musicMood === next) return;
-      musicMood = next;
-      applyMood();
     },
 
     setVolume(next) {

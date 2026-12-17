@@ -28,7 +28,7 @@ import { useHints } from "../../hooks/useHints";
 import { useI18n } from "../../hooks/useI18n";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useProgress } from "../../hooks/useProgress";
-import { playSound, setMusicMood } from "../../hooks/useSound";
+import { playSound } from "../../hooks/useSound";
 import { slideRate, varyRate } from "../../services/audio/variation";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useSettings } from "../../hooks/useSettings";
@@ -253,11 +253,8 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.band = level.difficulty;
-    // The music takes on the band's feel too: softer and slower for starter, brighter for challenge.
-    setMusicMood(level.difficulty);
     return () => {
       delete root.dataset.band;
-      setMusicMood("default");
     };
   }, [level.difficulty]);
 
@@ -537,7 +534,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         </div>
         {/* Run stats: moves and time share one recessed panel, so they read as one group and the
             level details on the left read as another. The divider is a shape cue, not just spacing. */}
-        <div className="well flex grow items-stretch justify-center divide-x divide-paper/15">
+        <div className="well flex grow items-stretch justify-center">
           <div className="flex flex-col items-center gap-1.5 px-2.5 py-2">
             <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
               {t("hud.moves")}
@@ -551,7 +548,9 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             ) : null}
           </div>
           {settings.showTimer ? (
-            <div className="flex flex-col items-center gap-1.5 px-2.5 py-2">
+            // Logical border (not divide-x, which is always the left edge): the divider sits between
+            // the two columns in both text directions.
+            <div className="flex flex-col items-center gap-1.5 border-s border-paper/15 px-2.5 py-2">
               <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
                 {t("hud.time")}
               </span>
@@ -702,7 +701,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         <ModalDialog title={t("resume.title")} onEscape={() => setChoosing(false)}>
           <p className="text-sm text-muted">{t("resume.note")}</p>
           {/* The saved run in the game's own lit-digit style, like the counters on the game screen. */}
-          <div className="well flex items-stretch justify-center divide-x divide-paper/15">
+          <div className="well flex items-stretch justify-center">
             <div className="flex flex-col items-center gap-1.5 px-5 py-3">
               <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
                 {t("hud.moves")}
@@ -710,7 +709,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
               <SegmentDisplay value={present.moveCount} digits={3} tone="sun" height={36} />
               <span className="sr-only">{t("game.moves", { n: present.moveCount })}</span>
             </div>
-            <div className="flex flex-col items-center gap-1.5 px-5 py-3">
+            <div className="flex flex-col items-center gap-1.5 border-s border-paper/15 px-5 py-3">
               <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wider text-muted">
                 {t("hud.time")}
               </span>

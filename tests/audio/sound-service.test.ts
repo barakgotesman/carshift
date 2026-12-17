@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   MIN_GAP_MS,
   MUSIC_FILE,
-  MUSIC_MOODS,
   SOUND_FILES,
   createSoundService,
   type SoundName,
@@ -350,81 +349,6 @@ describe("background music", () => {
     await flush();
     service.dispose();
     expect(must(sources[0]).stopped).toBe(true);
-  });
-
-  /** Music context whose loop has a filter and a ramped playback rate, to watch the mood. */
-  function moodSetup() {
-    const ramps: { target: string; value: number; at: number }[] = [];
-    const param = (name: string, initial: number) => ({
-      value: initial,
-      cancelScheduledValues: vi.fn(),
-      setValueAtTime: vi.fn(),
-      linearRampToValueAtTime: vi.fn((value: number, at: number) => ramps.push({ target: name, value, at })),
-    });
-    const filter = { type: "", frequency: param("cutoff", 12000), connect: vi.fn() };
-    const context = {
-      state: "suspended" as AudioContextState,
-      currentTime: 5,
-      destination: {},
-      resume: vi.fn(async () => {
-        context.state = "running";
-      }),
-      close: vi.fn(async () => undefined),
-      createGain: vi.fn(() => ({ gain: { value: 1 }, connect: vi.fn() })),
-      createBiquadFilter: vi.fn(() => filter),
-      createBufferSource: vi.fn(() => ({
-        buffer: null as unknown,
-        loop: false,
-        playbackRate: param("rate", 1),
-        connect: vi.fn(),
-        start: vi.fn(),
-        stop: vi.fn(),
-      })),
-      decodeAudioData: vi.fn(async () => ({}) as AudioBuffer),
-    };
-    const service = createSoundService({
-      createContext: () => context as unknown as AudioContext,
-      loadBytes: async () => new ArrayBuffer(8),
-      now: () => 0,
-      baseUrl: "/",
-    });
-    return { service, context, filter, ramps };
-  }
-
-  it("glides the music filter and speed to the new difficulty mood", async () => {
-    const { service, filter, ramps } = moodSetup();
-    service.setMusicEnabled(true);
-    await service.unlock();
-    await flush();
-    expect(filter.type).toBe("lowpass");
-    ramps.length = 0;
-    service.setMusicMood("starter");
-    // Softer and slower for the calmest band, reached over about a second rather than instantly.
-    expect(ramps).toEqual([
-      { target: "cutoff", value: MUSIC_MOODS.starter.cutoff, at: 5 + 1.2 },
-      { target: "rate", value: MUSIC_MOODS.starter.rate, at: 5 + 1.2 },
-    ]);
-  });
-
-  it("starts the music already in the mood chosen before it began", async () => {
-    const { service, filter } = moodSetup();
-    service.setMusicMood("challenge");
-    service.setMusicEnabled(true);
-    await service.unlock();
-    await flush();
-    expect(filter.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(MUSIC_MOODS.challenge.cutoff, 5);
-  });
-
-  it("still plays the music, without colour, when the filter cannot be built", async () => {
-    const { service, context } = moodSetup();
-    context.createBiquadFilter.mockImplementation(() => {
-      throw new Error("no filter");
-    });
-    service.setMusicEnabled(true);
-    await service.unlock();
-    await flush();
-    expect(context.createBufferSource).toHaveBeenCalledTimes(1);
-    expect(() => service.setMusicMood("hard")).not.toThrow();
   });
 
   it("ships a quiet, seamless, mono 16-bit loop that is not tiny or huge", () => {
