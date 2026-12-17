@@ -28,6 +28,8 @@ test.describe("map creator, sharing and import", () => {
     // Delete the original (two taps), then import the file back from pasted JSON.
     await page.goto("/#/my-maps");
     const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title }) });
+    // Delete lives behind the card's "More" menu.
+    await card.getByRole("button", { name: `More actions for ${title}` }).click();
     await card.getByRole("button", { name: en["maps.delete"] }).click();
     await card.getByRole("button", { name: en["maps.confirmDelete"] }).click();
     await expect(page.getByText(en["maps.empty"])).toBeVisible();

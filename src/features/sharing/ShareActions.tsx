@@ -10,10 +10,11 @@ import { copyLevelJson, shareLevel } from "../../services/sharing/share-level";
  * line. Sharing uses the system share sheet when it can send files and falls
  * back to a download, so it works with no server or account.
  *
- * @param props - The saved map to share.
+ * @param props.level - The saved map to share.
+ * @param props.compact - Smaller, quieter keys, for a menu of actions instead of a row of main ones.
  * @returns The share controls.
  */
-export function ShareActions({ level }: { level: LevelDefinition }) {
+export function ShareActions({ level, compact = false }: { level: LevelDefinition; compact?: boolean }) {
   const { t } = useI18n();
   const { report } = useAchievements();
   const [status, setStatus] = useState("");
@@ -42,10 +43,12 @@ export function ShareActions({ level }: { level: LevelDefinition }) {
 
   return (
     <>
-      <PlateKey tone="orange" onClick={() => void share()}>
+      <PlateKey tone={compact ? "paper" : "orange"} size={compact ? "sm" : "md"} onClick={() => void share()}>
         {t("share.share")}
       </PlateKey>
-      <PlateKey onClick={() => void copy()}>{t("share.copy")}</PlateKey>
+      <PlateKey size={compact ? "sm" : "md"} onClick={() => void copy()}>
+        {t("share.copy")}
+      </PlateKey>
       {/* Always mounted so screen readers announce changes; only drawn when there is a message. */}
       <p role="status" className={status ? "well basis-full px-3.5 py-2 text-sm" : "sr-only"}>
         {status}
