@@ -1,5 +1,5 @@
 import type { GameState, LevelDefinition } from "../engine";
-import { findGoal, readVehicles } from "./compact";
+import { findGoal, readVehicles, staticMask } from "./compact";
 
 /**
  * Every board reachable from a level's starting arrangement, with the moves that connect them.
@@ -65,12 +65,15 @@ export function exploreStateSpace(level: LevelDefinition, maxStates: number): St
   const start: number[] = [];
   const neighbourList: number[] = [];
   const occupancy = new Uint16Array(rows * cols);
+  // Rocks and broken cars are always there: each board starts from them instead of an empty grid.
+  const blocks = staticMask(level);
 
   for (let head = 0; head < states.length; head++) {
     start.push(neighbourList.length);
     const state = states[head] as Uint8Array;
 
-    occupancy.fill(0);
+    if (blocks) occupancy.set(blocks);
+    else occupancy.fill(0);
     for (let i = 0; i < n; i++) {
       const info = infos[i];
       if (!info) continue;

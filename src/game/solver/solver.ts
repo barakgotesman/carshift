@@ -1,5 +1,5 @@
 import type { LevelDefinition, Move } from "../engine";
-import { findGoal, readVehicles } from "./compact";
+import { findGoal, readVehicles, staticMask } from "./compact";
 
 /** Limits and hooks that keep a search from freezing the UI. */
 export interface SolverOptions {
@@ -210,6 +210,8 @@ function* searchLevel(
   // Occupancy of the state being expanded: vehicle index + 1, or 0 for an empty cell.
   // 16 bits, so any vehicle count a level could hold fits.
   const occupancy = new Uint16Array(rows * cols);
+  // Rocks and broken cars are always there: each board starts from them instead of an empty grid.
+  const blocks = staticMask(level);
 
   let head = 0;
   while (head < count) {
@@ -233,7 +235,8 @@ function* searchLevel(
     let solvedChild = -1;
 
     // Paint every vehicle once; the sliding loops below then only read cells.
-    occupancy.fill(0);
+    if (blocks) occupancy.set(blocks);
+    else occupancy.fill(0);
     for (let i = 0; i < n; i++) {
       const info = infos[i];
       if (!info) continue;

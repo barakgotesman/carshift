@@ -55,6 +55,16 @@ export interface ExitDefinition {
   index: number;
 }
 
+/**
+ * A fixed block on the board that nothing can enter: a one-cell rock, or a broken-down car that
+ * never moves. Blocks are level data, not vehicles, so they never appear in the game state, the
+ * move count or the solver's vehicle list. A wreck lies along its cells like a vehicle does
+ * (`row`/`col` is its top-most / left-most cell).
+ */
+export type StaticBlock =
+  | { kind: "rock"; row: number; col: number }
+  | { kind: "wreck"; row: number; col: number; length: VehicleLength; orientation: Orientation };
+
 /** Versioned, serializable level definition (schema version 1). */
 export interface LevelDefinition {
   schemaVersion: 1;
@@ -69,6 +79,11 @@ export interface LevelDefinition {
   escapeVehicleId: string;
   difficulty: Difficulty;
   vehicles: VehicleDefinition[];
+  /**
+   * Optional fixed blocks (rocks, broken cars). Omitted, never an empty list, when there are none,
+   * so every level made before blocks existed is byte-identical.
+   */
+  obstacles?: StaticBlock[];
   author?: {
     displayName?: string;
   };
@@ -113,7 +128,10 @@ export type ValidationCode =
   | "escape-missing"
   | "escape-multiple"
   | "escape-mismatch"
-  | "escape-misaligned";
+  | "escape-misaligned"
+  | "obstacle-out-of-bounds"
+  | "obstacle-overlap"
+  | "obstacle-blocks-exit";
 
 /** One human-readable validation problem. */
 export interface ValidationIssue {

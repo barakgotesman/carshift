@@ -3,6 +3,7 @@ import {
   buildOccupancy,
   createInitialState,
   findVehicle,
+  isObstacleId,
   type Cell,
   type Difficulty,
   type GameState,
@@ -147,7 +148,8 @@ function occupantsOf(grid: OccupancyGrid, cells: readonly Cell[], exclude?: stri
   const ids: string[] = [];
   for (const { row, col } of cells) {
     const id = grid[row]?.[col];
-    if (id && id !== exclude && !ids.includes(id)) ids.push(id);
+    // A rock or broken car is not a vehicle that can be moved away, so it is never a "blocker".
+    if (id && !isObstacleId(id) && id !== exclude && !ids.includes(id)) ids.push(id);
   }
   return ids;
 }
@@ -233,6 +235,8 @@ function clearingDepth(
   const nextPath = new Set(path).add(vehicleId);
   let best = Infinity;
   for (const swept of ways) {
+    // A way out through a rock or a broken car does not exist: those never move.
+    if (swept.some(({ row, col }) => isObstacleId(grid[row]?.[col]))) continue;
     const obstructors = occupantsOf(grid, swept, vehicleId);
     // A vehicle already being resolved higher up would form a cycle: skip.
     if (obstructors.some((id) => nextPath.has(id))) continue;

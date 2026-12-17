@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getVehicleCells } from "./occupancy";
+import { blockCells, getVehicleCells } from "./occupancy";
 import type {
   LevelDefinition,
   ValidationIssue,
@@ -12,6 +12,8 @@ export const MIN_BOARD_SIZE = 2;
 export const MAX_BOARD_SIZE = 12;
 /** Upper bound on vehicles per level, to keep imported data and solvers bounded. */
 export const MAX_VEHICLES = 60;
+/** Upper bound on fixed blocks (rocks and broken cars) per level. */
+export const MAX_OBSTACLES = 24;
 
 const vehicleSchema = z
   .object({
@@ -28,6 +30,19 @@ const vehicleSchema = z
       .optional(),
   })
   .strict();
+
+const obstacleSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("rock"), row: z.number().int(), col: z.number().int() }).strict(),
+  z
+    .object({
+      kind: z.literal("wreck"),
+      row: z.number().int(),
+      col: z.number().int(),
+      length: z.union([z.literal(2), z.literal(3)]),
+      orientation: z.enum(["horizontal", "vertical"]),
+    })
+    .strict(),
+]);
 
 const levelSchema = z
   .object({
@@ -50,6 +65,7 @@ const levelSchema = z
     escapeVehicleId: z.string().min(1).max(40),
     difficulty: z.enum(["starter", "easy", "medium", "hard", "expert", "challenge"]),
     vehicles: z.array(vehicleSchema).max(MAX_VEHICLES),
+    obstacles: z.array(obstacleSchema).max(MAX_OBSTACLES).optional(),
     author: z.object({ displayName: z.string().max(60).optional() }).strict().optional(),
     createdAt: z.string().max(40).optional(),
     tags: z.array(z.string().max(30)).max(10).optional(),
@@ -168,6 +184,37 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
     }
   }
 
+  // Fixed blocks: on the board, and not on top of a vehicle or another block.
+  const claimed = new Map<string, string>();
+  for (const vehicle of level.vehicles) {
+    for (const { row, col } of getVehicleCells(vehicle, vehicle)) claimed.set(`${row},${col}`, vehicle.id);
+  }
+  (level.obstacles ?? []).forEach((block, index) => {
+    const cells = blockCells(block);
+    const name = `${block.kind} ${index + 1}`;
+    if (cells.some((c) => c.row < 0 || c.row >= rows || c.col < 0 || c.col >= cols)) {
+      issues.push({
+        code: "obstacle-out-of-bounds",
+        message: `The ${name} extends beyond the board.`,
+        params: { kind: block.kind, n: index + 1 },
+      });
+      return;
+    }
+    for (const { row, col } of cells) {
+      const key = `${row},${col}`;
+      const other = claimed.get(key);
+      if (other !== undefined) {
+        issues.push({
+          code: "obstacle-overlap",
+          message: `The ${name} overlaps ${other}.`,
+          params: { kind: block.kind, n: index + 1, other },
+        });
+        return;
+      }
+      claimed.set(key, name);
+    }
+  });
+
   // Exactly one escape vehicle, and it must be the declared one.
   const escapes = level.vehicles.filter((v) => v.kind === "escape");
   if (escapes.length === 0) {
@@ -195,10 +242,46 @@ function checkLevelRules(level: LevelDefinition): ValidationIssue[] {
         vehicleId: declared.id,
         params: misalignment.params,
       });
+    } else {
+      const blocked = blockInExitPath(declared, level);
+      if (blocked) {
+        issues.push({
+          code: "obstacle-blocks-exit",
+          message: `A block at row ${blocked.row + 1}, column ${blocked.col + 1} stands between the escape vehicle and the exit, so it can never leave.`,
+          vehicleId: declared.id,
+          params: { row: blocked.row + 1, col: blocked.col + 1 },
+        });
+      }
     }
   }
 
   return issues;
+}
+
+/**
+ * Finds a fixed block that lies between the escape vehicle and its exit. Such a level can never be
+ * solved. A block behind the vehicle does not count (it only limits how far the vehicle can back up).
+ *
+ * @param escape - The escape vehicle, already known to line up with the exit.
+ * @param level - The level (exit side and blocks).
+ * @returns The first blocked cell in the exit path, or `undefined` when the path has no block.
+ */
+function blockInExitPath(
+  escape: VehicleDefinition,
+  level: LevelDefinition,
+): { row: number; col: number } | undefined {
+  const { side } = level.board.exit;
+  const cells = getVehicleCells(escape, escape);
+  const first = cells[0];
+  const last = cells[cells.length - 1];
+  if (!first || !last) return undefined;
+  const blocks = (level.obstacles ?? []).flatMap(blockCells);
+  return blocks.find(({ row, col }) => {
+    if (side === "right") return row === escape.row && col > last.col;
+    if (side === "left") return row === escape.row && col < first.col;
+    if (side === "bottom") return col === escape.col && row > last.row;
+    return col === escape.col && row < first.row;
+  });
 }
 
 /**

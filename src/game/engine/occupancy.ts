@@ -1,9 +1,26 @@
 import type {
   GameState,
   LevelDefinition,
+  StaticBlock,
   VehicleDefinition,
   VehiclePosition,
 } from "./types";
+
+/**
+ * Marker written into the occupancy grid for a cell held by a rock or a broken car. It is not a
+ * vehicle id: callers that look cells up as vehicles must skip it (see {@link isObstacleId}).
+ */
+export const OBSTACLE_ID = "#obstacle";
+
+/**
+ * Tells whether an occupancy-grid entry is a fixed block rather than a vehicle.
+ *
+ * @param id - An entry of the grid.
+ * @returns `true` for the obstacle marker.
+ */
+export function isObstacleId(id: string | null | undefined): boolean {
+  return id === OBSTACLE_ID;
+}
 
 /** A single board cell. */
 export interface Cell {
@@ -38,10 +55,35 @@ export function getVehicleCells(
 }
 
 /**
+ * Lists the cells one fixed block covers.
+ *
+ * @param block - A rock or a wreck.
+ * @returns One cell for a rock, `length` cells in a line for a wreck.
+ */
+export function blockCells(block: StaticBlock): Cell[] {
+  if (block.kind === "rock") return [{ row: block.row, col: block.col }];
+  return getVehicleCells(block, block);
+}
+
+/**
+ * Lists every cell held by a fixed block of the level.
+ *
+ * @param level - Level that may have `obstacles`.
+ * @returns The blocked cells (empty for a level without blocks). Cells may lie outside the board
+ *   on data that has not been validated yet.
+ */
+export function obstacleCells(level: Pick<LevelDefinition, "obstacles">): Cell[] {
+  const cells: Cell[] = [];
+  for (const block of level.obstacles ?? []) cells.push(...blockCells(block));
+  return cells;
+}
+
+/**
  * Builds the occupancy grid for a state.
  *
  * Cells that fall outside the board are skipped rather than throwing, so
  * the function is safe to call on data that has not been validated yet.
+ * Cells held by rocks or broken cars hold {@link OBSTACLE_ID}.
  *
  * @param level - Level providing board size and vehicle metadata.
  * @param state - State providing current vehicle positions.
@@ -57,6 +99,11 @@ export function buildOccupancy(
   const grid: OccupancyGrid = Array.from({ length: rows }, () =>
     Array<string | null>(cols).fill(null),
   );
+  // Fixed blocks first: they are always there, and a vehicle never overlaps one in a valid level.
+  for (const { row, col } of obstacleCells(level)) {
+    const gridRow = grid[row];
+    if (gridRow && col >= 0 && col < cols) gridRow[col] = OBSTACLE_ID;
+  }
   for (const vehicle of level.vehicles) {
     if (vehicle.id === ignoreVehicleId) continue;
     const position = state.positions[vehicle.id];

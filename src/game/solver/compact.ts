@@ -3,7 +3,30 @@
  * state-space explorer). A vehicle never leaves its lane, so a board is just one number per
  * vehicle: its coordinate along its own axis.
  */
-import type { LevelDefinition } from "../engine";
+import { obstacleCells, type LevelDefinition } from "../engine";
+
+/** Value a fixed block writes into a compact occupancy array (no vehicle index reaches it). */
+export const BLOCKED = 0xffff;
+
+/**
+ * Builds the starting occupancy of a board with only its fixed blocks (rocks, broken cars) on it.
+ * Both fast searches copy it into their occupancy array before painting the vehicles, so a block
+ * stops a slide exactly like a vehicle does.
+ *
+ * @param level - Level to read.
+ * @returns The mask, or `undefined` for a level without blocks (the searches then just clear the array).
+ */
+export function staticMask(level: LevelDefinition): Uint16Array | undefined {
+  const cells = obstacleCells(level);
+  if (cells.length === 0) return undefined;
+  const { rows, cols } = level.board;
+  const mask = new Uint16Array(rows * cols);
+  for (const { row, col } of cells) {
+    // Off-board cells only occur on unvalidated data; readVehicles/validation reject those levels.
+    if (row >= 0 && row < rows && col >= 0 && col < cols) mask[row * cols + col] = BLOCKED;
+  }
+  return mask;
+}
 
 /** Static facts about one vehicle, indexed in level order. */
 export interface VehicleInfo {
@@ -27,6 +50,9 @@ export interface VehicleInfo {
 export function readVehicles(level: LevelDefinition): VehicleInfo[] | undefined {
   const { rows, cols } = level.board;
   const occupied = new Uint8Array(rows * cols);
+  // A vehicle may not start on a fixed block either.
+  const blocks = staticMask(level);
+  if (blocks) for (let cell = 0; cell < blocks.length; cell++) if (blocks[cell]) occupied[cell] = 1;
   const infos: VehicleInfo[] = [];
   for (const vehicle of level.vehicles) {
     const horizontal = vehicle.orientation === "horizontal";

@@ -1,4 +1,4 @@
-import type { LevelDefinition, VehicleDefinition } from "../engine";
+import type { LevelDefinition, StaticBlock, VehicleDefinition } from "../engine";
 
 /** A layout reduced to what matters for "is this the same puzzle?". */
 interface LayoutSignature {
@@ -35,6 +35,31 @@ function describeVehicle(level: LevelDefinition, vehicle: VehicleDefinition, mir
 }
 
 /**
+ * Describes one fixed block (rock or broken car) by kind, size, orientation and position.
+ *
+ * @param level - Level the block belongs to.
+ * @param block - Block to describe.
+ * @param mirror - Describe the layout flipped across the exit lane.
+ * @returns A compact descriptor such as `R2,3` (rock) or `W3v0,4` (wreck).
+ */
+function describeBlock(level: LevelDefinition, block: StaticBlock, mirror: boolean): string {
+  const { rows, cols, exit } = level.board;
+  const horizontalExit = exit.side === "left" || exit.side === "right";
+  // A rock covers one cell; a wreck covers its length along its orientation.
+  const length = block.kind === "wreck" ? block.length : 1;
+  const orientation = block.kind === "wreck" ? block.orientation : "horizontal";
+  let { row, col } = block;
+  if (mirror) {
+    // Same flip as for vehicles: the anchor moves by the span the block covers on the flipped axis.
+    if (horizontalExit) row = rows - row - (orientation === "vertical" ? length : 1);
+    else col = cols - col - (orientation === "horizontal" ? length : 1);
+  }
+  return block.kind === "rock"
+    ? `R${row},${col}`
+    : `W${length}${orientation === "horizontal" ? "h" : "v"}${row},${col}`;
+}
+
+/**
  * Builds the signature of a level, optionally mirrored.
  *
  * @param level - Level to describe.
@@ -45,8 +70,11 @@ function signatureOf(level: LevelDefinition, mirror: boolean): LayoutSignature {
   const { rows, cols, exit } = level.board;
   const horizontalExit = exit.side === "left" || exit.side === "right";
   const index = mirror ? (horizontalExit ? rows : cols) - 1 - exit.index : exit.index;
+  // Fixed blocks are part of the header, so layouts with different blocks never count as the same
+  // puzzle. Nothing is appended for a level without blocks: every older key stays byte-identical.
+  const blocks = (level.obstacles ?? []).map((b) => describeBlock(level, b, mirror)).sort();
   return {
-    header: `${rows}x${cols}:${exit.side}${index}`,
+    header: `${rows}x${cols}:${exit.side}${index}${blocks.length > 0 ? `#${blocks.join(",")}` : ""}`,
     vehicles: level.vehicles.map((v) => describeVehicle(level, v, mirror)).sort(),
   };
 }

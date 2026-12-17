@@ -35,6 +35,12 @@ export function describeProblem(issue: ValidationIssue, t: Translate, nameOf: (i
       return t("edit.problem.out-of-bounds", { name: named(params.id) });
     case "overlap":
       return t("edit.problem.overlap", { a: named(params.a), b: named(params.b) });
+    case "obstacle-out-of-bounds":
+      return t("edit.problem.obstacle-out-of-bounds");
+    case "obstacle-overlap":
+      return t("edit.problem.obstacle-overlap");
+    case "obstacle-blocks-exit":
+      return t("edit.problem.obstacle-blocks-exit", { row: Number(params.row), col: Number(params.col) });
     case "escape-missing":
       return t("edit.problem.escape-missing");
     case "escape-multiple":
