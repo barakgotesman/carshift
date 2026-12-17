@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { LevelDefinition } from "../../game/engine";
+import { ObstacleGlyph } from "./ObstacleGlyph";
 import { VehicleGlyph } from "./VehicleGlyph";
 
 /** Plate colours (same values the Three.js board uses). */
@@ -73,6 +74,10 @@ export function BoardThumb({ level, className, slides, animateGate }: BoardThumb
         const fill = inLane ? (even ? LANE_LIGHT : LANE_DARK) : even ? PAPER_LIGHT : PAPER_DARK;
         return <rect key={i} x={col + 0.03} y={row + 0.03} width={0.94} height={0.94} rx={0.1} fill={fill} />;
       })}
+      {/* Rocks and broken cars sit on the field, under the vehicles. */}
+      {level.obstacles?.map((block, i) => (
+        <ObstacleGlyph key={`block-${i}`} block={block} />
+      ))}
       <g transform={`translate(${anchor.x} ${anchor.y}) rotate(${gateAngle})`}>
         <rect x={-0.05} y={-0.53} width={pad + 0.35} height={1.06} rx={0.12} fill={GATE_EDGE} />
         <rect x={-0.03} y={-0.49} width={pad + 0.31} height={0.98} rx={0.09} fill={GATE} />

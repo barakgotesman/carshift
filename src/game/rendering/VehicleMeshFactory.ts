@@ -1,7 +1,27 @@
 import * as THREE from "three";
 import type { Orientation, VehicleKind, VehicleLength } from "../engine";
-import { resolveVehicleColor, roofMarkFor } from "./palette";
-import { arrowShape, diamondShape, roundedRectShape, roundedRingShape } from "./shapes";
+import {
+  ROCK_BASE,
+  ROCK_LIGHT,
+  ROCK_TOP,
+  WRECK_BODY,
+  WRECK_RIM,
+  WRECK_SCORCH,
+  WRECK_SMOKE,
+  mixHex,
+  resolveVehicleColor,
+  roofMarkFor,
+  shadeHex,
+} from "./palette";
+import {
+  arrowShape,
+  crackShape,
+  diamondShape,
+  roundedRectShape,
+  roundedRingShape,
+  rockShape,
+  triangleShape,
+} from "./shapes";
 
 /** Enamel-plate ink colours shared by every vehicle. */
 const NAVY = "#0c1124";
@@ -10,6 +30,8 @@ const GLASS = "#e9f2ff";
 const TYRE = "#0f1430";
 const SUN = "#ffc72c";
 const TAIL = "#ff3d3d";
+/** Red of the hazard-warning triangle on a broken car. */
+const HAZARD = "#e5342e";
 
 /** What the factory needs to know to draw one vehicle (all from level data). */
 export interface VehicleVisualSpec {
@@ -48,6 +70,8 @@ const BODY_WIDTH = 0.72;
 export class VehicleMeshFactory {
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
   private readonly materials = new Map<string, THREE.MeshBasicMaterial>();
+  /** Materials made for one object each (smoke puffs fade on their own), released with the cache. */
+  private readonly ownedMaterials: THREE.MeshBasicMaterial[] = [];
 
   /**
    * Chooses the final body colour for a vehicle.
@@ -167,6 +191,139 @@ export class VehicleMeshFactory {
   }
 
   /**
+   * Builds a one-cell boulder: a soft shadow, a dark base, a lighter top face and a small
+   * highlight. Flat shapes only, like everything else on the board.
+   *
+   * @param variant - Picks one of three outlines, so neighbouring rocks differ.
+   * @returns A group centred on the origin (position it at the cell centre).
+   */
+  createRock(variant: number): THREE.Group {
+    const group = new THREE.Group();
+    const shadow = this.rect(0.8, 0.8, 0.34, NAVY, 0.16, 0, 0.04, -0.07);
+    group.add(shadow);
+    group.add(this.layer(this.shape(`rock:${variant}:0.42`, () => rockShape(variant, 0.42), ROCK_BASE), 0.01));
+    const top = this.layer(this.shape(`rock:${variant}:0.3`, () => rockShape(variant + 1, 0.3), ROCK_TOP), 0.02);
+    top.position.set(-0.04, 0.05, 0.02);
+    group.add(top);
+    const highlight = this.rect(0.16, 0.07, 0.03, ROCK_LIGHT, 0.85, 0.03, -0.1, 0.13);
+    highlight.rotation.z = 0.5;
+    group.add(highlight);
+    // Above the field and below every vehicle and the hint ghost.
+    this.liftRenderOrder(group, 40);
+    return group;
+  }
+
+  /**
+   * Builds a broken-down car that never moves: faded grey-brown paint, a smashed windscreen,
+   * a missing wheel, a scorched nose, and a red hazard triangle on the roof so it is
+   * recognisable without relying on colour. It lies slightly crooked inside its own cells.
+   *
+   * @param length - Cells covered along its axis (2 car, 3 truck-sized).
+   * @param orientation - Axis it lies along.
+   * @param tilt - Small rotation in radians (the crooked angle), kept inside its cells.
+   * @returns A group centred on the origin (position it at the centre of its cells).
+   */
+  createWreck(length: VehicleLength, orientation: Orientation, tilt: number): THREE.Group {
+    const group = new THREE.Group();
+    const pivot = new THREE.Group();
+    group.add(pivot);
+    const bodyLength = length - 0.14;
+    const horizontal = orientation === "horizontal";
+
+    // Shadow stays on the group, so it falls down-right in screen space whatever the axis.
+    for (const [grow, opacity] of [
+      [0.2, 0.1],
+      [0.1, 0.12],
+      [0, 0.14],
+    ] as const) {
+      const shadow = this.rect(
+        (horizontal ? bodyLength + 0.12 : BODY_WIDTH + 0.22) + grow,
+        (horizontal ? BODY_WIDTH + 0.22 : bodyLength + 0.12) + grow,
+        0.24 + grow / 2,
+        NAVY,
+        opacity,
+      );
+      shadow.position.set(0.04, -0.07, 0);
+      group.add(shadow);
+    }
+
+    // Three wheels: the front-right one has come off and left a dark mark on the ground.
+    const wheelX = [-bodyLength / 2 + 0.34, bodyLength / 2 - 0.34];
+    for (const x of wheelX) {
+      for (const side of [-1, 1]) {
+        if (x > 0 && side === -1) continue;
+        pivot.add(this.rect(0.26, 0.1, 0.04, TYRE, 1, 0.005, x, side * (BODY_WIDTH / 2 + 0.03)));
+      }
+    }
+    pivot.add(this.rect(0.2, 0.12, 0.05, WRECK_SCORCH, 0.5, 0.004, wheelX[1], -(BODY_WIDTH / 2 + 0.03)));
+
+    pivot.add(this.rect(bodyLength + 0.06, BODY_WIDTH + 0.06, 0.24, WRECK_RIM, 1, 0.025));
+    pivot.add(this.rect(bodyLength, BODY_WIDTH, 0.2, WRECK_BODY, 1, 0.03));
+    // Scorched, crumpled nose.
+    pivot.add(this.rect(0.34, BODY_WIDTH - 0.1, 0.08, WRECK_SCORCH, 0.55, 0.045, bodyLength / 2 - 0.2));
+    pivot.add(this.rect(0.12, 0.3, 0.04, shadeHex(WRECK_BODY, 0.7), 1, 0.05, bodyLength / 2 - 0.1, 0.12));
+
+    // Cabin: dull glass with two cracks across it. A truck-sized wreck has its cab at the front.
+    const cabinX = length === 3 ? bodyLength / 2 - 0.55 : -0.08;
+    const cabinLength = length === 3 ? 0.6 : 0.74;
+    const glass = mixHex("#e9f2ff", WRECK_BODY, 0.5);
+    pivot.add(this.rect(cabinLength, 0.58, 0.12, glass, 1, 0.055, cabinX));
+    for (const angle of [0.55, -0.4]) {
+      const crack = this.layer(this.shape(`crack:${cabinLength}`, () => crackShape(cabinLength * 0.8, 0.035), NAVY, 0.85), 0.065);
+      crack.position.set(cabinX, angle > 0 ? 0.05 : -0.08, 0.065);
+      crack.rotation.z = angle * 0.5;
+      pivot.add(crack);
+    }
+    pivot.add(this.rect(cabinLength - 0.34, 0.52, 0.09, shadeHex(WRECK_BODY, 0.85), 1, 0.07, cabinX - 0.01));
+
+    // Hazard triangle: red with a paper centre, on the roof, drawn above everything else on the car.
+    const warning = this.layer(this.shape("hazard-o", () => triangleShape(0.2), HAZARD, 1), 0.085);
+    const warningInner = this.layer(this.shape("hazard-i", () => triangleShape(0.1), "#f3f0e6", 1), 0.09);
+    warning.position.set(cabinX - 0.01, 0, 0.085);
+    warningInner.position.set(cabinX - 0.01, -0.02, 0.09);
+    // A triangle drawn pointing up in the car's frame should point "up" on screen.
+    warning.rotation.z = warningInner.rotation.z = horizontal ? 0 : Math.PI / 2;
+    pivot.add(warning, warningInner);
+
+    pivot.rotation.z = (horizontal ? 0 : -Math.PI / 2) + tilt;
+    this.liftRenderOrder(group, 40);
+    return group;
+  }
+
+  /**
+   * Creates one puff of smoke with its own material, so its fade does not touch any shared one.
+   * It starts fully transparent; the renderer animates it up and out.
+   *
+   * @returns The puff mesh and its material.
+   */
+  createSmokePuff(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
+    const material = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(WRECK_SMOKE),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.ownedMaterials.push(material);
+    const mesh = new THREE.Mesh(this.geometry("smoke", () => roundedRectShape(0.3, 0.3, 0.15)), material);
+    // Above the wreck (up to 130) but under the hint ghost (150) and every vehicle (200+).
+    mesh.renderOrder = 145;
+    return { mesh, material };
+  }
+
+  /**
+   * Fixes a mesh's depth and draw order together, which {@link VehicleMeshFactory.shape} does not.
+   *
+   * @param mesh - Mesh to place.
+   * @param z - Local depth.
+   * @returns The same mesh.
+   */
+  private layer(mesh: THREE.Mesh, z: number): THREE.Mesh {
+    mesh.position.z = z;
+    mesh.renderOrder = Math.round(z * 1000);
+    return mesh;
+  }
+
+  /**
    * Creates a flat rounded rectangle mesh using cached geometry/material.
    *
    * @param width - Width in cells.
@@ -219,8 +376,10 @@ export class VehicleMeshFactory {
   dispose(): void {
     for (const geometry of this.geometries.values()) geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
+    for (const material of this.ownedMaterials) material.dispose();
     this.geometries.clear();
     this.materials.clear();
+    this.ownedMaterials.length = 0;
   }
 
   /**

@@ -15,6 +15,7 @@ import { PlateKey } from "../../components/common/PlateKey";
 import { SegmentClock, SegmentDisplay } from "../../components/common/SegmentDisplay";
 import {
   canApplyMove,
+  blockCells,
   getLegalMoves,
   isSolved,
   serializeState,
@@ -55,6 +56,28 @@ interface RunResult extends RunComparison {
   achievements: string[];
   /** This run earned the gold medal. */
   gold: boolean;
+}
+
+/**
+ * Finds out whether a rock or a broken car is what stops a vehicle sliding one way.
+ *
+ * @param level - The level (its blocks).
+ * @param vehicle - The vehicle that cannot slide.
+ * @param from - Where the vehicle is now.
+ * @param direction - -1 toward row/col 0, +1 toward the far side.
+ * @returns The kind of block right in its way, or `undefined` when it is something else (or the edge).
+ */
+function blockBeyond(
+  level: LevelDefinition,
+  vehicle: LevelDefinition["vehicles"][number],
+  from: { row: number; col: number },
+  direction: -1 | 1,
+): "rock" | "wreck" | undefined {
+  const horizontal = vehicle.orientation === "horizontal";
+  // The cell just past the vehicle's leading end in that direction.
+  const row = horizontal ? from.row : direction > 0 ? from.row + vehicle.length : from.row - 1;
+  const col = horizontal ? (direction > 0 ? from.col + vehicle.length : from.col - 1) : from.col;
+  return level.obstacles?.find((block) => blockCells(block).some((c) => c.row === row && c.col === col))?.kind;
 }
 
 /** Hint search limits: small so a hint always arrives quickly. */
@@ -319,12 +342,32 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
    * @param direction - Direction that was attempted.
    */
   const handleBlocked = useCallback(
-    (id: string, direction: -1 | 1 = 1) => {
+    (id: string, direction: -1 | 1 = 1, cause?: "rock" | "wreck") => {
       boardRef.current?.nudge(id, direction);
       playSound("move-invalid", { rate: varyRate(1, 0.05) });
-      setMessage(t("game.blocked", { name: nameOf(id) }));
+      // Name what stopped it when it was a rock or a broken car: a car never moves them.
+      setMessage(
+        cause === "rock"
+          ? t("game.blockedByRock", { name: nameOf(id) })
+          : cause === "wreck"
+            ? t("game.blockedByWreck", { name: nameOf(id) })
+            : t("game.blocked", { name: nameOf(id) }),
+      );
     },
     [t, nameOf],
+  );
+
+  /**
+   * Answers a press on a rock or a broken car, which never move (gentle, never punishing).
+   *
+   * @param kind - Which kind of block was pressed.
+   */
+  const handleObstacle = useCallback(
+    (kind: "rock" | "wreck") => {
+      playSound("move-invalid", { rate: varyRate(0.9, 0.05) });
+      setMessage(t(kind === "rock" ? "game.obstacleRock" : "game.obstacleWreck"));
+    },
+    [t],
   );
 
   /**
@@ -345,7 +388,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
         .filter((m) => Math.sign((axis === "col" ? m.toCol : m.toRow) - from[axis]) === direction);
       const chosen = far ? options[options.length - 1] : options[0];
       if (!chosen) {
-        handleBlocked(selected.id, direction);
+        handleBlocked(selected.id, direction, blockBeyond(level, selected, from, direction));
         return;
       }
       handleMove(chosen);
@@ -580,13 +623,15 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
       >
         <GameBoard
           handleRef={boardRef}
+          paused={holding}
+          onObstacle={handleObstacle}
           level={level}
           state={present}
           selectedId={solved ? null : selectedId}
           hint={activeHint}
           solved={solved}
           reducedMotion={reducedMotion}
-          ariaLabel={t("game.boardLabel")}
+          ariaLabel={level.obstacles?.length ? `${t("game.boardLabel")} ${t("game.boardBlocks")}` : t("game.boardLabel")}
           unavailableMessage={t("game.noWebgl")}
           onSelect={handleSelect}
           onMove={handleMove}

@@ -7,6 +7,7 @@ import {
   type ExitSide,
   type LevelDefinition,
   type Orientation,
+  type StaticBlock,
   type VehicleDefinition,
   type VehicleKind,
 } from "../../game/engine";
@@ -28,6 +29,11 @@ export interface EditorDraft {
   cols: number;
   exit: ExitDefinition;
   vehicles: VehicleDefinition[];
+  /**
+   * Rocks and broken cars. The editor cannot place them yet, but a map that has them (imported, or a
+   * built-in level opened as a copy) keeps them through every edit instead of silently losing them.
+   */
+  obstacles?: StaticBlock[];
 }
 
 /** Draft plus undo/redo history and the current selection. */
@@ -110,6 +116,7 @@ export function draftFromLevel(level: LevelDefinition): EditorDraft {
     cols: level.board.cols,
     exit: { ...level.board.exit },
     vehicles: level.vehicles.map((vehicle) => ({ ...vehicle })),
+    ...(level.obstacles && level.obstacles.length > 0 ? { obstacles: level.obstacles.map((block) => ({ ...block })) } : {}),
   };
 }
 
@@ -134,6 +141,8 @@ export function draftToLevel(draft: EditorDraft, id: string, createdAt: string):
     escapeVehicleId: escape?.id ?? ESCAPE_ID,
     difficulty: draft.difficulty,
     vehicles: draft.vehicles.map((vehicle) => ({ ...vehicle })),
+    // Omitted when empty: a level without blocks must stay exactly as before.
+    ...(draft.obstacles && draft.obstacles.length > 0 ? { obstacles: draft.obstacles.map((block) => ({ ...block })) } : {}),
     createdAt,
     ...(draft.tags.length > 0 ? { tags: draft.tags } : {}),
   };
@@ -289,8 +298,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "clear": {
       // Keep only the escape vehicle so the board stays a valid starting point.
       const escape = draft.vehicles.filter((v) => v.kind === "escape");
-      if (draft.vehicles.length === escape.length) return state;
-      return commit(state, { ...draft, vehicles: escape }, null);
+      const hasBlocks = (draft.obstacles?.length ?? 0) > 0;
+      if (draft.vehicles.length === escape.length && !hasBlocks) return state;
+      // Rocks and broken cars go too: the editor has no tool to remove them one by one yet.
+      const { obstacles: _obstacles, ...rest } = draft;
+      void _obstacles;
+      return commit(state, { ...rest, vehicles: escape }, null);
     }
     case "template":
       return commit(state, { ...createTemplateDraft(draft.exit), title: draft.title, description: draft.description, difficulty: draft.difficulty, tags: draft.tags }, null);

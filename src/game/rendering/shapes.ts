@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { rockOutline } from "./palette";
 
 /**
  * Traces a rounded rectangle centred on the origin onto a path.
@@ -119,6 +120,60 @@ export function diamondShape(radius: number): THREE.Shape {
   shape.lineTo(0, radius);
   shape.lineTo(-radius, 0);
   shape.lineTo(0, -radius);
+  shape.closePath();
+  return shape;
+}
+
+/**
+ * Builds an irregular boulder outline: a rounded many-sided blob whose corners sit at slightly
+ * different distances, so no two neighbouring rocks look stamped from one mould.
+ *
+ * @param variant - Which of the three outlines to use (wraps around).
+ * @param radius - Largest distance from the centre to a corner.
+ * @returns A closed shape centred on the origin.
+ */
+export function rockShape(variant: number, radius: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  rockOutline(variant, radius).forEach(([x, y], i) => {
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  });
+  shape.closePath();
+  return shape;
+}
+
+/**
+ * Builds a jagged crack running along +x, used for a smashed windscreen.
+ *
+ * @param length - Total length of the crack.
+ * @param thickness - Width of the crack line.
+ * @returns A closed zigzag ribbon centred on the origin.
+ */
+export function crackShape(length: number, thickness: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  const steps = 5;
+  const step = length / steps;
+  const x0 = -length / 2;
+  // Up-and-down offsets make the zigzag; the ribbon is drawn out along the top, then back along the bottom.
+  const zig = [0.07, -0.08, 0.09, -0.06, 0.05, -0.04];
+  shape.moveTo(x0, (zig[0] as number) + thickness / 2);
+  for (let i = 1; i <= steps; i++) shape.lineTo(x0 + i * step, (zig[i] as number) + thickness / 2);
+  for (let i = steps; i >= 0; i--) shape.lineTo(x0 + i * step, (zig[i] as number) - thickness / 2);
+  shape.closePath();
+  return shape;
+}
+
+/**
+ * Builds an upright triangle (a hazard-warning sign).
+ *
+ * @param size - Distance from the centre to each corner.
+ * @returns A closed triangle shape centred on the origin.
+ */
+export function triangleShape(size: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, size);
+  shape.lineTo(size * 0.9, -size * 0.6);
+  shape.lineTo(-size * 0.9, -size * 0.6);
   shape.closePath();
   return shape;
 }

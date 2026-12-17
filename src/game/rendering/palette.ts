@@ -78,3 +78,42 @@ export function mixHex(hex: string, other: string, amount: number): string {
   };
   return `#${mix(1)}${mix(3)}${mix(5)}`;
 }
+
+/** Rock colours: a dark base, a lighter top face and a small highlight, all grey-violet to sit with the board. */
+export const ROCK_BASE = "#4b4f6a";
+export const ROCK_TOP = "#7c819f";
+export const ROCK_LIGHT = "#a9aec8";
+
+/**
+ * Broken-car colours: sun-faded grey-brown paint instead of enamel, so a wreck never reads as a
+ * vehicle that can move. The hazard triangle keeps it recognisable without relying on colour.
+ */
+export const WRECK_BODY = "#8a8478";
+export const WRECK_RIM = "#4f4b44";
+export const WRECK_SCORCH = "#2a2723";
+export const WRECK_SMOKE = "#6b6f86";
+
+/** How far each corner of a rock sits from its centre, as a fraction of the rock's radius, for the three outlines. */
+const ROCK_OUTLINES: readonly (readonly number[])[] = [
+  [1, 0.86, 0.96, 0.8, 0.98, 0.84, 0.92, 0.88],
+  [0.9, 1, 0.82, 0.94, 0.88, 1, 0.8, 0.92],
+  [0.96, 0.82, 1, 0.9, 0.8, 0.96, 0.88, 1],
+];
+
+/**
+ * Corner points of an irregular boulder, shared by the 3D board and the SVG thumbnails so a rock
+ * looks the same everywhere.
+ *
+ * @param variant - Which of the three outlines to use (wraps around).
+ * @param radius - Largest distance from the centre to a corner.
+ * @returns Points `[x, y]` around the centre, in order.
+ */
+export function rockOutline(variant: number, radius: number): [number, number][] {
+  const count = ROCK_OUTLINES.length;
+  const outline = ROCK_OUTLINES[((variant % count) + count) % count] as readonly number[];
+  return outline.map((scale, i) => {
+    // Corners are spread evenly round the circle, starting a little off the axis so the rock is not square.
+    const angle = (i / outline.length) * Math.PI * 2 + 0.25;
+    return [Math.cos(angle) * radius * scale, Math.sin(angle) * radius * scale];
+  });
+}

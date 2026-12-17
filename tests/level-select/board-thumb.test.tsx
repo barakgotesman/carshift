@@ -34,3 +34,22 @@ describe("BoardThumb", () => {
     expect([...sides].sort()).toEqual(["bottom", "left", "right", "top"]);
   });
 });
+
+describe("BoardThumb with rocks and broken cars", () => {
+  it("draws a layer for every fixed block, and nothing extra for a level without any", () => {
+    const plain = BUILT_IN_LEVELS[0]!;
+    const withBlocks = {
+      ...plain,
+      obstacles: [
+        { kind: "rock" as const, row: 5, col: 5 },
+        { kind: "wreck" as const, row: 4, col: 0, length: 2 as const, orientation: "horizontal" as const },
+      ],
+    };
+    const a = render(<BoardThumb level={plain} />);
+    const plainShapes = a.container.querySelectorAll("polygon, rect").length;
+    a.unmount();
+    const b = render(<BoardThumb level={withBlocks} />);
+    // A rock is a few polygons, a wreck is many rects and polygons: clearly more than the plain board.
+    expect(b.container.querySelectorAll("polygon, rect").length).toBeGreaterThan(plainShapes + 10);
+  });
+});

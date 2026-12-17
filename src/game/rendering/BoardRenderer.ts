@@ -1,5 +1,12 @@
 import * as THREE from "three";
-import type { LevelDefinition, Move, VehicleDefinition, VehiclePosition } from "../engine";
+import {
+  blockCells,
+  type LevelDefinition,
+  type Move,
+  type StaticBlock,
+  type VehicleDefinition,
+  type VehiclePosition,
+} from "../engine";
 import { AnimationController, type AnimatedPosition } from "./AnimationController";
 import { BOARD_PADDING, type BoardScene } from "./BoardScene";
 import { VehicleMeshFactory, type VehicleMesh } from "./VehicleMeshFactory";
@@ -47,6 +54,19 @@ interface VehicleVisual {
   selected: boolean;
 }
 
+/** A rock or broken car on the board. Purely visual: the engine owns where blocks are. */
+interface ObstacleVisual {
+  block: StaticBlock;
+  root: THREE.Group;
+  /** World position of the block's centre, which a shake returns to. */
+  home: { x: number; y: number };
+  /** Offset of a running shake, in cells (animated, then back to zero). */
+  shake: { row: number; col: number };
+}
+
+/** Seconds between smoke puffs from the broken cars (one puff at a time, then the board idles). */
+const SMOKE_EVERY_MS = 4000;
+
 /**
  * Draws the board, exit and vehicles, and animates them toward positions
  * supplied by the engine/React layer.
@@ -63,6 +83,13 @@ export class BoardRenderer {
   private readonly boardGroup = new THREE.Group();
   private ghost: THREE.Group | null = null;
   private exited = false;
+  private readonly obstacles: ObstacleVisual[] = [];
+  /** Timer of the next smoke puff, if one is scheduled. */
+  private smokeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Which broken car smokes next (round robin). */
+  private smokeTurn = 0;
+  private ambientPaused = false;
+  private disposed = false;
 
   /**
    * @param boardScene - Scene, camera and canvas to draw into.
@@ -80,9 +107,11 @@ export class BoardRenderer {
     this.level = level;
     this.animation = new AnimationController(boardScene.requestRender, reducedMotion);
     this.buildBoard();
+    this.buildObstacles();
     this.level.vehicles.forEach((def, index) => this.addVehicle(def, index, positions[def.id]));
     this.boardScene.scene.add(this.boardGroup);
     this.boardScene.requestRender();
+    this.scheduleSmoke();
   }
 
   /**
@@ -92,6 +121,37 @@ export class BoardRenderer {
    */
   setReducedMotion(reduced: boolean): void {
     this.animation.reducedMotion = reduced;
+    // Smoke is decoration: it stops under reduced motion and starts again when allowed.
+    if (reduced) this.stopSmoke();
+    else this.scheduleSmoke();
+  }
+
+  /**
+   * Pauses or resumes the occasional smoke puffs (the game is paused, or the level is over).
+   *
+   * @param paused - `true` to stop new puffs; a puff already rising finishes.
+   */
+  setAmbientPaused(paused: boolean): void {
+    this.ambientPaused = paused;
+    if (paused) this.stopSmoke();
+    else this.scheduleSmoke();
+  }
+
+  /**
+   * Gives a rock or broken car a small shake, so a press on something that cannot move still
+   * answers. Does nothing where no block sits (or under reduced motion).
+   *
+   * @param row - Pressed cell row.
+   * @param col - Pressed cell column.
+   */
+  shakeObstacle(row: number, col: number): void {
+    const visual = this.obstacles.find((o) => blockCells(o.block).some((c) => c.row === row && c.col === col));
+    if (!visual) return;
+    // Wobble sideways for a block lying up-down, up-down otherwise, so it never looks like it slides.
+    const axis = visual.block.kind === "wreck" && visual.block.orientation === "vertical" ? "col" : "row";
+    visual.shake.row = 0;
+    visual.shake.col = 0;
+    void this.animation.nudge(visual.shake, axis, 0.045, () => this.placeObstacle(visual));
   }
 
   /**
@@ -266,6 +326,7 @@ export class BoardRenderer {
     else if (exit.side === "bottom") target.row = rows + 1;
     else target.row = -length - 1;
     this.exited = true;
+    this.stopSmoke();
     // Short "rev" squash before driving away.
     await this.animation.squash(visual.squash, () => this.applyScale(visual));
     await this.animation.slide(visual.pos, target, () => this.place(visual), {
@@ -278,6 +339,9 @@ export class BoardRenderer {
 
   /** Releases geometries, materials, tweens, and scene objects. Safe to call twice. */
   dispose(): void {
+    this.disposed = true;
+    this.stopSmoke();
+    this.obstacles.length = 0;
     this.animation.dispose();
     this.boardScene.scene.remove(this.boardGroup);
     this.factory.dispose();
@@ -372,6 +436,106 @@ export class BoardRenderer {
       return side === "right" || side === "bottom" ? 1 : -1;
     }
     return index % 2 === 0 ? 1 : -1;
+  }
+
+  /**
+   * Puts the level's rocks and broken cars on the board. They sit above the field and below every
+   * vehicle (the factory sets their draw order), and are never selectable.
+   */
+  private buildObstacles(): void {
+    for (const block of this.level.obstacles ?? []) {
+      const row = block.row;
+      const col = block.col;
+      let root: THREE.Group;
+      let x: number;
+      let y: number;
+      if (block.kind === "rock") {
+        // The outline varies by cell, so a cluster of rocks does not repeat one shape.
+        root = this.factory.createRock(row * 3 + col);
+        x = col + 0.5;
+        y = -(row + 0.5);
+      } else {
+        const horizontal = block.orientation === "horizontal";
+        // A small crooked angle, alternating by position, kept well inside the wreck's own cells.
+        const tilt = (row + col) % 2 === 0 ? 0.05 : -0.05;
+        root = this.factory.createWreck(block.length, block.orientation, tilt);
+        x = col + (horizontal ? block.length : 1) / 2;
+        y = -(row + (horizontal ? 1 : block.length) / 2);
+      }
+      const visual: ObstacleVisual = { block, root, home: { x, y }, shake: { row: 0, col: 0 } };
+      this.placeObstacle(visual);
+      this.boardGroup.add(root);
+      this.obstacles.push(visual);
+    }
+  }
+
+  /**
+   * Updates a block's world position from its home plus any running shake.
+   *
+   * @param visual - Block to place.
+   */
+  private placeObstacle(visual: ObstacleVisual): void {
+    visual.root.position.x = visual.home.x + visual.shake.col;
+    visual.root.position.y = visual.home.y - visual.shake.row;
+  }
+
+  /** Cancels the next smoke puff. A puff already rising finishes by itself. */
+  private stopSmoke(): void {
+    if (this.smokeTimer !== undefined) clearTimeout(this.smokeTimer);
+    this.smokeTimer = undefined;
+  }
+
+  /**
+   * Schedules the next smoke puff. One small puff from one broken car about every four seconds,
+   * then the board is still again: the board renders on demand, so a looping effect would keep
+   * the GPU and battery busy forever. Does nothing without a broken car, under reduced motion,
+   * while paused, or after the level is finished.
+   */
+  private scheduleSmoke(): void {
+    if (this.smokeTimer !== undefined || this.disposed || this.exited || this.ambientPaused) return;
+    if (this.animation.reducedMotion) return;
+    if (!this.obstacles.some((o) => o.block.kind === "wreck")) return;
+    this.smokeTimer = setTimeout(() => {
+      this.smokeTimer = undefined;
+      // A hidden tab skips the puff (nobody sees it) but the schedule carries on.
+      if (!document.hidden) this.puffSmoke();
+      this.scheduleSmoke();
+    }, SMOKE_EVERY_MS);
+  }
+
+  /** Lets one puff of smoke rise from the next broken car and fade out. */
+  private puffSmoke(): void {
+    const wrecks = this.obstacles.filter((o) => o.block.kind === "wreck");
+    const source = wrecks[this.smokeTurn++ % wrecks.length];
+    if (!source || this.disposed) return;
+    const { mesh, material } = this.factory.createSmokePuff();
+    // Rises from the front of the car (the scorched nose), a little off the centre.
+    const wreck = source.block;
+    const horizontal = wreck.kind === "wreck" && wreck.orientation === "horizontal";
+    const length = wreck.kind === "wreck" ? wreck.length : 1;
+    const startX = source.home.x + (horizontal ? length / 2 - 0.3 : 0.1);
+    const startY = source.home.y + (horizontal ? 0.05 : -(length / 2 - 0.3));
+    mesh.position.set(startX, startY, 0);
+    this.boardGroup.add(mesh);
+    const puff = { t: 0 };
+    void this.animation
+      .to(puff, {
+        t: 1,
+        duration: 1.4,
+        ease: "none",
+        onUpdate: () => {
+          // Drifts up and grows while fading in, then out: a soft rise rather than a blink.
+          mesh.position.y = startY + 0.5 * puff.t;
+          mesh.position.x = startX + 0.12 * puff.t;
+          const scale = 0.6 + 0.9 * puff.t;
+          mesh.scale.set(scale, scale, 1);
+          material.opacity = 0.42 * Math.sin(Math.PI * puff.t);
+        },
+      })
+      .then(() => {
+        this.boardGroup.remove(mesh);
+        this.boardScene.requestRender();
+      });
   }
 
   /**

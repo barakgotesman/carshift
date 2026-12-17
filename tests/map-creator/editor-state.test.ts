@@ -164,3 +164,29 @@ describe("exit gate", () => {
     expect(exit).toEqual({ side: "right", index: 2 });
   });
 });
+
+describe("rocks and broken cars in the editor", () => {
+  const blocks = [
+    { kind: "rock" as const, row: 5, col: 5 },
+    { kind: "wreck" as const, row: 4, col: 0, length: 2 as const, orientation: "horizontal" as const },
+  ];
+
+  it("keeps blocks through opening a level as a draft and saving it again", () => {
+    const base = BUILT_IN_LEVELS[0]!;
+    const draft = draftFromLevel({ ...base, obstacles: blocks });
+    expect(draft.obstacles).toEqual(blocks);
+    expect(draftToLevel(draft, "x", "2026-01-01T00:00:00Z").obstacles).toEqual(blocks);
+  });
+
+  it("writes no obstacles field for a map without blocks", () => {
+    const level = draftToLevel(createEditorState().present, "x", "2026-01-01T00:00:00Z");
+    expect(level).not.toHaveProperty("obstacles");
+  });
+
+  it("clears the blocks together with the vehicles", () => {
+    const state = createEditorState({ ...createEditorState().present, obstacles: blocks });
+    const cleared = run([{ type: "clear" }], state);
+    expect(cleared.present.obstacles).toBeUndefined();
+    expect(cleared.present.vehicles.every((v) => v.kind === "escape")).toBe(true);
+  });
+});

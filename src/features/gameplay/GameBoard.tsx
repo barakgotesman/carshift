@@ -7,8 +7,11 @@ import {
   type Ref,
 } from "react";
 import {
+  blockCells,
   buildOccupancy,
   canApplyMove,
+  isObstacleId,
+  type StaticBlock,
   type GameState,
   type LevelDefinition,
   type Move,
@@ -46,10 +49,26 @@ export interface GameBoardProps {
   onMove(move: Move): void;
   /** Reports an attempt to move a vehicle that cannot move. */
   onBlocked(vehicleId: string): void;
+  /** Reports a press on a rock or a broken car, which never move. */
+  onObstacle?(kind: "rock" | "wreck"): void;
+  /** Stops the decorative smoke while the game is on hold (paused, or asking to continue). */
+  paused?: boolean;
   /** Fired after the escape vehicle has driven off the board. */
   onExitComplete(): void;
   onKeyDown(event: KeyboardEvent<HTMLDivElement>): void;
   handleRef?: Ref<GameBoardHandle>;
+}
+
+/**
+ * Tells whether a fixed block covers a cell.
+ *
+ * @param block - A rock or a broken car.
+ * @param row - Cell row.
+ * @param col - Cell column.
+ * @returns `true` when the cell is one of the block's cells.
+ */
+function blockCoversCell(block: StaticBlock, row: number, col: number): boolean {
+  return blockCells(block).some((cell) => cell.row === row && cell.col === col);
 }
 
 /** Objects that exist only while the WebGL board is mounted. */
@@ -107,7 +126,15 @@ export function GameBoard(props: GameBoardProps) {
         hitTest: ({ row, col }) => {
           // Occupancy comes from the engine state, never from what is drawn.
           const grid = buildOccupancy(level, live.current.state);
-          return grid[row]?.[col] ?? undefined;
+          const id = grid[row]?.[col] ?? undefined;
+          // A rock or broken car is not a vehicle: it answers with a small shake and is never selected.
+          if (isObstacleId(id)) {
+            renderer.shakeObstacle(row, col);
+            const block = level.obstacles?.find((b) => blockCoversCell(b, row, col));
+            if (block) live.current.onObstacle?.(block.kind);
+            return undefined;
+          }
+          return id;
         },
         beginDrag: (vehicleId) => {
           const { state: current } = live.current;
@@ -183,6 +210,12 @@ export function GameBoard(props: GameBoardProps) {
   useEffect(() => {
     runtime.current?.renderer.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
+
+  // The smoke from broken cars is decoration: it rests while the game is on hold.
+  const paused = props.paused ?? false;
+  useEffect(() => {
+    runtime.current?.renderer.setAmbientPaused(paused);
+  }, [paused]);
 
   // When solved, drive the escape vehicle off, then tell the parent.
   useEffect(() => {
