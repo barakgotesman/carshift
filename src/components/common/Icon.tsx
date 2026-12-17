@@ -11,6 +11,9 @@ export type IconName =
   | "back"
   | "play"
   | "levels"
+  | "maps"
+  | "go"
+  | "medal"
   | "settings"
   | "check"
   | "lock"
@@ -44,7 +47,23 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
   down: { paint: "fill", d: "M4 8h24L16 26Z" },
   back: { paint: "stroke", d: "m14 5-9 11 9 11M5 16h22" },
   play: { paint: "fill", d: "M8 3v26l21-13Z" },
-  levels: { paint: "fill", d: "M3 3h11v11H3Zm15 0h11v11H18ZM3 18h11v11H3Zm15 0h11v11H18Z" },
+  // A puzzle board seen from above: a square plate with three vehicles cut out of it (evenodd holes).
+  levels: {
+    paint: "fill",
+    d: "M3 3h26v26H3Zm3 11h9v4H6Zm13-8h4v11h-4ZM9 23h6v3H9Zm11-2h6v5h-6Z",
+  },
+  // A folded map: three panels with the two fold lines cut through, for "your saved maps".
+  maps: {
+    paint: "fill",
+    d: "M3 8l8-3 10 3 8-3v19l-8 3-10-3-8 3ZM10 8h2v15h-2Zm10 2h2v15h-2Z",
+  },
+  // A car from above (wheels, a window ring round the roof) driving toward a chevron: "go" / "continue".
+  go: { paint: "fill", d: "M3 10h16v12H3ZM6 13h10v6H6ZM9 14.5h4v3H9ZM5 7h4v3H5ZM13 7h4v3h-4ZM5 22h4v3H5ZM13 22h4v3h-4ZM21 9h4l5 7-5 7h-4l5-7Z" },
+  // A medal on its ribbon: achievements.
+  medal: {
+    paint: "fill",
+    d: "M8 3h7l2 8H10ZM24 3h-7l-2 8h7ZM16 12a8 8 0 0 1 0 16 8 8 0 0 1 0-16Zm0 5a3 3 0 0 0 0 6 3 3 0 0 0 0-6Z",
+  },
   settings: {
     paint: "fill",
     d: "M3 6h26v4H3Zm0 8h26v4H3Zm0 8h26v4H3ZM8 3h5v10H8Zm11 8h5v10h-5ZM6 19h5v10H6Z",

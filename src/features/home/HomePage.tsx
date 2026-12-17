@@ -1,4 +1,5 @@
 import { BoardThumb, type LaneSlide } from "../../components/common/BoardThumb";
+import { Link } from "react-router-dom";
 import { Icon } from "../../components/common/Icon";
 import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
@@ -9,13 +10,9 @@ import { useAchievements } from "../../hooks/useAchievements";
 import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
-import type { MessageKey } from "../../i18n";
 import { CloudStatusIcon } from "../cloud/CloudStatusIcon";
 import { InstallAppButton } from "./InstallAppButton";
 import { SignInPrompt } from "../cloud/SignInPrompt";
-
-/** Areas that stay locked until their phase is built. */
-const UPCOMING: MessageKey[] = ["home.featured"];
 
 /**
  * Title-screen board. It is decoration, not a playable level: every vehicle
@@ -52,8 +49,9 @@ const HERO_SLIDES: Record<string, LaneSlide> = {
 
 /**
  * Home screen: a title screen where the puzzle is already playing, one big
- * Play/Continue key with an overall progress meter, and plates for the other
- * areas. Not-yet-built areas are locked and hatched, never dead links.
+ * Play/Continue key with an overall progress meter, and two small tiles for the
+ * other areas. Settings and the Map Creator are not repeated here: Settings is in
+ * the header and phone menu, and the creator is the "new map" key in My Maps.
  *
  * @returns The home screen.
  */
@@ -85,10 +83,8 @@ export function HomePage() {
           >
             {t("home.heading")}
           </h1>
+          {/* The tagline lives in the footer, so it is not repeated here. */}
           <p className="max-w-prose text-muted">{t("home.intro")}</p>
-          <p className="well self-start px-3 py-1.5 font-display text-sm font-black uppercase tracking-wider text-sun">
-            {t("app.tagline")}
-          </p>
         </div>
       </section>
 
@@ -96,65 +92,50 @@ export function HomePage() {
       <div className="flex flex-col gap-5 lg:min-h-0 lg:justify-center lg:gap-6">
       <section className="rise-in flex flex-col gap-4" style={{ "--delay": "0.05s" } as React.CSSProperties}>
         {target ? (
-          <PlateKey to={`/play/${target.id}`} tone="orange" size="lg" icon="play" className="w-full">
+          <PlateKey to={`/play/${target.id}`} tone="orange" size="lg" icon="go" className="w-full">
             {hasProgress ? t("home.continueLevel", { n: getLevelNumber(target.id) }) : t("home.play")}
           </PlateKey>
         ) : null}
-        <LedMeter
-          value={solved}
-          max={BUILT_IN_LEVELS.length}
-          label={t("home.progress", { done: solved, total: BUILT_IN_LEVELS.length })}
-        />
+        {/* Progress, with the achievements count as a small link beside it instead of a full-size key. */}
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <LedMeter
+              value={solved}
+              max={BUILT_IN_LEVELS.length}
+              label={t("home.progress", { done: solved, total: BUILT_IN_LEVELS.length })}
+            />
+          </div>
+          <Link
+            to="/achievements"
+            aria-label={`${t("home.achievements")}: ${earned}/${ACHIEVEMENTS.length}`}
+            title={t("home.achievements")}
+            className="well flex min-h-12 shrink-0 items-center gap-1.5 px-3 font-display text-sm font-black tabular-nums text-sun focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <Icon name="medal" size={20} />
+            {/* The count is a number: keep it left-to-right in Hebrew. */}
+            <span dir="ltr">
+              {earned}/{ACHIEVEMENTS.length}
+            </span>
+          </Link>
+        </div>
       </section>
 
+      {/* The two places to go besides playing; the rest is in the header menu. */}
       <ul className="rise-in grid grid-cols-2 gap-4" style={{ "--delay": "0.12s" } as React.CSSProperties}>
         <li className="flex">
-          <PlateKey to="/levels" tone="blue" size="md" icon="levels" className="w-full">
+          <PlateKey to="/levels" tone="paper" size="md" icon="levels" className="w-full">
             {t("home.levels")}
           </PlateKey>
         </li>
         <li className="flex">
-          <PlateKey to="/create" tone="orange" size="md" icon="levels" className="w-full">
-            {t("home.creator")}
-          </PlateKey>
-        </li>
-        <li className="flex">
-          <PlateKey to="/my-maps" tone="green" size="md" icon="play" className="w-full">
+          <PlateKey to="/my-maps" tone="paper" size="md" icon="maps" className="w-full">
             {t("home.myMaps")}
-          </PlateKey>
-        </li>
-        <li className="flex">
-          <PlateKey to="/settings" tone="night" size="md" icon="settings" className="w-full">
-            {t("home.settings")}
-          </PlateKey>
-        </li>
-        <li className="col-span-2 flex">
-          <PlateKey to="/achievements" tone="paper" size="md" icon="star" className="w-full">
-            {/* The count is a number: keep it left-to-right in Hebrew. */}
-            {t("home.achievements")} <span dir="ltr">({earned}/{ACHIEVEMENTS.length})</span>
           </PlateKey>
         </li>
       </ul>
 
       {/* Phones only (it renders nothing elsewhere or once the game is installed). */}
       <InstallAppButton />
-
-      {/* One quiet strip for everything still locked, so the fold belongs to the real actions. */}
-      <section
-        aria-label={t("home.comingSoon")}
-        className="rise-in plate plate-night hatched flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
-        style={{ "--delay": "0.19s" } as React.CSSProperties}
-      >
-        <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("home.comingSoon")}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {UPCOMING.map((key) => (
-            <li key={key} className="flex items-center gap-1.5 text-sm font-semibold opacity-80">
-              <Icon name="lock" size={14} />
-              {t(key)}
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <SignInPrompt solved={solved} />
 

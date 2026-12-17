@@ -136,20 +136,20 @@ export function CompletionDialog({
         {/* Banner and result stay together as one column on wide screens. */}
         <div className="flex flex-col gap-4">
         {/* `relative` anchors the medal to the banner, not to the whole dialog. */}
-        <div className="plate plate-green bolts relative flex flex-col items-center gap-3 px-6 pb-5 pt-7 text-center">
+        <div className="plate plate-green bolts relative flex flex-col items-center gap-2 px-6 pb-4 pt-6 text-center sm:gap-3 sm:pb-5 sm:pt-7">
           {perfect ? (
             <span className="strike plate plate-sun absolute -top-5 end-3 grid h-16 w-16 place-items-center rounded-full text-center font-display text-[0.7rem] font-black uppercase leading-tight">
               {t(gold ? "complete.goldBadge" : "complete.perfectBadge")}
             </span>
           ) : null}
-          <svg aria-hidden="true" width="84" height="32" viewBox="0 0 84 32">
+          <svg aria-hidden="true" width="84" height="32" viewBox="0 0 84 32" className="h-6 w-16 sm:h-8 sm:w-[84px]">
             <rect x="2" y="6" width="44" height="20" rx="6" fill="rgb(var(--c-orange))" />
             <rect x="10" y="10" width="11" height="12" rx="2" fill="#e9f2ff" />
             <polygon points="52,4 82,16 52,28 52,21 34,21 34,11 52,11" fill="rgb(var(--c-ink))" />
           </svg>
           <h2
             id="complete-title"
-            className="font-display text-3xl font-black uppercase leading-none"
+            className="font-display text-2xl font-black uppercase leading-none sm:text-3xl"
             style={{ fontStretch: "120%" }}
           >
             {t("complete.title")}
@@ -161,14 +161,14 @@ export function CompletionDialog({
             </p>
           ) : null}
           {stars !== undefined ? (
-            <StarRating stars={stars} size={36} animate={!reducedMotion} gold={gold} label={t("complete.stars", { n: stars })} />
+            <StarRating stars={stars} size={32} animate={!reducedMotion} gold={gold} label={t("complete.stars", { n: stars })} />
           ) : null}
           {gold ? (
             <p className="text-sm font-bold">{t("complete.goldNote")}</p>
           ) : null}
         </div>
 
-        <div className="plate plate-night flex flex-col gap-3 p-4">
+        <div className="plate plate-night flex flex-col gap-2.5 p-3 sm:gap-3 sm:p-4">
           {/* This run. */}
           <div className="flex items-start justify-around gap-3">
             <div className="flex flex-col items-center gap-1.5">
@@ -177,16 +177,6 @@ export function CompletionDialog({
                 <SegmentDisplay value={moves} digits={3} tone="sun" height={34} />
               </span>
             </div>
-            {/* The shortest possible solution, so the player can see how close the run was. */}
-            {optimal !== undefined ? (
-              <div className="flex flex-col items-center gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("complete.optimalLabel")}</span>
-                <span className="well px-3 py-2">
-                  <SegmentDisplay value={optimal} digits={3} tone="paper" height={34} />
-                  <span className="sr-only">{t("complete.optimalSr", { n: optimal })}</span>
-                </span>
-              </div>
-            ) : null}
             {timeMs !== undefined ? (
               <div className="flex flex-col items-center gap-1.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.time")}</span>
@@ -198,18 +188,19 @@ export function CompletionDialog({
             ) : null}
           </div>
 
-          {/* Personal records (these include this run, so a new record shows as the best). */}
-          <div className="well flex flex-col gap-2 px-3 py-2.5">
+          {/* Personal records (these include this run, so a new record shows as the best). One compact
+              row: the label, then each best with its record tag, wrapping on the narrowest phones. */}
+          <div className="well flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3 py-2">
             <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("complete.yourBest")}</span>
-            <div className="flex items-center justify-around gap-3">
-              <div className="flex flex-col items-center gap-1">
-                <span className="font-display text-xl font-black tabular-nums">{bestMoves}</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-lg font-black tabular-nums">{bestMoves}</span>
                 <span className="text-xs text-muted">{t("complete.bestMoves")}</span>
                 {newMovesRecord ? <RecordTag label={t("complete.newRecord")} /> : null}
               </div>
               {bestTimeMs !== undefined ? (
-                <div className="flex flex-col items-center gap-1">
-                  <span dir="ltr" className="font-display text-xl font-black tabular-nums">
+                <div className="flex items-center gap-1.5">
+                  <span dir="ltr" className="font-display text-lg font-black tabular-nums">
                     {formatTime(bestTimeMs, true)}
                   </span>
                   <span className="text-xs text-muted">{t("complete.bestTime")}</span>
@@ -241,7 +232,16 @@ export function CompletionDialog({
           ) : null}
 
           <div className="flex flex-col gap-1 text-center">
-            <p className="font-semibold">{t("complete.moves", { n: moves })}</p>
+            {/* The player's result and the shortest possible one share a line, so they are easy to compare.
+                The shortest is a small pill: if the line is too narrow it drops below as a whole. */}
+            <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
+              <p className="font-semibold">{t("complete.moves", { n: moves })}</p>
+              {optimal !== undefined ? (
+                <span className="well px-2.5 py-0.5 text-xs font-bold text-sun">
+                  {t("complete.optimal", { n: optimal })}
+                </span>
+              ) : null}
+            </div>
             {perfect ? <p className="text-muted">{t("complete.perfect")}</p> : null}
             {/* Name the target so the player knows what earns the third star. */}
             {stars !== undefined && stars < 3 && optimal !== undefined ? (
@@ -275,6 +275,8 @@ export function CompletionDialog({
               {t("complete.next")}
             </PlateKey>
           ) : null}
+          {/* Side by side on phones (saves a row); stacked in the wide layouts, where there is room. */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 sm:landscape:grid-cols-1">
           <PlateKey
             autoFocus={!nextLevelId}
             tone={nextLevelId ? "paper" : "orange"}
@@ -288,6 +290,7 @@ export function CompletionDialog({
           <PlateKey to={custom ? "/my-maps" : "/levels"} tone="night" icon="levels">
             {t(custom ? "complete.myMaps" : "complete.levels")}
           </PlateKey>
+          </div>
         </div>
       </div>
     </div>

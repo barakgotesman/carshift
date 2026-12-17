@@ -53,8 +53,7 @@ describe("gameplay page", () => {
     expect(within(dialog).getAllByText(en["complete.newRecord"]).length).toBeGreaterThan(0);
     // The keyboard plan steps one cell at a time, so the move count can exceed the optimum: only check a rating is shown.
     expect(within(dialog).getByRole("img", { name: /^[123] of 3 stars$/ })).toBeInTheDocument();
-    expect(within(dialog).getByText(en["complete.optimalLabel"])).toBeInTheDocument();
-    expect(within(dialog).getByText(`Shortest possible: ${LEVEL_OPTIMALS["starter-01"]} moves`)).toBeInTheDocument();
+    expect(within(dialog).getByText(`Shortest: ${LEVEL_OPTIMALS["starter-01"]}`)).toBeInTheDocument();
     // The very first clear unlocks an achievement, listed in the dialog (no separate toast on top of it).
     expect(within(dialog).getByText(en["ach.complete"])).toBeInTheDocument();
     expect(within(dialog).getByText(en["ach.first-escape.name"])).toBeInTheDocument();
