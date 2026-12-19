@@ -4,29 +4,21 @@ import { frontierIndex, isLevelUnlocked } from "../../src/game/progression/unloc
 
 const LEVELS = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
 
-describe("ordered progression", () => {
-  it("opens only the first level for a new player", () => {
+describe("level access", () => {
+  it("opens every level for a new player", () => {
     const none = new Set<string>();
-    expect(frontierIndex(LEVELS, none)).toBe(0);
-    expect(LEVELS.map((level) => isLevelUnlocked(LEVELS, none, level.id))).toEqual([true, false, false, false, false]);
+    expect(LEVELS.map((level) => isLevelUnlocked(LEVELS, none, level.id))).toEqual([true, true, true, true, true]);
   });
 
-  it("opens the next level after each one that is cleared", () => {
-    const two = new Set(["a", "b"]);
-    expect(frontierIndex(LEVELS, two)).toBe(2);
-    expect(LEVELS.map((level) => isLevelUnlocked(LEVELS, two, level.id))).toEqual([true, true, true, false, false]);
-  });
-
-  it("opens everything once the last level is cleared", () => {
-    const all = new Set(LEVELS.map((level) => level.id));
-    expect(frontierIndex(LEVELS, all)).toBe(LEVELS.length);
-    expect(LEVELS.every((level) => isLevelUnlocked(LEVELS, all, level.id))).toBe(true);
-  });
-
-  it("keeps a level open when it was cleared past a gap (progress from before the rule)", () => {
+  it("keeps every level open whatever has been cleared", () => {
     const gap = new Set(["a", "d"]);
-    expect(frontierIndex(LEVELS, gap)).toBe(1);
-    expect(LEVELS.map((level) => isLevelUnlocked(LEVELS, gap, level.id))).toEqual([true, true, false, true, false]);
+    expect(LEVELS.every((level) => isLevelUnlocked(LEVELS, gap, level.id))).toBe(true);
+  });
+
+  it("still reports the first uncleared level", () => {
+    expect(frontierIndex(LEVELS, new Set())).toBe(0);
+    expect(frontierIndex(LEVELS, new Set(["a", "b"]))).toBe(2);
+    expect(frontierIndex(LEVELS, new Set(LEVELS.map((level) => level.id)))).toBe(LEVELS.length);
   });
 
   it("does not treat an id that is not in the list as open", () => {

@@ -28,3 +28,7 @@ Date: 2026-12-10. Decided by the project owner.
 - Progress from before ordered progression stays open: every cleared level is playable.
 - The old "go to level" box is gone, so the Hebrew and English strings for it were removed.
 - Level numbers are still pack positions and never change.
+
+## Update 2026-12-19
+
+Ordered progression was removed by the owner: every bundled level is open from the start, in any order. See CLAUDE.md section 29, "Level access".

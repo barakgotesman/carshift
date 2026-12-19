@@ -42,12 +42,11 @@ describe("level browser", () => {
     await router.navigate("/");
   });
 
-  it("lists only the open levels with a range summary", async () => {
-    clearFirst(50);
+  it("lists every level with a range summary", async () => {
     window.location.hash = "#/levels";
     render(<App />);
-    // 50 cleared plus the next one: locked levels are not counted or listed.
-    const total = 51;
+    // Every level is open from the start, whatever has been cleared.
+    const total = BUILT_IN_LEVELS.length;
     // The pack is larger than one page, so only the first page is listed and a pager is shown.
     expect(await screen.findByText(`Showing 1-${PAGE_SIZE} of ${total} levels`)).toBeInTheDocument();
     expect(cardCount()).toBe(PAGE_SIZE);
@@ -75,34 +74,26 @@ describe("level browser", () => {
     expect(links[3]).not.toHaveAccessibleName(/stars/);
   });
 
-  it("opens levels in order: cleared levels and the next one are links, and only one locked level is shown", async () => {
+  it("opens every level from the start: all cards are links and none is locked", async () => {
     clearFirst(2);
     window.location.hash = "#/levels";
     render(<App />);
     const results = await screen.findByRole("region", { name: en["levels.results"] });
-    // Levels 1 and 2 are cleared and level 3 is next: three links, then one greyed-out locked card.
-    expect(within(results).getAllByRole("link")).toHaveLength(3);
-    expect(within(results).getByRole("link", { name: /^Play level 3:/ })).toBeInTheDocument();
-    expect(within(results).getByRole("img", { name: "Level 4: locked. Clear level 3 first." })).toBeInTheDocument();
-    expect(cardCount()).toBe(4);
-    // Everything further ahead stays hidden, and so do the difficulties that have no open level yet.
-    expect(screen.getByText(`${BUILT_IN_LEVELS.length - 3} more levels open as you clear these.`)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Starter (3)" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Easy/ })).not.toBeInTheDocument();
+    expect(within(results).getAllByRole("link")).toHaveLength(PAGE_SIZE);
+    expect(within(results).queryByRole("img", { name: /locked/ })).not.toBeInTheDocument();
+    // Every difficulty is listed, including the ones far ahead.
+    expect(screen.getByRole("button", { name: /^Expert/ })).toBeInTheDocument();
   });
 
   it("filters by difficulty, keeps level numbers, and writes the filter to the URL", async () => {
-    clearFirst(50);
     window.location.hash = "#/levels";
     const user = userEvent.setup();
     render(<App />);
-    // Only the first 51 levels are open, so only part of the easy band can be chosen.
-    const easyCount = BUILT_IN_LEVELS.slice(0, 51).filter((l) => l.difficulty === "easy").length;
+    const easyCount = BUILT_IN_LEVELS.filter((l) => l.difficulty === "easy").length;
     const shown = Math.min(easyCount, PAGE_SIZE);
     await user.click(await screen.findByRole("button", { name: `Easy (${easyCount})` }));
     expect(await screen.findByText(`Showing 1-${shown} of ${easyCount} levels`)).toBeInTheDocument();
-    // The cards plus the one greyed-out next level, which is also easy.
-    expect(cardCount()).toBe(shown + 1);
+    expect(cardCount()).toBe(shown);
     expect(window.location.hash).toContain("band=easy");
     // The first easy level keeps its pack number, it is not renumbered from 1.
     const firstEasyNumber = BUILT_IN_LEVELS.findIndex((l) => l.difficulty === "easy") + 1;
@@ -118,7 +109,7 @@ describe("level browser", () => {
     await user.click(await screen.findByRole("button", { name: en["levels.statusDone"] }));
     expect(await screen.findByText(en["levels.empty"], { selector: "p:not([role])" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: en["levels.clear"] }));
-    expect(await screen.findByText(en["levels.showing.one"])).toBeInTheDocument();
+    expect(await screen.findByText(`Showing 1-${PAGE_SIZE} of ${BUILT_IN_LEVELS.length} levels`)).toBeInTheDocument();
   });
 
   it("starts from the filter in the address, and ignores a bad one", async () => {

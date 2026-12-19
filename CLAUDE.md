@@ -1783,12 +1783,10 @@ Owner decisions 2026-12-10. Decision record: `docs/decisions/0005-achievements-a
 -   UI: `#/achievements`, a toast on any screen, a list in the completion dialog, a link in the personal area.
     In Hebrew never force `dir="ltr"` around a translated "X מתוך Y" sentence; only bare numbers.
 
-### Ordered progression
+### Level access (ordered progression removed)
 
--   A bundled level opens only after the one before it is cleared (`src/game/progression/unlock.ts`). Derived
-    from progress, nothing stored. Cleared levels always stay open, even past a gap (progress from before the
-    rule). Custom maps are never locked.
--   The level list shows open levels only, plus one greyed locked card for the next level. Counts, pages and
-    the difficulty filter cover open levels only, and a difficulty appears once one of its levels is open.
-    There is no "go to level" box.
--   A direct link to a locked level shows a notice with a link to the level the player is up to.
+-   Owner decision 2026-12-19 reversed the 2026-12-10 ordered progression: every bundled level is open from the
+    start and can be played in any order, because the new waves inside each band forced players back to Easy.
+    `isLevelUnlocked` (`src/game/progression/unlock.ts`) now returns true for any known level; `frontierIndex`
+    remains for the admin page and the level list's "up to" number. The locked-card and locked-notice UI is
+    still in place but never shows.
