@@ -49,7 +49,8 @@ export function HowToPlayContent({ finish, framed = true }: HowToPlayContentProp
   const title: MessageKey = lesson.kind === "demo" ? lesson.demo.titleKey : lesson.kind === "tools" ? "howto.tools.title" : "howto.stars.title";
 
   return (
-    <div className={`mx-auto flex w-full max-w-md flex-col gap-4 ${framed ? "plate plate-night bolts p-4 sm:p-5" : ""}`}>
+    // Wide screens get two columns (board left, words right) so the card is short enough to never scroll.
+    <div className={`mx-auto flex w-full max-w-md flex-col gap-4 lg:max-w-3xl ${framed ? "plate plate-night bolts p-4 sm:p-5" : ""}`}>
       {/* Progress: lamps are a shape cue, and the sentence says it in words for screen readers. */}
       <div className="flex items-center justify-between gap-3">
         <div aria-hidden="true" className="flex gap-1.5">
@@ -67,8 +68,9 @@ export function HowToPlayContent({ finish, framed = true }: HowToPlayContentProp
       </div>
 
       {/* The lesson itself. `aria-live` announces the new title and sentence when Next is pressed. */}
-      <div aria-live="polite" className="flex min-h-[22rem] flex-col gap-3">
-        <div className="flex min-h-[15rem] items-center justify-center">
+      {/* The fixed lg height stops the dialog jumping between lessons whose pictures differ in size. */}
+      <div aria-live="polite" className="flex min-h-[22rem] flex-col gap-3 lg:min-h-[16rem] lg:flex-row lg:items-center lg:gap-8">
+        <div className="flex min-h-[15rem] items-center justify-center lg:min-h-0 lg:flex-1">
           {lesson.kind === "demo" ? (
             // Keyed by lesson, so each one starts from its first frame.
             <DemoBoard key={lesson.demo.id} demo={lesson.demo} />
@@ -87,9 +89,11 @@ export function HowToPlayContent({ finish, framed = true }: HowToPlayContentProp
             <StarRating stars={3} size={52} animate={false} label={t("complete.stars", { n: 3 })} />
           )}
         </div>
-        <h2 className="font-display text-xl font-black uppercase leading-tight tracking-wide">{t(title)}</h2>
-        {lesson.kind === "demo" ? <p className="text-sm text-muted">{t(lesson.demo.bodyKey)}</p> : null}
-        {lesson.kind === "stars" ? <p className="text-sm text-muted">{t("howto.stars.body")}</p> : null}
+        <div className="flex flex-col gap-3 lg:flex-1">
+          <h2 className="font-display text-xl font-black uppercase leading-tight tracking-wide">{t(title)}</h2>
+          {lesson.kind === "demo" ? <p className="text-sm text-muted">{t(lesson.demo.bodyKey)}</p> : null}
+          {lesson.kind === "stars" ? <p className="text-sm text-muted">{t("howto.stars.body")}</p> : null}
+        </div>
       </div>
 
       <div className="flex gap-3">

@@ -1,0 +1,55 @@
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { Icon } from "../../components/common/Icon";
+import { useI18n } from "../../hooks/useI18n";
+import { useProgress } from "../../hooks/useProgress";
+import { getDailyToday } from "../../services/daily/daily-service";
+
+/**
+ * The jam of the day: today's level (chosen for this player from their own history) and the streak,
+ * as one tappable card. The whole card is the link, so it adds no extra button to the home screen.
+ * It renders nothing until progress has loaded, because the pick depends on what the player has
+ * already cleared.
+ *
+ * @returns The card, or nothing while loading or when there are no levels.
+ */
+export function DailyCard() {
+  const { t } = useI18n();
+  const { loaded, progress } = useProgress();
+  // Safe to rerun when progress changes: the day's pick is saved on first use and only re-read after that.
+  const daily = useMemo(() => (loaded ? getDailyToday(progress) : undefined), [loaded, progress]);
+  if (!daily) return null;
+
+  const streakLabel = t("daily.streak", { n: daily.streak });
+  return (
+    <Link
+      to={`/play/${daily.levelId}`}
+      // The saved skip day is explained on hover/long-press instead of taking a line of its own.
+      title={daily.freeze ? t("daily.freeze") : undefined}
+      className="well group flex min-h-16 items-center gap-3 p-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <span
+        aria-hidden="true"
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg ${daily.streak > 0 ? "text-sun" : "text-muted"}`}
+      >
+        <Icon name="flame" size={26} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-display text-sm font-black uppercase tracking-wide">{t("daily.title")}</span>
+        <span className="text-sm text-muted">
+          {daily.done ? t("daily.done") : t(`daily.reason.${daily.reason}`)}
+        </span>
+      </span>
+      {/* The streak number is a bare number, so it stays left-to-right in Hebrew; the sentence is its label. */}
+      <span
+        aria-label={streakLabel}
+        title={streakLabel}
+        dir="ltr"
+        className={`shrink-0 font-display text-xl font-black tabular-nums ${daily.streak > 0 ? "text-sun" : "text-muted"}`}
+      >
+        {daily.streak}
+      </span>
+      <Icon name={daily.done ? "check" : "go"} size={22} />
+    </Link>
+  );
+}

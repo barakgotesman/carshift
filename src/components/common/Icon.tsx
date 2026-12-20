@@ -31,7 +31,9 @@ export type IconName =
   | "fullscreen"
   | "exit-fullscreen"
   | "cloud"
-  | "install";
+  | "install"
+  | "close"
+  | "flame";
 
 /** How a pictogram is drawn: as square-capped strokes or as solid shapes. */
 type Paint = "stroke" | "fill";
@@ -97,6 +99,9 @@ const GLYPHS: Record<IconName, { paint: Paint; d: string }> = {
   // An arrow dropping into a tray: "bring it onto this device".
   install: { paint: "stroke", d: "M16 4v17M8 14l8 8 8-8M5 27h22" },
   lock: { paint: "fill", d: "M9 14V10a7 7 0 0 1 14 0v4h3v15H6V14Zm4 0h6v-4a3 3 0 0 0-6 0Z" },
+  close: { paint: "stroke", d: "M7 7l18 18M25 7 7 25" },
+  // A blunt flame: one outer teardrop with a notch cut out of the base (evenodd hole is not needed).
+  flame: { paint: "fill", d: "M17 2c1 5 8 9 8 17a9 9 0 0 1-18 0c0-4 2-6 4-9 0 3 1 4 3 5-1-5-1-9 3-13Z" },
 };
 
 /** Props of {@link Icon}. */

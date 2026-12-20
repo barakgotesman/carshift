@@ -19,7 +19,7 @@ export function HelpDialog({ onClose }: { onClose(): void }) {
     return () => announceHelp(false);
   }, []);
   return (
-    <ModalDialog title={t("howto.title")} onEscape={onClose}>
+    <ModalDialog title={t("howto.title")} onEscape={onClose} onClose={onClose} size="wide">
       <HowToPlayContent
         framed={false}
         finish={

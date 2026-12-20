@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useI18n } from "../../hooks/useI18n";
+import { Icon } from "./Icon";
 
 /** Props of {@link ModalDialog}. */
 export interface ModalDialogProps {
@@ -9,6 +11,13 @@ export interface ModalDialogProps {
    * with one of its own buttons.
    */
   onEscape?: () => void;
+  /**
+   * When given, an X button sits in the top corner and calls this. Leave it out for a dialog that
+   * must be answered with one of its own buttons.
+   */
+  onClose?: () => void;
+  /** `wide` lets the dialog grow to a two-column layout on desktop (phones are unchanged). */
+  size?: "md" | "wide";
   children: ReactNode;
 }
 
@@ -20,7 +29,8 @@ export interface ModalDialogProps {
  * @param props - See {@link ModalDialogProps}.
  * @returns An accessible modal dialog.
  */
-export function ModalDialog({ title, onEscape, children }: ModalDialogProps) {
+export function ModalDialog({ title, onEscape, onClose, size = "md", children }: ModalDialogProps) {
+  const { t } = useI18n();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -47,12 +57,27 @@ export function ModalDialog({ title, onEscape, children }: ModalDialogProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="plate-drop relative flex w-full max-w-md flex-col gap-4 outline-none"
+        className={`plate-drop relative flex w-full flex-col gap-4 outline-none ${
+          size === "wide" ? "max-w-md lg:max-w-3xl" : "max-w-md"
+        }`}
       >
-        <div className="plate plate-night bolts flex flex-col gap-3 px-5 pb-5 pt-6">
+        <div className="plate plate-night bolts relative flex flex-col gap-3 px-5 pb-5 pt-6">
+          {onClose ? (
+            // Logical offsets, so the X sits in the corner on the reading side in Hebrew too. 44px target.
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("dialog.close")}
+              title={t("dialog.close")}
+              className="absolute end-2 top-2 grid h-11 w-11 place-items-center rounded-lg text-paper hover:bg-paper/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          ) : null}
           <h2
             id={titleId}
-            className="font-display text-2xl font-black uppercase leading-tight"
+            // Room for the X so a long title never runs under it.
+            className={`font-display text-2xl font-black uppercase leading-tight ${onClose ? "pe-10" : ""}`}
             style={{ fontStretch: "118%" }}
           >
             {title}

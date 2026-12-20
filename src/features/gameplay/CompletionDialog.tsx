@@ -32,6 +32,8 @@ export interface CompletionDialogProps {
   gold?: boolean;
   /** Ids of the achievements this run unlocked, listed under the stars. */
   achievements?: string[];
+  /** Set when this clear counted as today's daily puzzle: the streak it reached. */
+  daily?: { streak: number; newBest: boolean };
   /** Id of the next level, or `undefined` after the last one. */
   nextLevelId?: string;
   /** True for a user-made map: the footer links to My Maps instead of the level list. */
@@ -115,6 +117,7 @@ export function CompletionDialog({
   nextLevelId,
   achievements = [],
   gold = false,
+  daily,
   custom = false,
   onNext,
   onReplay,
@@ -165,6 +168,15 @@ export function CompletionDialog({
           ) : null}
           {gold ? (
             <p className="text-sm font-bold">{t("complete.goldNote")}</p>
+          ) : null}
+          {daily ? (
+            <p className="flex items-center gap-1.5 text-sm font-bold">
+              <Icon name="flame" size={16} />
+              <span>
+                {t("complete.dailyDone", { n: daily.streak })}
+                {daily.newBest && daily.streak > 1 ? ` ${t("complete.dailyBest")}` : ""}
+              </span>
+            </p>
           ) : null}
         </div>
 

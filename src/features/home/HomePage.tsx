@@ -1,6 +1,7 @@
 import { BoardThumb, type LaneSlide } from "../../components/common/BoardThumb";
 import { Link } from "react-router-dom";
-import { Icon } from "../../components/common/Icon";
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "../../components/common/Icon";
 import { LedMeter } from "../../components/common/LedMeter";
 import { PlateKey } from "../../components/common/PlateKey";
 import { BUILT_IN_LEVELS, getContinueLevel, getLevelNumber } from "../../data/level-packs";
@@ -11,6 +12,7 @@ import { useCloudSync } from "../../hooks/useCloudSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useProgress } from "../../hooks/useProgress";
 import { CloudStatusIcon } from "../cloud/CloudStatusIcon";
+import { DailyCard } from "./DailyCard";
 import { InstallAppButton } from "./InstallAppButton";
 import { SignInPrompt } from "../cloud/SignInPrompt";
 
@@ -48,10 +50,40 @@ const HERO_SLIDES: Record<string, LaneSlide> = {
 };
 
 /**
- * Home screen: a title screen where the puzzle is already playing, one big
- * Play/Continue key with an overall progress meter, and two small tiles for the
- * other areas. Settings and the Map Creator are not repeated here: Settings is in
- * the header and phone menu, and the creator is the "new map" key in My Maps.
+ * A quiet text link with a small icon, for places that deserve a way in but not a button.
+ *
+ * @param props.to - Route to open.
+ * @param props.icon - Pictogram shown before the text.
+ * @param props.className - Extra classes (for example to hide it on wide screens).
+ * @param props.children - The link text.
+ * @returns The link.
+ */
+function QuietLink({
+  to,
+  icon,
+  className = "",
+  children,
+}: {
+  to: string;
+  icon: IconName;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${className}`}
+    >
+      <Icon name={icon} size={16} />
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * Home screen: a title screen where the puzzle is already playing, one big Play/Continue key, the
+ * jam of the day as a single tappable card, and a progress meter that leads to the level list. The
+ * header menu already reaches Levels, My Maps and How to play, so Home does not repeat them as keys.
  *
  * @returns The home screen.
  */
@@ -84,7 +116,7 @@ export function HomePage() {
             {t("home.heading")}
           </h1>
           {/* The tagline lives in the footer, so it is not repeated here. */}
-          <p className="max-w-prose text-muted">{t("home.intro")}</p>
+          <p className="max-w-prose text-muted">{t("home.intro", { n: BUILT_IN_LEVELS.length })}</p>
         </div>
       </section>
 
@@ -96,15 +128,20 @@ export function HomePage() {
             {hasProgress ? t("home.continueLevel", { n: getLevelNumber(target.id) }) : t("home.play")}
           </PlateKey>
         ) : null}
-        {/* Progress, with the achievements count as a small link beside it instead of a full-size key. */}
+        {/* Progress doubles as the way to the level list, so Home needs no separate Levels key. The
+            achievements count stays beside it as a small link instead of a full-size key. */}
         <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
+          <Link
+            to="/levels"
+            className="min-w-0 flex-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+          >
             <LedMeter
               value={solved}
               max={BUILT_IN_LEVELS.length}
               label={t("home.progress", { done: solved, total: BUILT_IN_LEVELS.length })}
+              hint={t("home.allLevels")}
             />
-          </div>
+          </Link>
           <Link
             to="/achievements"
             aria-label={`${t("home.achievements")}: ${earned}/${ACHIEVEMENTS.length}`}
@@ -120,34 +157,25 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* The two places to go besides playing; the rest is in the header menu. */}
-      <ul className="rise-in grid grid-cols-2 gap-4" style={{ "--delay": "0.12s" } as React.CSSProperties}>
-        <li className="flex">
-          <PlateKey to="/levels" tone="paper" size="md" icon="levels" className="w-full">
-            {t("home.levels")}
-          </PlateKey>
-        </li>
-        <li className="flex">
-          <PlateKey to="/my-maps" tone="paper" size="md" icon="maps" className="w-full">
-            {t("home.myMaps")}
-          </PlateKey>
-        </li>
-      </ul>
+      <DailyCard />
 
-      {/* A new player needs the lessons most: a full key until they have played, a quiet link afterwards. */}
-      {hasProgress ? (
-        <Link
-          to="/how-to-play"
-          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg text-sm font-semibold text-muted underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          <Icon name="help" size={16} />
-          {t("nav.howToPlay")}
-        </Link>
-      ) : (
-        <PlateKey to="/how-to-play" tone="night" icon="help" className="w-full">
-          {t("nav.howToPlay")}
-        </PlateKey>
-      )}
+      {/* No big keys for places the header menu already reaches. A new player gets one quiet nudge
+          towards the lessons; phones, where the menu is folded away, also get quiet links to the rest. */}
+      <div className="flex flex-wrap items-center gap-x-5">
+        {hasProgress ? null : (
+          <QuietLink to="/how-to-play" icon="help">
+            {t("home.newHere")}
+          </QuietLink>
+        )}
+        <QuietLink to="/my-maps" icon="maps" className="md:hidden">
+          {t("home.myMaps")}
+        </QuietLink>
+        {hasProgress ? (
+          <QuietLink to="/how-to-play" icon="help" className="md:hidden">
+            {t("nav.howToPlay")}
+          </QuietLink>
+        ) : null}
+      </div>
 
       {/* Phones only (it renders nothing elsewhere or once the game is installed). */}
       <InstallAppButton />

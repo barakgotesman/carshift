@@ -36,6 +36,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { useStopwatch } from "../../hooks/useStopwatch";
 import { compareRun, type RunComparison } from "../../storage/progress-repository";
 import { formatTime } from "../../utils/format-time";
+import { claimDailyClear } from "../../services/daily/daily-service";
 import { CompletionDialog } from "./CompletionDialog";
 import { ModalDialog } from "../../components/common/ModalDialog";
 import { PauseDialog } from "./PauseDialog";
@@ -57,6 +58,8 @@ interface RunResult extends RunComparison {
   achievements: string[];
   /** This run earned the gold medal. */
   gold: boolean;
+  /** Set when this clear counted toward today's daily puzzle streak. */
+  daily?: { streak: number; newBest: boolean };
 }
 
 /**
@@ -675,10 +678,13 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
               // The completion dialog lists them itself, so no toast on top of it.
               { toast: false },
             );
+            // Counts only when this is today's daily puzzle and has not been counted yet today.
+            const daily = custom ? undefined : claimDailyClear(level.id);
             setResult({
               ...comparison,
               achievements: unlockedNow,
               gold,
+              ...(daily ? { daily } : {}),
               moves: present.moveCount,
               timeMs,
               bestMoves: Math.min(previous?.bestMoves ?? present.moveCount, present.moveCount),
@@ -823,6 +829,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           optimal={LEVEL_OPTIMALS[level.id] ?? optimal}
           achievements={result.achievements}
           gold={result.gold}
+          daily={result.daily}
           nextLevelId={nextLevel?.id}
           custom={custom}
           onNext={goNext}

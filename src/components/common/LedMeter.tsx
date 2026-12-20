@@ -6,6 +6,8 @@ export interface LedMeterProps {
   label: string;
   /** Number of lamps (the fill is rounded to whole lamps). */
   lamps?: number;
+  /** Optional small caption at the end of the label line (for example where the meter leads). */
+  hint?: string;
 }
 
 /**
@@ -15,11 +17,14 @@ export interface LedMeterProps {
  * @param props - See {@link LedMeterProps}.
  * @returns A progressbar element with a text label.
  */
-export function LedMeter({ value, max, label, lamps = 20 }: LedMeterProps) {
+export function LedMeter({ value, max, label, lamps = 20, hint }: LedMeterProps) {
   const lit = max > 0 ? Math.round((Math.min(value, max) / max) * lamps) : 0;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-semibold">{label}</p>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-semibold">{label}</p>
+        {hint ? <span className="text-xs font-bold uppercase tracking-wider text-muted">{hint}</span> : null}
+      </div>
       <div
         role="progressbar"
         aria-label={label}
