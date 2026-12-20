@@ -1,4 +1,4 @@
-import { Outlet, useMatch } from "react-router-dom";
+import { Outlet, ScrollRestoration, useMatch } from "react-router-dom";
 import { CloudDialogs } from "../../features/cloud/CloudDialogs";
 import { AchievementToast } from "../../features/achievements/AchievementToast";
 import { FriendHintToast } from "../../features/friend-hints/FriendHintToast";
@@ -31,6 +31,10 @@ export function AppShell() {
       >
         {t("app.skipToContent")}
       </a>
+      {/* A single-page app keeps the old scroll offset across routes, so a page opened from the middle
+          of another would start in the middle too. This scrolls to the top on a new link and brings
+          back the earlier position on Back/Forward. */}
+      <ScrollRestoration />
       {playing ? <GameHeader /> : <SiteHeader showLanguage={onHome} />}
       <StorageNotice />
       <main id="main" className={`mx-auto w-full flex-1 ${playing ? "max-w-6xl px-3 lg:px-6" : "max-w-3xl px-4 pb-10 pt-4 lg:max-w-6xl lg:px-8 lg:pb-6 lg:pt-6"}`}>
