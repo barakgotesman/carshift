@@ -274,6 +274,12 @@ const BASE_ACHIEVEMENTS: readonly AchievementDefinition[] = [
   // Social and cloud.
   feat("cloud-nine", "social", "cloud", (f) => f.ctx.signedIn),
   count("a-little-help", "social", "hint", 1, (f) => f.counters.friendHints ?? 0),
+
+  // Daily goal: days the gentle goal was reached (a counter, since it cannot be derived from progress).
+  count("goal-getter", "journey", "check", 1, (f) => f.counters.goalDays ?? 0),
+  count("good-habit", "journey", "check", 7, (f) => f.counters.goalDays ?? 0),
+  count("creature-of-habit", "journey", "levels", 30, (f) => f.counters.goalDays ?? 0),
+  count("clockwork", "journey", "play", 100, (f) => f.counters.goalDays ?? 0),
   feat("polyglot", "social", "sound", (f) => f.ctx.event?.type === "language-changed"),
 ];
 
@@ -287,6 +293,7 @@ export const LADDERS: Readonly<Record<string, readonly string[]>> = {
   "total-stars": ["star-collector", "constellation", "galaxy-brain"],
   maps: ["architect", "city-planner", "urban-sprawl"],
   gold: ["first-gold", "gold-rush", "gold-standard", "gold-vault", "golden-age"],
+  "daily-goal": ["goal-getter", "good-habit", "creature-of-habit", "clockwork"],
 };
 
 /** Every achievement, with the ladder level filled in for the ones that belong to a ladder. */

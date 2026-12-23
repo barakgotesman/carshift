@@ -645,5 +645,19 @@
   "complete.dailyDone": "החידה היומית הושלמה! רצף: {n}",
   "complete.dailyBest": "שיא רצף חדש.",
   "home.allLevels": "כל השלבים",
-  "home.newHere": "חדשים כאן? דקה אחת ותכירו את החוקים."
+  "home.newHere": "חדשים כאן? דקה אחת ותכירו את החוקים.",
+  "goal.progress": "היעד להיום: {n} מתוך {total} שלבים",
+  "goal.done": "היעד להיום הושלם. כל הכבוד.",
+  "goal.reward": "השלימו אותו וקבלו רמז במתנה.",
+  "complete.goalProgress": "יעד יומי: {n} מתוך {total}",
+  "complete.goalDone": "היעד היומי הושלם! +1 רמז",
+  "complete.goalDoneFull": "היעד היומי הושלם! הרמזים שלכם כבר מלאים.",
+  "ach.goal-getter.name": "עומד ביעד",
+  "ach.goal-getter.desc": "השלימו את היעד היומי.",
+  "ach.good-habit.name": "הרגל טוב",
+  "ach.good-habit.desc": "השלימו את היעד היומי ב-7 ימים.",
+  "ach.creature-of-habit.name": "יצור של הרגלים",
+  "ach.creature-of-habit.desc": "השלימו את היעד היומי ב-30 ימים.",
+  "ach.clockwork.name": "כמו שעון",
+  "ach.clockwork.desc": "השלימו את היעד היומי ב-100 ימים."
 }

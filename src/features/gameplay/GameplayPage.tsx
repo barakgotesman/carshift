@@ -36,7 +36,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { useStopwatch } from "../../hooks/useStopwatch";
 import { compareRun, type RunComparison } from "../../storage/progress-repository";
 import { formatTime } from "../../utils/format-time";
-import { claimDailyClear } from "../../services/daily/daily-service";
+import { claimDailyClear, claimGoalClear, type GoalClaim } from "../../services/daily/daily-service";
 import { CompletionDialog } from "./CompletionDialog";
 import { ModalDialog } from "../../components/common/ModalDialog";
 import { PauseDialog } from "./PauseDialog";
@@ -60,6 +60,8 @@ interface RunResult extends RunComparison {
   gold: boolean;
   /** Set when this clear counted toward today's daily puzzle streak. */
   daily?: { streak: number; newBest: boolean };
+  /** Set when this clear counted toward today's gentle daily goal. */
+  goal?: GoalClaim;
 }
 
 /**
@@ -680,11 +682,18 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             );
             // Counts only when this is today's daily puzzle and has not been counted yet today.
             const daily = custom ? undefined : claimDailyClear(level.id);
+            // The gentle goal: a different bundled level each time. Reaching it also feeds the
+            // "goal days" achievements, reported after the run so both lists end up in the dialog.
+            const goal = custom ? undefined : claimGoalClear(level.id);
+            const goalUnlocked = goal?.completed
+              ? reportAchievement({ type: "daily-goal" }, { toast: false })
+              : [];
             setResult({
               ...comparison,
-              achievements: unlockedNow,
+              achievements: [...unlockedNow, ...goalUnlocked],
               gold,
               ...(daily ? { daily } : {}),
+              ...(goal ? { goal } : {}),
               moves: present.moveCount,
               timeMs,
               bestMoves: Math.min(previous?.bestMoves ?? present.moveCount, present.moveCount),
@@ -830,6 +839,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           achievements={result.achievements}
           gold={result.gold}
           daily={result.daily}
+          goal={result.goal}
           nextLevelId={nextLevel?.id}
           custom={custom}
           onNext={goNext}

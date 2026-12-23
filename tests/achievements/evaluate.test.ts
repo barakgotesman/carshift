@@ -286,4 +286,16 @@ describe("achievements earned while playing", () => {
     // A one-off event does not stay "true": the next check without it unlocks nothing new.
     expect(evaluateAchievements(EMPTY_ACHIEVEMENTS, context(), NOW).unlocked).toEqual([]);
   });
+
+  it("counts days the daily goal was reached and climbs its ladder", () => {
+    const first = evaluateAchievements(EMPTY_ACHIEVEMENTS, context({ event: { type: "daily-goal" } }), NOW);
+    expect(first.unlocked).toEqual(["goal-getter"]);
+    expect(first.data.counters.goalDays).toBe(1);
+    // The seventh day unlocks the next step; a check without the event adds nothing.
+    const sixDays = { unlocked: first.data.unlocked, counters: { goalDays: 6 } };
+    const seventh = evaluateAchievements(sixDays, context({ event: { type: "daily-goal" } }), NOW);
+    expect(seventh.unlocked).toEqual(["good-habit"]);
+    expect(seventh.data.counters.goalDays).toBe(7);
+    expect(evaluateAchievements(seventh.data, context(), NOW).unlocked).toEqual([]);
+  });
 });

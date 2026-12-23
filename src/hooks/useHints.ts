@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { MAX_HINTS, msUntilNextHint, refreshStock, spendHint } from "../game/hints/hint-stock";
-import { onRemoteApplied } from "../storage/change-events";
+import { onLocalChange, onRemoteApplied } from "../storage/change-events";
 import { hintRepository } from "../storage/hint-repository";
 
 /** What {@link useHints} returns. */
@@ -35,6 +35,16 @@ export function useHints(): HintsControl {
 
   // A cloud sync may replace the saved allowance: read it again so the count follows.
   useEffect(() => onRemoteApplied(() => setStock(hintRepository.load())), []);
+
+  // Hints can also be added on this device while the screen is open (a daily goal reward), so follow
+  // local hint saves too. Our own spend saves the same value we already hold, so it changes nothing.
+  useEffect(
+    () =>
+      onLocalChange((change) => {
+        if (change.area === "hints") setStock(hintRepository.load());
+      }),
+    [],
+  );
 
   useEffect(() => {
     // A full stock has nothing to count down, so no timer runs.

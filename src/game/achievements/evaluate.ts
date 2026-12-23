@@ -28,6 +28,8 @@ export function bumpCounters(
     if (event.undos === 0) next.noUndoRuns = (next.noUndoRuns ?? 0) + 1;
   }
   if (event.type === "friend-hints") next.friendHints = (next.friendHints ?? 0) + Math.max(0, event.count);
+  // One per day reached: the claim only reports the event on the day's first completion.
+  if (event.type === "daily-goal") next.goalDays = (next.goalDays ?? 0) + 1;
   return next;
 }
 

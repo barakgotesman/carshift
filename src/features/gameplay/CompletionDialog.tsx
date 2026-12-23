@@ -34,6 +34,8 @@ export interface CompletionDialogProps {
   achievements?: string[];
   /** Set when this clear counted as today's daily puzzle: the streak it reached. */
   daily?: { streak: number; newBest: boolean };
+  /** Set when this clear counted toward today's gentle daily goal. */
+  goal?: { count: number; target: number; completed: boolean; hintGranted: boolean };
   /** Id of the next level, or `undefined` after the last one. */
   nextLevelId?: string;
   /** True for a user-made map: the footer links to My Maps instead of the level list. */
@@ -118,6 +120,7 @@ export function CompletionDialog({
   achievements = [],
   gold = false,
   daily,
+  goal,
   custom = false,
   onNext,
   onReplay,
@@ -175,6 +178,18 @@ export function CompletionDialog({
               <span>
                 {t("complete.dailyDone", { n: daily.streak })}
                 {daily.newBest && daily.streak > 1 ? ` ${t("complete.dailyBest")}` : ""}
+              </span>
+            </p>
+          ) : null}
+          {/* Goal line: plain progress while it is under way, a warm note when it is reached. The
+              dialog is only mounted after the clear, so role="status" is announced once. */}
+          {goal ? (
+            <p role="status" className="flex items-center gap-1.5 text-sm font-bold">
+              <Icon name="check" size={16} />
+              <span>
+                {goal.completed
+                  ? t(goal.hintGranted ? "complete.goalDone" : "complete.goalDoneFull")
+                  : t("complete.goalProgress", { n: goal.count, total: goal.target })}
               </span>
             </p>
           ) : null}

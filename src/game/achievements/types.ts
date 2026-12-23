@@ -43,6 +43,8 @@ export type AchievementEvent =
     }
   | { type: "map-shared" }
   | { type: "friend-hints"; count: number }
+  /** The gentle daily goal was reached (reported once per day at most). */
+  | { type: "daily-goal" }
   | { type: "language-changed" };
 
 /** What the evaluator may look at. All of it is plain data, so the rules are easy to test. */

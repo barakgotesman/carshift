@@ -645,5 +645,19 @@
   "complete.dailyDone": "Daily puzzle done! Streak: {n}",
   "complete.dailyBest": "A new best streak.",
   "home.allLevels": "All levels",
-  "home.newHere": "New here? Learn the rules in a minute."
+  "home.newHere": "New here? Learn the rules in a minute.",
+  "goal.progress": "Today's goal: {n} of {total} levels",
+  "goal.done": "Today's goal is done. Nice work.",
+  "goal.reward": "Finish it for a free hint.",
+  "complete.goalProgress": "Daily goal: {n} of {total}",
+  "complete.goalDone": "Daily goal done! +1 hint",
+  "complete.goalDoneFull": "Daily goal done! Your hints are already full.",
+  "ach.goal-getter.name": "Goal Getter",
+  "ach.goal-getter.desc": "Finish the daily goal.",
+  "ach.good-habit.name": "Good Habit",
+  "ach.good-habit.desc": "Finish the daily goal on 7 days.",
+  "ach.creature-of-habit.name": "Creature of Habit",
+  "ach.creature-of-habit.desc": "Finish the daily goal on 30 days.",
+  "ach.clockwork.name": "Clockwork",
+  "ach.clockwork.desc": "Finish the daily goal on 100 days."
 }

@@ -39,6 +39,29 @@ export function DailyCard() {
         <span className="text-sm text-muted">
           {daily.done ? t("daily.done") : t(`daily.reason.${daily.reason}`)}
         </span>
+        {/* The gentle goal: dots fill as levels are cleared. Never colour alone: the label gives the
+            count in words and a finished goal swaps it for a sentence, so the dots are decoration. */}
+        <span className="mt-0.5 flex items-center gap-2">
+          <span aria-hidden="true" dir="ltr" className="flex shrink-0 items-center gap-1">
+            {Array.from({ length: daily.goal.target }, (_, i) => (
+              <span
+                key={i}
+                className={`grid h-3.5 w-3.5 place-items-center rounded-full border-2 ${
+                  i < daily.goal.count ? "border-sun bg-sun text-ink" : "border-muted"
+                }`}
+              >
+                {i < daily.goal.count ? <Icon name="check" size={9} /> : null}
+              </span>
+            ))}
+          </span>
+          <span className="min-w-0 text-xs text-muted">
+            {daily.goal.done
+              ? t("goal.done")
+              : daily.goal.count === 0
+                ? t("goal.reward")
+                : t("goal.progress", { n: daily.goal.count, total: daily.goal.target })}
+          </span>
+        </span>
       </span>
       {/* The streak number is a bare number, so it stays left-to-right in Hebrew; the sentence is its label. */}
       <span
