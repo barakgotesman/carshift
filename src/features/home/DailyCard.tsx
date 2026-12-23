@@ -41,7 +41,8 @@ export function DailyCard() {
         </span>
         {/* The gentle goal: dots fill as levels are cleared. Never colour alone: the label gives the
             count in words and a finished goal swaps it for a sentence, so the dots are decoration. */}
-        <span className="mt-0.5 flex items-center gap-2">
+        {/* Wraps: on the narrowest phones the sentence drops below the dots instead of squeezing beside them. */}
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span aria-hidden="true" dir="ltr" className="flex shrink-0 items-center gap-1">
             {Array.from({ length: daily.goal.target }, (_, i) => (
               <span
@@ -54,7 +55,7 @@ export function DailyCard() {
               </span>
             ))}
           </span>
-          <span className="min-w-0 text-xs text-muted">
+          <span className="text-xs text-muted">
             {daily.goal.done
               ? t("goal.done")
               : daily.goal.count === 0

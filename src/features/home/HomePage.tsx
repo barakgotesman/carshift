@@ -14,6 +14,7 @@ import { useProgress } from "../../hooks/useProgress";
 import { CloudStatusIcon } from "../cloud/CloudStatusIcon";
 import { DailyCard } from "./DailyCard";
 import { InstallAppButton } from "./InstallAppButton";
+import { WeeklyCard } from "./WeeklyCard";
 import { SignInPrompt } from "../cloud/SignInPrompt";
 
 /**
@@ -158,6 +159,7 @@ export function HomePage() {
       </section>
 
       <DailyCard />
+      <WeeklyCard />
 
       {/* No big keys for places the header menu already reaches. A new player gets one quiet nudge
           towards the lessons; phones, where the menu is folded away, also get quiet links to the rest. */}

@@ -298,4 +298,17 @@ describe("achievements earned while playing", () => {
     expect(seventh.data.counters.goalDays).toBe(7);
     expect(evaluateAchievements(seventh.data, context(), NOW).unlocked).toEqual([]);
   });
+
+  it("counts weekly challenges, and gives the ace feat only for a shortest solution", () => {
+    const plain = evaluateAchievements(EMPTY_ACHIEVEMENTS, context({ event: { type: "weekly-challenge", perfect: false } }), NOW);
+    expect(plain.unlocked).toEqual(["challenge-accepted"]);
+    expect(plain.data.counters.weeklyClears).toBe(1);
+    const ace = evaluateAchievements(EMPTY_ACHIEVEMENTS, context({ event: { type: "weekly-challenge", perfect: true } }), NOW);
+    expect(ace.unlocked).toEqual(["challenge-accepted", "weekly-ace"]);
+    // The fourth clear unlocks the next step of the ladder.
+    const three = { unlocked: plain.data.unlocked, counters: { weeklyClears: 3 } };
+    expect(evaluateAchievements(three, context({ event: { type: "weekly-challenge", perfect: false } }), NOW).unlocked).toEqual([
+      "month-of-mondays",
+    ]);
+  });
 });

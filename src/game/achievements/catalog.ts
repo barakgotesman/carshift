@@ -280,6 +280,13 @@ const BASE_ACHIEVEMENTS: readonly AchievementDefinition[] = [
   count("good-habit", "journey", "check", 7, (f) => f.counters.goalDays ?? 0),
   count("creature-of-habit", "journey", "levels", 30, (f) => f.counters.goalDays ?? 0),
   count("clockwork", "journey", "play", 100, (f) => f.counters.goalDays ?? 0),
+
+  // Weekly challenge: weeks it was cleared (a counter), and clearing it with the shortest solution.
+  count("challenge-accepted", "journey", "medal", 1, (f) => f.counters.weeklyClears ?? 0),
+  count("month-of-mondays", "journey", "medal", 4, (f) => f.counters.weeklyClears ?? 0),
+  count("season-ticket", "journey", "medal", 12, (f) => f.counters.weeklyClears ?? 0),
+  count("half-year-hero", "journey", "medal", 26, (f) => f.counters.weeklyClears ?? 0),
+  feat("weekly-ace", "feats", "star", (f) => f.ctx.event?.type === "weekly-challenge" && f.ctx.event.perfect),
   feat("polyglot", "social", "sound", (f) => f.ctx.event?.type === "language-changed"),
 ];
 
@@ -294,6 +301,7 @@ export const LADDERS: Readonly<Record<string, readonly string[]>> = {
   maps: ["architect", "city-planner", "urban-sprawl"],
   gold: ["first-gold", "gold-rush", "gold-standard", "gold-vault", "golden-age"],
   "daily-goal": ["goal-getter", "good-habit", "creature-of-habit", "clockwork"],
+  weekly: ["challenge-accepted", "month-of-mondays", "season-ticket", "half-year-hero"],
 };
 
 /** Every achievement, with the ladder level filled in for the ones that belong to a ladder. */

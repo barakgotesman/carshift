@@ -36,6 +36,8 @@ export interface CompletionDialogProps {
   daily?: { streak: number; newBest: boolean };
   /** Set when this clear counted toward today's gentle daily goal. */
   goal?: { count: number; target: number; completed: boolean; hintGranted: boolean };
+  /** Set when this clear counted as this week's challenge. */
+  weekly?: { moves: number; perfect: boolean };
   /** Id of the next level, or `undefined` after the last one. */
   nextLevelId?: string;
   /** True for a user-made map: the footer links to My Maps instead of the level list. */
@@ -121,6 +123,7 @@ export function CompletionDialog({
   gold = false,
   daily,
   goal,
+  weekly,
   custom = false,
   onNext,
   onReplay,
@@ -179,6 +182,12 @@ export function CompletionDialog({
                 {t("complete.dailyDone", { n: daily.streak })}
                 {daily.newBest && daily.streak > 1 ? ` ${t("complete.dailyBest")}` : ""}
               </span>
+            </p>
+          ) : null}
+          {weekly ? (
+            <p role="status" className="flex items-center gap-1.5 text-sm font-bold">
+              <Icon name="medal" size={16} />
+              <span>{t(weekly.perfect ? "complete.weeklyPerfect" : "complete.weeklyDone")}</span>
             </p>
           ) : null}
           {/* Goal line: plain progress while it is under way, a warm note when it is reached. The

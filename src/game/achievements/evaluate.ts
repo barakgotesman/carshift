@@ -30,6 +30,8 @@ export function bumpCounters(
   if (event.type === "friend-hints") next.friendHints = (next.friendHints ?? 0) + Math.max(0, event.count);
   // One per day reached: the claim only reports the event on the day's first completion.
   if (event.type === "daily-goal") next.goalDays = (next.goalDays ?? 0) + 1;
+  // One per week cleared: the claim only reports the event on the week's first counted clear.
+  if (event.type === "weekly-challenge") next.weeklyClears = (next.weeklyClears ?? 0) + 1;
   return next;
 }
 

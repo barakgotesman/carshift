@@ -27,7 +27,7 @@ describe("achievements page", () => {
   it("starts with nothing unlocked for a new player", async () => {
     render(<App />);
     expect(await screen.findByRole("heading", { level: 1, name: en["ach.title"] })).toBeInTheDocument();
-    expect(screen.getByText("0 of 62 unlocked")).toBeInTheDocument();
+    expect(screen.getByText("0 of 67 unlocked")).toBeInTheDocument();
     expect(screen.queryByText(/already earned/)).not.toBeInTheDocument();
   });
 
@@ -80,6 +80,6 @@ describe("achievements link in the personal area", () => {
     render(<App />);
     const link = await screen.findByRole("link", { name: new RegExp(en["ach.view"]) });
     expect(link).toHaveAttribute("href", "#/achievements");
-    expect(link).toHaveTextContent(/\d+\/62/);
+    expect(link).toHaveTextContent(/\d+\/67/);
   });
 });

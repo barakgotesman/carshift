@@ -45,6 +45,8 @@ export type AchievementEvent =
   | { type: "friend-hints"; count: number }
   /** The gentle daily goal was reached (reported once per day at most). */
   | { type: "daily-goal" }
+  /** This week's challenge was cleared (reported once per week at most). */
+  | { type: "weekly-challenge"; perfect: boolean }
   | { type: "language-changed" };
 
 /** What the evaluator may look at. All of it is plain data, so the rules are easy to test. */

@@ -503,6 +503,11 @@ bundled levels in one local day adds **one hint**, once per day, capped at 7 (`c
 penalty, user-made maps never count, and the goal state (`carshift.daily-goal`) is local only. The days it was
 reached feed the `goal-getter` achievement ladder through the `goalDays` counter.
 
+Weekly challenge (decision 2026-12-23, project owner; `docs/decisions/0011-weekly-challenge.md`): Home shows one
+hard bundled Challenge level (shortest solution 36+ moves) per Monday-to-Sunday week, the same for every
+player (`src/game/daily/weekly-challenge.ts`, `src/services/daily/weekly-service.ts`). It gives no hints, only
+the `challenge-accepted` achievement ladder and `weekly-ace`; its state (`carshift.weekly`) is local only.
+
 Friend hints (decision 2026-12-08, project owner): a signed-in player can share a private link
 (`#/help/<token>`); a friend who presses "Give a hint" on it gives that player one hint, with no
 account needed. At most **3 friend hints per rolling 24 hours** (not a calendar day) per
@@ -1773,7 +1778,7 @@ Owner decisions 2026-12-10. Decision record: `docs/decisions/0005-achievements-a
 
 ### Achievements
 
--   About 62 achievements, defined as data in `src/game/achievements/catalog.ts` (pure, no React). Ids are
+-   About 67 achievements, defined as data in `src/game/achievements/catalog.ts` (pure, no React). Ids are
     saved, so never rename one. Adding one means a catalog entry plus `ach.<id>.name` and `ach.<id>.desc` in
     both locale files (a test checks both). Ladders (the same goal at rising levels) are listed in `LADDERS`
     and shown as one card with levels.

@@ -37,6 +37,7 @@ import { useStopwatch } from "../../hooks/useStopwatch";
 import { compareRun, type RunComparison } from "../../storage/progress-repository";
 import { formatTime } from "../../utils/format-time";
 import { claimDailyClear, claimGoalClear, type GoalClaim } from "../../services/daily/daily-service";
+import { claimWeeklyClear, type WeeklyClaim } from "../../services/daily/weekly-service";
 import { CompletionDialog } from "./CompletionDialog";
 import { ModalDialog } from "../../components/common/ModalDialog";
 import { PauseDialog } from "./PauseDialog";
@@ -62,6 +63,8 @@ interface RunResult extends RunComparison {
   daily?: { streak: number; newBest: boolean };
   /** Set when this clear counted toward today's gentle daily goal. */
   goal?: GoalClaim;
+  /** Set when this clear counted as this week's challenge. */
+  weekly?: WeeklyClaim;
 }
 
 /**
@@ -688,9 +691,15 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
             const goalUnlocked = goal?.completed
               ? reportAchievement({ type: "daily-goal" }, { toast: false })
               : [];
+            // The weekly challenge: only the week's own level counts, and only its first clear that week.
+            const weekly = custom ? undefined : claimWeeklyClear(level.id, present.moveCount);
+            const weeklyUnlocked = weekly
+              ? reportAchievement({ type: "weekly-challenge", perfect: weekly.perfect }, { toast: false })
+              : [];
             setResult({
               ...comparison,
-              achievements: [...unlockedNow, ...goalUnlocked],
+              achievements: [...unlockedNow, ...goalUnlocked, ...weeklyUnlocked],
+              ...(weekly ? { weekly } : {}),
               gold,
               ...(daily ? { daily } : {}),
               ...(goal ? { goal } : {}),
@@ -840,6 +849,7 @@ function GameSession({ level, custom }: { level: LevelDefinition; custom: boolea
           gold={result.gold}
           daily={result.daily}
           goal={result.goal}
+          weekly={result.weekly}
           nextLevelId={nextLevel?.id}
           custom={custom}
           onNext={goNext}
