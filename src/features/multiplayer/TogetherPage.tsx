@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { PlateKey } from "../../components/common/PlateKey";
 import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../hooks/useI18n";
 import { getMultiplayerUrl, type RoomClient, type RoomClientState } from "../../services/multiplayer/room-client";
@@ -75,6 +74,22 @@ function RoomView({ client, state, routeCode }: RoomViewProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { room } = state;
+  // The room behind an invite cannot be joined any more (it closed, never existed, is full or already
+  // racing): offering its Join key would only fail again, so the invite is dropped and the player is
+  // back on the plain screen, where starting a room is the main action.
+  const inviteDead =
+    !room &&
+    (state.closed !== undefined ||
+      state.resumeFailed === true ||
+      state.error === "no-room" ||
+      state.error === "room-full" ||
+      state.error === "match-started" ||
+      state.error === "removed");
+  useEffect(() => {
+    if (!inviteDead) return;
+    multiplayerSeatRepository.clearInvite();
+    if (routeCode) navigate("/together", { replace: true });
+  }, [inviteDead, routeCode, navigate]);
   if (room) {
     return room.phase === "lobby" ? (
       <LobbyScreen room={room} selfId={state.playerId} client={client} />
@@ -92,22 +107,17 @@ function RoomView({ client, state, routeCode }: RoomViewProps) {
         ? t("mp.resumeFailed")
         : undefined;
   return (
-    <>
-      <EntryScreen
-        // An invite code is offered only until the player has left or lost that room; without one in the
-        // address, the invite this tab opened earlier is offered again.
-        initialCode={state.closed ? "" : (routeCode ?? multiplayerSeatRepository.loadInvite())}
-        busy={state.status !== "open"}
-        notice={notice}
-        onCreate={(name) => client.create(name)}
-        onJoin={(code, name) => client.join(code, name)}
-      />
-      {state.closed && routeCode ? (
-        <PlateKey icon="back" className="rtl:[&_svg]:-scale-x-100" onClick={() => navigate("/together", { replace: true })}>
-          {t("mp.newRoom")}
-        </PlateKey>
-      ) : null}
-    </>
+    <EntryScreen
+      // An invite is offered only while its room can still be joined; without one in the address, the
+      // invite this tab opened earlier is offered again.
+      initialCode={inviteDead ? "" : (routeCode ?? multiplayerSeatRepository.loadInvite())}
+      busy={state.status !== "open"}
+      notice={notice}
+      // A refusal of a typed code keeps Join off until the code is changed.
+      refused={state.error === "no-room" || state.error === "room-full" || state.error === "match-started"}
+      onCreate={(name) => client.create(name)}
+      onJoin={(code, name) => client.join(code, name)}
+    />
   );
 }
 

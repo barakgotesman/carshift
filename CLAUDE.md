@@ -1820,7 +1820,8 @@ Owner decision 2026-12-25. Decision record: `docs/decisions/0012-multiplayer.md`
 -   **Two modes.** Race (VS): same playlist, own boards, live race panel and feed. Together (co-op): one shared
     board; a held car is locked to its holder (ringed in their colour, live drag shown); undo/redo free; restart
     and hints by vote.
--   **No account.** Players type a nickname. The server keeps nicknames, rooms and network addresses in memory
+-   **No account.** Players type a nickname. Signed-in players get their Google first name filled in (owner
+    decision 2026-12-25), editable; it reaches the room only when they join and is never stored in the browser. The server keeps nicknames, rooms and network addresses in memory
     only and logs nothing about players. Never add a database, analytics or player logging to it without asking.
 -   **Never touches personal data.** Multiplayer must not change personal progress, stars, gold, achievements,
     the daily goal or personal hints. VS hints (0-7 per player) and co-op hints (0-7 shared by the team, both the host's choice; majority

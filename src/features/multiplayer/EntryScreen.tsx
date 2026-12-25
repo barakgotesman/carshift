@@ -4,6 +4,7 @@ import { PlateKey } from "../../components/common/PlateKey";
 import { CODE_ALPHABET, CODE_LENGTH, MAX_NAME_LENGTH, cleanName } from "../../game/multiplayer/protocol";
 import { useI18n } from "../../hooks/useI18n";
 import { playSound } from "../../hooks/useSound";
+import { useCloudSync } from "../../hooks/useCloudSync";
 import { multiplayerSeatRepository } from "../../storage/multiplayer-seat-repository";
 import { PlayerBadge } from "./PlayerList";
 
@@ -15,6 +16,8 @@ export interface EntryScreenProps {
   busy: boolean;
   /** Translated message to show above the form (an error, or why the last room closed). */
   notice?: string;
+  /** The server just refused the code that was tried (no such room, full, already started). */
+  refused?: boolean;
   onCreate(name: string): void;
   onJoin(code: string, name: string): void;
 }
@@ -39,19 +42,32 @@ function cleanCode(raw: string): string {
  * @param props - See {@link EntryScreenProps}.
  * @returns The entry screen.
  */
-export function EntryScreen({ initialCode = "", busy, notice, onCreate, onJoin }: EntryScreenProps) {
+export function EntryScreen({ initialCode = "", busy, notice, refused = false, onCreate, onJoin }: EntryScreenProps) {
   const { t } = useI18n();
   const [name, setName] = useState(() => multiplayerSeatRepository.loadName());
+  // Signed in with Google: the first name is filled in for the player (they can still change it). It is
+  // read at sign-in, held in memory only, and never saved as the remembered nickname (CLAUDE.md, section 28).
+  const { profile } = useCloudSync();
+  const googleFirst = cleanName(profile?.name?.trim().split(/s+/)[0] ?? "");
+  const [prefilled, setPrefilled] = useState(false);
+  // The profile arrives after the first render: fill an empty field once, when it does.
+  if (!prefilled && googleFirst && !name) {
+    setPrefilled(true);
+    setName(googleFirst);
+  }
   const invitedCode = cleanCode(initialCode).length === CODE_LENGTH ? cleanCode(initialCode) : "";
   const [code, setCode] = useState(invitedCode);
   const clean = cleanName(name);
-  const codeReady = code.length === CODE_LENGTH;
+  // The last code sent: once the server refuses it, Join stays off until the player types another.
+  const [triedCode, setTriedCode] = useState("");
+  const codeReady = code.length === CODE_LENGTH && !(refused && code === triedCode);
 
   /** Remembers the name for next time and runs the chosen action. */
   const withName = (run: (name: string) => void) => {
     if (!clean) return;
     playSound("ui-click");
-    multiplayerSeatRepository.saveName(clean);
+    // A name the player typed is remembered for next time; the untouched Google first name is not stored.
+    if (clean !== googleFirst) multiplayerSeatRepository.saveName(clean);
     run(clean);
   };
 
@@ -85,7 +101,9 @@ export function EntryScreen({ initialCode = "", busy, notice, onCreate, onJoin }
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (codeReady) withName((n) => onJoin(code, n));
+        if (!codeReady) return;
+        setTriedCode(code);
+        withName((n) => onJoin(code, n));
       }}
     >
       <label htmlFor="mp-code" className="text-xs font-bold uppercase tracking-wider text-muted">

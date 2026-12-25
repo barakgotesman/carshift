@@ -15,7 +15,9 @@ CarShift gets a **Play together** mode with two kinds of match, hosted on a smal
 
 Owner choices (2026-12-25):
 
-- **Anyone can join with a typed nickname** (no account). The nickname lives only in the server's memory.
+- **Anyone can join with a typed nickname** (no account). The nickname lives only in the server's memory. A player
+  signed in with Google gets their first name filled in (editable); it is read at runtime and never stored in the
+  browser (CLAUDE.md section 28), and is sent only when they create or join a room.
 - **Room settings by the host:** mode; hand-picked bundled levels or random ones (count, one or several
   difficulty bands, easiest first or mixed); VS hints per player 0-7 for the whole match; time limit none, 5, 10,
   15 or 20 minutes. At most **8 players** per room, playlists of up to 10 levels. A match needs at least
