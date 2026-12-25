@@ -139,6 +139,7 @@ export class RoomClient {
   leave(): void {
     this.send({ type: "leave" });
     multiplayerSeatRepository.clearSeat();
+    multiplayerSeatRepository.clearInvite();
     this.update({ room: undefined, playerId: undefined, closed: "left" });
   }
 
@@ -310,6 +311,8 @@ export class RoomClient {
     switch (message.type) {
       case "welcome":
         multiplayerSeatRepository.saveSeat({ code: message.code, playerId: message.playerId, token: message.token });
+        // The invite (if any) has been used: it is now a seat.
+        multiplayerSeatRepository.clearInvite();
         this.update({ playerId: message.playerId, closed: undefined, error: undefined });
         return;
       case "room":
@@ -330,6 +333,7 @@ export class RoomClient {
         return;
       case "closed":
         multiplayerSeatRepository.clearSeat();
+        multiplayerSeatRepository.clearInvite();
         this.update({ room: undefined, playerId: undefined, closed: message.reason });
         return;
       case "drag":

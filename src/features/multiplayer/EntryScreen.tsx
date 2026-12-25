@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LanguageSwitcher } from "../../components/common/LanguageSwitcher";
 import { PlateKey } from "../../components/common/PlateKey";
 import { CODE_ALPHABET, CODE_LENGTH, MAX_NAME_LENGTH, cleanName } from "../../game/multiplayer/protocol";
 import { useI18n } from "../../hooks/useI18n";
@@ -118,11 +119,15 @@ export function EntryScreen({ initialCode = "", busy, notice, onCreate, onJoin }
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl font-black uppercase leading-none" style={{ fontStretch: "122%" }}>
-          {t("mp.title")}
-        </h1>
-        <p className="text-sm text-muted">{t("mp.entryIntro")}</p>
+      <header className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="font-display text-3xl font-black uppercase leading-none" style={{ fontStretch: "122%" }}>
+            {t("mp.title")}
+          </h1>
+          <p className="text-sm text-muted">{t("mp.entryIntro")}</p>
+        </div>
+        {/* A friend's invite often opens in the wrong language: switch it here, without leaving the invite. */}
+        <LanguageSwitcher />
       </header>
 
       {notice ? (

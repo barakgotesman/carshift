@@ -4,6 +4,7 @@ import { PlateKey } from "../../components/common/PlateKey";
 import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../hooks/useI18n";
 import { getMultiplayerUrl, type RoomClient, type RoomClientState } from "../../services/multiplayer/room-client";
+import { multiplayerSeatRepository } from "../../storage/multiplayer-seat-repository";
 import { EntryScreen } from "./EntryScreen";
 import { LobbyScreen } from "./LobbyScreen";
 import { MatchScreen } from "./MatchScreen";
@@ -22,6 +23,12 @@ export function TogetherPage() {
   const { client, state } = useRoomClient(url);
   const navigate = useNavigate();
   const roomCode = state?.room?.code;
+
+  // An invite link opened in this tab is remembered until it is joined, so a trip to another screen
+  // (Settings, to change the language) and back through the menu still lands on the invite.
+  useEffect(() => {
+    if (routeCode && !roomCode) multiplayerSeatRepository.saveInvite(routeCode.toUpperCase());
+  }, [routeCode, roomCode]);
 
   // Keep the address on the room the player is in, so a reload or a copied address lands there,
   // and back on the plain page once they are out.
@@ -87,8 +94,9 @@ function RoomView({ client, state, routeCode }: RoomViewProps) {
   return (
     <>
       <EntryScreen
-        // An invite code is offered only until the player has left or lost that room.
-        initialCode={state.closed ? "" : routeCode}
+        // An invite code is offered only until the player has left or lost that room; without one in the
+        // address, the invite this tab opened earlier is offered again.
+        initialCode={state.closed ? "" : (routeCode ?? multiplayerSeatRepository.loadInvite())}
         busy={state.status !== "open"}
         notice={notice}
         onCreate={(name) => client.create(name)}
