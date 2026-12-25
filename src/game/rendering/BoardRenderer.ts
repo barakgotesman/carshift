@@ -90,6 +90,8 @@ export class BoardRenderer {
   private smokeTurn = 0;
   private ambientPaused = false;
   private disposed = false;
+  /** Co-op "held by another player" rings, by vehicle id. */
+  private readonly holdRings = new Map<string, { color: string; group: THREE.Group }>();
 
   /**
    * @param boardScene - Scene, camera and canvas to draw into.
@@ -272,6 +274,30 @@ export class BoardRenderer {
   }
 
   /**
+   * Shows which vehicles other players are holding (co-op): a ring in each holder's colour. Vehicles
+   * no longer held lose their ring.
+   *
+   * @param holds - Vehicle id → holder colour (`#rrggbb`).
+   */
+  setHolds(holds: ReadonlyMap<string, string>): void {
+    for (const [id, visual] of this.visuals) {
+      const color = holds.get(id);
+      const current = this.holdRings.get(id);
+      if (current && current.color === color) continue;
+      if (current) {
+        visual.mesh.root.remove(current.group);
+        this.holdRings.delete(id);
+      }
+      if (color) {
+        const group = this.factory.createHoldRing(visual.def.orientation, visual.def.length, color);
+        visual.mesh.root.add(group);
+        this.holdRings.set(id, { color, group });
+      }
+    }
+    this.boardScene.requestRender();
+  }
+
+  /**
    * Plays the gentle "blocked" nudge: the vehicle leans toward the obstacle and settles back.
    *
    * @param vehicleId - Vehicle that could not move.
@@ -346,6 +372,7 @@ export class BoardRenderer {
     this.boardScene.scene.remove(this.boardGroup);
     this.factory.dispose();
     this.visuals.clear();
+    this.holdRings.clear();
     this.ghost = null;
   }
 

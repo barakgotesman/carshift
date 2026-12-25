@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import {
   applyMove,
   canApplyMove,
@@ -14,7 +14,7 @@ import { useI18n } from "../../hooks/useI18n";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { playSound } from "../../hooks/useSound";
 import { slideRate, varyRate } from "../../services/audio/variation";
-import { GameBoard, type GameBoardHandle } from "../gameplay/GameBoard";
+import { GameBoard, type GameBoardHandle, type GameBoardProps } from "../gameplay/GameBoard";
 
 /** Props of {@link MatchBoard}. */
 export interface MatchBoardProps {
@@ -31,6 +31,8 @@ export interface MatchBoardProps {
   onMove(move: Move): number;
   /** Fired after the escape vehicle has driven off a solved board. */
   onSolvedExit(): void;
+  /** Co-op extras: cars others hold, the lock calls and a handle for showing their live drags. */
+  coop?: Pick<GameBoardProps, "holds" | "onGrab" | "onDragMove" | "onRelease"> & { handleRef: RefObject<GameBoardHandle | null> };
 }
 
 /**
@@ -41,10 +43,11 @@ export interface MatchBoardProps {
  * @param props - See {@link MatchBoardProps}.
  * @returns The board with keyboard support.
  */
-export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove, onSolvedExit }: MatchBoardProps) {
+export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove, onSolvedExit, coop }: MatchBoardProps) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
-  const boardRef = useRef<GameBoardHandle>(null);
+  const ownRef = useRef<GameBoardHandle>(null);
+  const boardRef = coop?.handleRef ?? ownRef;
   // The latest move the server has not answered yet, with the board it leads to.
   const [pending, setPending] = useState<{ seq: number; state: GameState } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -130,6 +133,11 @@ export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove,
           ? 1
           : 0;
     if (direction === 0) return;
+    // A co-op car someone else holds cannot be moved from the keyboard either.
+    if (coop?.holds?.has(selected.id)) {
+      handleBlocked(selected.id, direction);
+      return;
+    }
     const from = shown.positions[selected.id];
     if (!from) return;
     const axis = horizontal ? "col" : "row";
@@ -162,6 +170,10 @@ export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove,
           onSolvedExit();
         }}
         onKeyDown={handleKeyDown}
+        holds={coop?.holds}
+        onGrab={coop?.onGrab}
+        onDragMove={coop?.onDragMove}
+        onRelease={coop?.onRelease}
       />
       <p aria-live="polite" className="sr-only">
         {message}

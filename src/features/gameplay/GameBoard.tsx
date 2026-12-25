@@ -28,6 +28,8 @@ import { computeDragBounds } from "./drag-bounds";
 export interface GameBoardHandle {
   /** Plays the gentle "blocked" nudge on a vehicle. */
   nudge(vehicleId: string, direction: -1 | 1): void;
+  /** Co-op: draws a vehicle where another player is dragging it right now. */
+  showRemoteDrag(vehicleId: string, axisPosition: number): void;
 }
 
 /** Props of {@link GameBoard}. */
@@ -57,6 +59,14 @@ export interface GameBoardProps {
   onExitComplete(): void;
   onKeyDown(event: KeyboardEvent<HTMLDivElement>): void;
   handleRef?: Ref<GameBoardHandle>;
+  /** Co-op: vehicles other players hold right now (vehicle id → holder colour). They cannot be dragged here. */
+  holds?: ReadonlyMap<string, string>;
+  /** Co-op: a press on a vehicle asks for its lock. */
+  onGrab?(vehicleId: string): void;
+  /** Co-op: where the held vehicle is being dragged (row or column along its lane, fractional). */
+  onDragMove?(vehicleId: string, axisPosition: number): void;
+  /** Co-op: the vehicle was let go (with or without a move). */
+  onRelease?(vehicleId: string): void;
 }
 
 /**
@@ -105,6 +115,7 @@ export function GameBoard(props: GameBoardProps) {
     handleRef,
     () => ({
       nudge: (vehicleId, direction) => runtime.current?.renderer.nudge(vehicleId, direction),
+      showRemoteDrag: (vehicleId, axisPosition) => runtime.current?.renderer.setDragPosition(vehicleId, axisPosition),
     }),
     [],
   );
@@ -140,6 +151,12 @@ export function GameBoard(props: GameBoardProps) {
           const { state: current } = live.current;
           live.current.onSelect(vehicleId);
           if (live.current.solved) return undefined;
+          // Co-op: a car another player is holding answers with a nudge and is not dragged here.
+          if (live.current.holds?.has(vehicleId)) {
+            renderer.nudge(vehicleId, 1);
+            live.current.onBlocked(vehicleId);
+            return undefined;
+          }
           // The engine's legal range, not pixels, bounds the drag.
           const bounds = computeDragBounds(level, current, vehicleId);
           if (!bounds) {
@@ -148,11 +165,17 @@ export function GameBoard(props: GameBoardProps) {
             live.current.onBlocked(vehicleId);
             return undefined;
           }
+          live.current.onGrab?.(vehicleId);
           return bounds;
         },
-        onDrag: (vehicleId, axisPosition) => renderer.setDragPosition(vehicleId, axisPosition),
+        onDrag: (vehicleId, axisPosition) => {
+          renderer.setDragPosition(vehicleId, axisPosition);
+          live.current.onDragMove?.(vehicleId, axisPosition);
+        },
         onDrop: (vehicleId, snapped, bounds) => {
           const { state: current } = live.current;
+          // Co-op: the lock goes once the car is let go (a move made below releases it on the server too).
+          queueMicrotask(() => live.current.onRelease?.(vehicleId));
           const position = current.positions[vehicleId];
           if (!position || snapped === bounds.start) {
             // No move: glide back to the engine position.
@@ -206,6 +229,20 @@ export function GameBoard(props: GameBoardProps) {
   useEffect(() => {
     runtime.current?.renderer.showHint(hint);
   }, [hint]);
+
+  // Co-op: ring the cars other players hold. When a car is let go without a move, its drawn position
+  // may still be mid-drag, so the board goes back to the engine positions.
+  const holds = props.holds;
+  const heldBefore = useRef<ReadonlyMap<string, string> | undefined>(undefined);
+  useEffect(() => {
+    const board = runtime.current;
+    if (!board) return;
+    board.renderer.setHolds(holds ?? new Map());
+    const released = [...(heldBefore.current?.keys() ?? [])].some((id) => !holds?.has(id));
+    if (released) void board.renderer.sync(live.current.state.positions, true);
+    heldBefore.current = holds;
+    // A new level builds a new renderer, which starts without rings: draw them again.
+  }, [holds, level]);
 
   useEffect(() => {
     runtime.current?.renderer.setReducedMotion(reducedMotion);

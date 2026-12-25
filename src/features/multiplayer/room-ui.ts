@@ -15,7 +15,7 @@ export const PLAYER_COLORS = [
   "#4dabf7",
   "#f783ac",
   "#69db7c",
-  "#ffd43b",
+  "#a9e34b",
   "#b197fc",
   "#ff8787",
   "#63e6be",

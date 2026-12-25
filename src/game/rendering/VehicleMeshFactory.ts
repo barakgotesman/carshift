@@ -462,6 +462,37 @@ export class VehicleMeshFactory {
   }
 
   /**
+   * Builds the "held by another player" ring (co-op): a wide band in that player's colour inside a
+   * navy edge. It is wider than the selection ring and never sun-yellow, so the two differ in shape
+   * as well as colour.
+   *
+   * @param orientation - Vehicle orientation.
+   * @param length - Vehicle length in cells.
+   * @param color - The holder's colour.
+   * @returns A visible group to add to the vehicle root.
+   */
+  createHoldRing(orientation: "horizontal" | "vertical", length: number, color: string): THREE.Group {
+    const width = orientation === "horizontal" ? length - 0.02 : 1.04;
+    const height = orientation === "horizontal" ? 1.04 : length - 0.02;
+    const group = new THREE.Group();
+    const outer = new THREE.Mesh(
+      this.geometry(`hold-o:${width}:${height}`, () => roundedRingShape(width + 0.14, height + 0.14, 0.36, 0.2)),
+      this.material(NAVY, 1),
+    );
+    outer.position.z = 0.1;
+    outer.renderOrder = 99;
+    const inner = new THREE.Mesh(
+      this.geometry(`hold-i:${width}:${height}`, () => roundedRingShape(width + 0.06, height + 0.06, 0.32, 0.13)),
+      this.material(color, 1),
+    );
+    inner.position.z = 0.11;
+    inner.renderOrder = 100;
+    group.add(outer, inner);
+    this.liftRenderOrder(group, 200);
+    return group;
+  }
+
+  /**
    * Adds tyre stubs that poke out slightly beyond the body sides.
    *
    * @param pivot - Group to add to.
