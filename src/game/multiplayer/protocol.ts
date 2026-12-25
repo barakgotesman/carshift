@@ -10,11 +10,11 @@ import type { Difficulty, GameState, Move } from "../engine";
 
 /** Most players in one room (owner decision 2026-12-25). */
 export const MAX_PLAYERS = 8;
+/** Fewest connected players a match can start with: it is multiplayer, so never alone. */
+export const MIN_PLAYERS = 2;
 /** Most levels in one playlist. */
 export const MAX_PLAYLIST = 10;
-/** Hints a co-op room shares for the whole match. */
-export const COOP_HINTS = 7;
-/** Most hints the host may give each player in a VS match. */
+/** Most hints the host may give: each player in a VS match, or the whole team in co-op. */
 export const MAX_VS_HINTS = 7;
 /** Time limits the host can choose, in minutes (0 = no limit). */
 export const TIME_LIMITS = [0, 5, 10, 15, 20] as const;
@@ -66,7 +66,10 @@ export const roomSettingsSchema = z.object({
   /** Bands a random playlist draws from; several bands mix difficulties. */
   bands: z.array(z.enum(DIFFICULTIES)).min(1).max(DIFFICULTIES.length),
   order: z.enum(["easy-first", "shuffled"]),
-  /** VS only: hints each player has for the whole match (co-op always shares {@link COOP_HINTS}). */
+  /**
+   * Hints for the whole match: each player's own in VS, the team's shared stock in co-op (where
+   * every hint still needs a vote). Owner decision 2026-12-25: the host sets it in both modes.
+   */
   hintsPerPlayer: z.number().int().min(0).max(MAX_VS_HINTS),
   /** Minutes until the match ends on its own; 0 = no limit. */
   timeLimitMin: z
@@ -127,7 +130,8 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("grab"), vehicleId }),
   z.object({ type: z.literal("drag"), vehicleId, at: z.number().min(-4).max(24) }),
   z.object({ type: z.literal("release"), vehicleId }),
-  z.object({ type: z.literal("ping") }),
+  /** Keep-alive; `rtt` is this browser's last measured round trip to the server, shown as the player's ping. */
+  z.object({ type: z.literal("ping"), rtt: z.number().min(0).max(60_000).optional() }),
 ]);
 
 /** A message from a browser. */
@@ -147,7 +151,8 @@ export type ErrorCode =
   | "too-many-rooms"
   | "server-busy"
   | "no-hints"
-  | "vote-open";
+  | "vote-open"
+  | "need-players";
 
 /** One line of the live feed. */
 export type FeedEvent = { id: number; at: number } & (
@@ -193,6 +198,8 @@ export interface PublicPlayer {
   finishMs?: number;
   /** VS: hints they have left. */
   hintsLeft: number;
+  /** Last round trip to the server their browser reported, in ms (absent until measured). */
+  pingMs?: number;
 }
 
 /** The private part of a snapshot: this player's own VS board. */
@@ -294,6 +301,7 @@ const snapshotSchema = z.object({
       results: z.array(resultSchema),
       finishMs: z.number().optional(),
       hintsLeft: z.number().int(),
+      pingMs: z.number().optional(),
     }),
   ),
   feed: z.array(z.looseObject({ id: z.number(), at: z.number(), kind: z.string() })),

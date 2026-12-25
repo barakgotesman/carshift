@@ -1823,14 +1823,14 @@ Owner decision 2026-12-25. Decision record: `docs/decisions/0012-multiplayer.md`
 -   **No account.** Players type a nickname. The server keeps nicknames, rooms and network addresses in memory
     only and logs nothing about players. Never add a database, analytics or player logging to it without asking.
 -   **Never touches personal data.** Multiplayer must not change personal progress, stars, gold, achievements,
-    the daily goal or personal hints. VS hints (0-7 per player, host's choice) and co-op hints (7 shared, majority
+    the daily goal or personal hints. VS hints (0-7 per player) and co-op hints (0-7 shared by the team, both the host's choice; majority
     of connected players within 20 s, silence = no) are match-only.
 -   **One set of rules.** The server imports the pure room rules (`src/game/multiplayer/room-core.ts`), the
     engine, `reduceSession` and the solver. Never give the server its own move logic. Room rules stay pure (clock
     and ids injected) and are changed only with tests (`tests/multiplayer`).
 -   **Server is the source of truth.** The browser shows a move at once, then adopts the server's board once the
     server has answered that action (`seq`/`ackSeq`). Every message is validated with Zod on both sides.
--   **Limits:** 8 players, 10-level playlists, 8 KB messages, rate limit per connection, 5 rooms and 24
+-   **Limits:** at least 2 connected players to start, 8 players, 10-level playlists, 8 KB messages, rate limit per connection, 5 rooms and 24
     connections per address, 500 rooms, allowed origins only (`ALLOWED_ORIGINS`).
 -   **Edge cases** (table in the ADR): host handover (15 s after a drop, at once on leaving), 60 s seat grace with a
     secret token in sessionStorage, idle locks released after 10 s, VS joins refused after the start, rooms lost

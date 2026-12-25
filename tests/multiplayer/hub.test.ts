@@ -143,6 +143,9 @@ describe("hub", () => {
     const a = peer("a");
     h.open(a);
     h.message(a, JSON.stringify({ type: "create", name: "Solo" }));
+    const b = peer("b");
+    h.open(b);
+    h.message(b, JSON.stringify({ type: "join", code: last(a, "welcome")!.code, name: "Guest" }));
     h.message(a, JSON.stringify({ type: "settings", settings: { ...DEFAULT_SETTINGS, bands: ["starter"] } }));
     h.message(a, JSON.stringify({ type: "start" }));
     setNow(10_000);

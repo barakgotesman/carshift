@@ -29,6 +29,37 @@ export function PlayerBadge({ player, size = 32 }: PlayerBadgeProps) {
   );
 }
 
+/**
+ * A player's connection quality: three square signal bars plus the round trip in ms, so it never
+ * relies on colour alone. Good (up to 80 ms) lights three green bars, fair (up to 200 ms) two sun
+ * bars, slow one bar.
+ *
+ * @param props - The round trip in ms, if measured yet.
+ * @returns The badge, or nothing before the first measurement.
+ */
+export function PingBadge({ ms }: { ms: number | undefined }) {
+  const { t } = useI18n();
+  if (ms === undefined) return null;
+  const level = ms <= 80 ? 3 : ms <= 200 ? 2 : 1;
+  const lit = level === 3 ? "bg-transit" : level === 2 ? "bg-sun" : "bg-paper/70";
+  return (
+    <span
+      className="inline-flex shrink-0 items-end gap-1 text-[0.65rem] font-bold tabular-nums text-muted"
+      title={t("mp.ping", { ms })}
+      aria-label={t("mp.ping", { ms })}
+    >
+      <span aria-hidden="true" className="flex items-end gap-[2px]">
+        {[1, 2, 3].map((bar) => (
+          <span key={bar} className={`w-[3px] rounded-[1px] ${bar <= level ? lit : "bg-paper/15"}`} style={{ height: 3 + bar * 3 }} />
+        ))}
+      </span>
+      <span aria-hidden="true" dir="ltr">
+        {ms}
+      </span>
+    </span>
+  );
+}
+
 /** Props of {@link PlayerList}. */
 export interface PlayerListProps {
   players: readonly PublicPlayer[];

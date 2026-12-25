@@ -18,8 +18,10 @@ Owner choices (2026-12-25):
 - **Anyone can join with a typed nickname** (no account). The nickname lives only in the server's memory.
 - **Room settings by the host:** mode; hand-picked bundled levels or random ones (count, one or several
   difficulty bands, easiest first or mixed); VS hints per player 0-7 for the whole match; time limit none, 5, 10,
-  15 or 20 minutes. At most **8 players** per room, playlists of up to 10 levels.
-- **Co-op hints:** the room shares **7 hints**. A request opens a vote ("Dana wants to use a team hint. Do you
+  15 or 20 minutes. At most **8 players** per room, playlists of up to 10 levels. A match needs at least
+  **2 connected players** to start (the server refuses a solo start; the lobby says it is waiting).
+- **Co-op hints:** the host sets the team's shared stock, **0-7** (changed from a fixed 7 the same day, owner
+  request), using the same setting as VS hints. A request opens a vote ("Dana wants to use a team hint. Do you
   agree?") that passes with **more than half of the connected players within 20 seconds**; the asker counts as
   yes, silence as no. Restart uses the same vote.
 - **Personal hints, progress, stars, gold, achievements and the daily goal are never touched by multiplayer.**
@@ -33,6 +35,9 @@ Owner choices (2026-12-25):
 - The browser shows a move at once and falls back to the server's board once the server has answered it
   (action numbers `seq`/`ackSeq`). The server is the source of truth.
 - All messages are validated with Zod on both sides (`src/game/multiplayer/protocol.ts`).
+- **Ping:** every 5 s each browser times a keep-alive round trip and reports it with the next one; the server
+  shares it (rounded, only when it moves 15 ms or more) and the lobby shows it beside each name as signal bars
+  plus the number in ms.
 - Built with a Vite SSR build into `server-dist/index.js`; deployed by Railway from the GitHub repository
   (`railway.json`, health check `/health`). The site reads the server address from `VITE_MULTIPLAYER_URL`;
   without it the screen says multiplayer is not available.

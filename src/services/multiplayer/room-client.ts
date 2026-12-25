@@ -48,8 +48,8 @@ export interface RemoteDrag {
 
 /** Delay before each reconnect attempt, in ms; the last value repeats. */
 const BACKOFF_MS = [500, 1_000, 2_000, 4_000, 8_000];
-/** App-level ping, so idle proxies do not drop the socket. */
-const PING_MS = 20_000;
+/** App-level ping: keeps idle proxies from dropping the socket and measures the round trip shown as ping. */
+const PING_MS = 5_000;
 
 /** One connection to the multiplayer server. */
 export class RoomClient {
@@ -65,6 +65,10 @@ export class RoomClient {
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private disposed = false;
   private seq = 0;
+  /** When the last ping left, to time its pong. */
+  private pingSentAt: number | undefined;
+  /** Last measured round trip, reported with the next ping. */
+  private rtt: number | undefined;
 
   /**
    * @param url - WebSocket address of the server (`wss://…/ws`).
@@ -264,7 +268,8 @@ export class RoomClient {
       for (const text of this.queue) socket.send(text);
       this.queue = [];
       clearInterval(this.pingTimer);
-      this.pingTimer = setInterval(() => this.send({ type: "ping" }), PING_MS);
+      this.ping();
+      this.pingTimer = setInterval(() => this.ping(), PING_MS);
     });
     socket.addEventListener("message", (event) => {
       if (typeof event.data === "string") this.receive(event.data);
@@ -276,6 +281,13 @@ export class RoomClient {
       if (this.disposed) return;
       this.scheduleRetry();
     });
+  }
+
+  /** Sends a keep-alive with the last measured round trip, and times its answer. */
+  private ping(): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.pingSentAt = performance.now();
+    this.socket.send(JSON.stringify({ type: "ping", ...(this.rtt !== undefined ? { rtt: Math.round(this.rtt) } : {}) }));
   }
 
   /** Tries again after a growing pause. */
@@ -324,6 +336,10 @@ export class RoomClient {
         for (const listener of this.dragListeners) listener(message);
         return;
       case "pong":
+        if (this.pingSentAt !== undefined) {
+          this.rtt = performance.now() - this.pingSentAt;
+          this.pingSentAt = undefined;
+        }
         return;
     }
   }

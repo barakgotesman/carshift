@@ -12,9 +12,9 @@
 import { isObstacleId, isSolved, serializeState, type LevelDefinition, type Move } from "../engine";
 import { createSession, levelAtState, reduceSession, type SessionState } from "../../features/gameplay/session";
 import {
-  COOP_HINTS,
   DEFAULT_SETTINGS,
   MAX_PLAYERS,
+  MIN_PLAYERS,
   MAX_PLAYLIST,
   VOTE_SECONDS,
   cleanName,
@@ -98,6 +98,8 @@ interface PlayerRecord {
   finishMs?: number;
   hintsLeft: number;
   hint?: { move: Move; key: string };
+  /** Last round trip their browser reported, in ms. */
+  pingMs?: number;
 }
 
 /** The shared co-op board. */
@@ -303,6 +305,8 @@ export class Room {
   start(by: string, now: number): Outcome {
     if (by !== this.hostId) return fail("not-host");
     if (this.phase !== "lobby") return fail("match-started");
+    // A match needs company: at least two players who are here right now.
+    if (this.connectedIds().length < MIN_PLAYERS) return fail("need-players");
     const playlist = this.buildPlaylist();
     if (playlist.length === 0) return fail("bad-settings");
     this.playlist = playlist;
@@ -319,7 +323,8 @@ export class Room {
             session: createSession(first),
             levelStartedAt: this.startsAt,
             locks: new Map(),
-            hintsLeft: COOP_HINTS,
+            // The host chose the team's shared hint stock in the lobby.
+            hintsLeft: this.settings.hintsPerPlayer,
             results: [],
           }
         : undefined;
@@ -527,6 +532,23 @@ export class Room {
     return true;
   }
 
+  /**
+   * Stores the round trip a player's browser measured to the server.
+   *
+   * @param playerId - The player.
+   * @param rtt - Round trip in ms.
+   * @returns Whether the shown value changed enough to be worth sending to everyone.
+   */
+  setPing(playerId: string, rtt: number): boolean {
+    const player = this.find(playerId);
+    if (!player || player.left) return false;
+    const ms = Math.round(Math.min(9_999, Math.max(0, rtt)));
+    // Small wobble is not news: only a change of 15 ms or more is broadcast.
+    const changed = player.pingMs === undefined || Math.abs(player.pingMs - ms) >= 15;
+    if (changed) player.pingMs = ms;
+    return changed;
+  }
+
   // ----------------------------------------------------------------- time
 
   /**
@@ -633,6 +655,7 @@ export class Room {
       results: p.results,
       ...(p.finishMs !== undefined ? { finishMs: p.finishMs } : {}),
       hintsLeft: p.hintsLeft,
+      ...(p.pingMs !== undefined ? { pingMs: p.pingMs } : {}),
     }));
     const me = this.find(playerId);
     const snapshot: RoomSnapshot = {

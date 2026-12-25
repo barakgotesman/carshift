@@ -147,9 +147,13 @@ export class Hub {
    */
   private route(peer: Peer, message: ClientMessage, now: number): void {
     switch (message.type) {
-      case "ping":
+      case "ping": {
         this.send(peer, { type: "pong" });
+        const seat = peer.seat;
+        const room = seat ? this.rooms.get(seat.code) : undefined;
+        if (seat && room && message.rtt !== undefined && room.setPing(seat.playerId, message.rtt)) this.markDirty(seat.code);
         return;
+      }
       case "create":
         this.create(peer, message.name, now);
         return;

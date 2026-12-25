@@ -143,11 +143,23 @@ describe("seats and host", () => {
   });
 
   it("expires when empty or idle", () => {
-    const { room, ids } = roomWith("Host");
-    expect(room.isExpired(LOBBY_IDLE_MS - 1)).toBe(false);
-    expect(room.isExpired(LOBBY_IDLE_MS)).toBe(true);
+    const { room, ids } = roomWith("Host", "Guest");
+    // The last activity was the second join, at 1 ms.
+    expect(room.isExpired(LOBBY_IDLE_MS)).toBe(false);
+    expect(room.isExpired(LOBBY_IDLE_MS + 1)).toBe(true);
     room.leave(ids[0]!, 1);
+    expect(room.isExpired(2)).toBe(false);
+    room.leave(ids[1]!, 1);
     expect(room.isExpired(2)).toBe(true);
+  });
+
+  it("will not start a match with only one player here", () => {
+    const { room, ids } = roomWith("Host", "Guest");
+    room.updateSettings(ids[0]!, picked("vs"), 4);
+    room.disconnect(ids[1]!, 5);
+    expect(room.start(ids[0]!, 6)).toEqual({ ok: false, code: "need-players" });
+    room.resume(ids[1]!, "t2", 7);
+    expect(room.start(ids[0]!, 8)).toEqual({ ok: true });
   });
 });
 
@@ -164,7 +176,7 @@ describe("settings and playlist", () => {
   });
 
   it("draws a random playlist from the chosen bands, easiest first", () => {
-    const { room, ids } = roomWith("Host");
+    const { room, ids } = roomWith("Host", "Guest");
     room.updateSettings(ids[0]!, { ...DEFAULT_SETTINGS, bands: ["starter"], randomCount: 3, order: "easy-first" }, 1);
     room.start(ids[0]!, 1);
     const playlist = room.snapshot(ids[0]!, 1).playlist;
@@ -174,10 +186,10 @@ describe("settings and playlist", () => {
   });
 
   it("refuses VS newcomers once the match started, but co-op welcomes them", () => {
-    const vs = roomWith("Host");
+    const vs = roomWith("Host", "Guest");
     begin(vs.room, vs.ids[0]!, picked("vs"));
     expect(vs.room.join("Late", 1)).toEqual({ ok: false, code: "match-started" });
-    const coop = roomWith("Host");
+    const coop = roomWith("Host", "Guest");
     begin(coop.room, coop.ids[0]!, picked("coop"));
     expect(coop.room.join("Late", 1).ok).toBe(true);
   });
@@ -213,7 +225,7 @@ describe("VS", () => {
   });
 
   it("logs a retry and starts the level clock again", () => {
-    const { room, ids } = roomWith("Host");
+    const { room, ids } = roomWith("Host", "Guest");
     const t0 = begin(room, ids[0]!, picked("vs"));
     const move = solution(LEVELS[0]!)[0]!;
     room.act(ids[0]!, 1, { type: "move", move }, t0 + 1);
@@ -224,7 +236,7 @@ describe("VS", () => {
   });
 
   it("spends a match hint only when one is delivered, and never twice for one board", () => {
-    const { room, ids } = roomWith("Host");
+    const { room, ids } = roomWith("Host", "Guest");
     const t0 = begin(room, ids[0]!, picked("vs", { hintsPerPlayer: 1 }));
     expect(room.requestHint(ids[0]!, t0)).toEqual({ ok: true });
     // A second press while the first search runs starts nothing new.
@@ -241,7 +253,7 @@ describe("VS", () => {
   });
 
   it("ends on the time limit", () => {
-    const { room, ids } = roomWith("Host");
+    const { room, ids } = roomWith("Host", "Guest");
     const t0 = begin(room, ids[0]!, picked("vs", { timeLimitMin: 5 }));
     room.tick(t0 + 5 * 60_000);
     const snap = room.snapshot(ids[0]!, 0);
@@ -283,7 +295,7 @@ describe("co-op", () => {
 
   it("asks the room before a hint: majority passes, silence fails", () => {
     const { room, ids } = roomWith("A", "B", "C");
-    const t0 = begin(room, ids[0]!, picked("coop"));
+    const t0 = begin(room, ids[0]!, picked("coop", { hintsPerPlayer: 7 }));
     expect(room.requestHint(ids[0]!, t0)).toEqual({ ok: true });
     expect(room.requestHint(ids[1]!, t0)).toEqual({ ok: false, code: "vote-open" });
     const vote = room.snapshot(ids[0]!, 0).coop!.vote!;
