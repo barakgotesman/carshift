@@ -14,3 +14,4 @@ tmp-levels/
 # Local environment settings (Firebase project values for cloud save)
 .env.local
 .env.*.local
+server-dist
