@@ -278,6 +278,22 @@ describe("co-op", () => {
     expect(coop.locks).toEqual({});
   });
 
+  it("shares each player's selected car, and forgets it when they drop or the level changes", () => {
+    const { room, ids } = roomWith("A", "B");
+    const t0 = begin(room, ids[0]!, picked("coop"));
+    const [first, second] = LEVELS[0]!.vehicles;
+    expect(room.setFocus(ids[0]!, first!.id)).toBe(true);
+    expect(room.setFocus(ids[0]!, first!.id)).toBe(false);
+    expect(room.setFocus(ids[0]!, "no-such-car")).toBe(false);
+    // Holding a car is looking at it too.
+    room.grab(ids[1]!, second!.id, t0);
+    expect(room.snapshot(ids[0]!, 0).coop?.focus).toEqual({ [ids[0]!]: first!.id, [ids[1]!]: second!.id });
+    room.disconnect(ids[1]!, t0 + 1);
+    expect(room.snapshot(ids[0]!, 0).coop?.focus).toEqual({ [ids[0]!]: first!.id });
+    expect(room.setFocus(ids[0]!, null)).toBe(true);
+    expect(room.snapshot(ids[0]!, 0).coop?.focus).toEqual({});
+  });
+
   it("releases an idle lock and the locks of a player who drops", () => {
     const { room, ids } = roomWith("A", "B");
     const t0 = begin(room, ids[0]!, picked("coop"));

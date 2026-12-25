@@ -108,6 +108,8 @@ interface CoopRecord {
   session: SessionState;
   levelStartedAt: number;
   locks: Map<string, { playerId: string; at: number }>;
+  /** Selected car of each player (player id → vehicle id). */
+  focus: Map<string, string>;
   hintsLeft: number;
   hint?: { move: Move; key: string };
   vote?: { id: number; kind: "hint" | "restart"; by: string; yes: Set<string>; no: Set<string>; endsAt: number };
@@ -323,6 +325,7 @@ export class Room {
             session: createSession(first),
             levelStartedAt: this.startsAt,
             locks: new Map(),
+            focus: new Map(),
             // The host chose the team's shared hint stock in the lobby.
             hintsLeft: this.settings.hintsPerPlayer,
             results: [],
@@ -508,6 +511,8 @@ export class Room {
     // One car at a time per player: pressing another lets go of the first.
     this.releaseLocksOf(playerId);
     coop.locks.set(vehicleId, { playerId, at: now });
+    // Holding a car is also looking at it.
+    coop.focus.set(playerId, vehicleId);
     this.touch(now);
     return true;
   }
@@ -524,6 +529,24 @@ export class Room {
     const lock = this.coop?.locks.get(vehicleId);
     if (!lock || lock.playerId !== playerId) return false;
     lock.at = now;
+    return true;
+  }
+
+  /**
+   * Records which car a co-op player has selected, so the others can see where they are looking.
+   *
+   * @param playerId - The player.
+   * @param vehicleId - Their selected car, or `null` for none.
+   * @returns Whether it changed.
+   */
+  setFocus(playerId: string, vehicleId: string | null): boolean {
+    const coop = this.coop;
+    const player = this.find(playerId);
+    if (!coop || !player || player.left || this.phase !== "playing") return false;
+    if (vehicleId === null) return coop.focus.delete(playerId);
+    if (!this.levelAt(coop.levelIndex).vehicles.some((v) => v.id === vehicleId)) return false;
+    if (coop.focus.get(playerId) === vehicleId) return false;
+    coop.focus.set(playerId, vehicleId);
     return true;
   }
 
@@ -806,6 +829,8 @@ export class Room {
     const coop = this.coop!;
     delete coop.solvedAt;
     delete coop.hint;
+    // A new level has other cars: everyone's selection starts empty.
+    coop.focus.clear();
     coop.levelIndex += 1;
     if (coop.levelIndex >= this.playlist.length) {
       this.finish(now, null);
@@ -981,6 +1006,9 @@ export class Room {
   private releaseLocksOf(playerId: string): void {
     const locks = this.coop?.locks;
     if (!locks) return;
+    // A player who lets go of everything (dropped out or left) is no longer looking at a car either,
+    // unless they are about to grab another (grab sets the new focus right after).
+    this.coop?.focus.delete(playerId);
     for (const [vehicleId, lock] of locks) if (lock.playerId === playerId) locks.delete(vehicleId);
   }
 
@@ -1035,6 +1063,7 @@ export class Room {
       canUndo: coop.session.past.length > 0,
       canRedo: coop.session.future.length > 0,
       locks: Object.fromEntries([...coop.locks].map(([vehicleId, lock]) => [vehicleId, lock.playerId])),
+      focus: Object.fromEntries(coop.focus),
       hintsLeft: coop.hintsLeft,
       results: coop.results,
       ...(coop.hint ? { hint: coop.hint } : {}),

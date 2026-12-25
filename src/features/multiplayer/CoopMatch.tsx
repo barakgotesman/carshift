@@ -5,7 +5,7 @@ import type { PublicVote, RoomSnapshot } from "../../game/multiplayer/protocol";
 import { useI18n } from "../../hooks/useI18n";
 import { playSound } from "../../hooks/useSound";
 import type { RoomClient, RoomClientState } from "../../services/multiplayer/room-client";
-import type { GameBoardHandle } from "../gameplay/GameBoard";
+import type { GameBoardHandle, HoldInfo } from "../gameplay/GameBoard";
 import { FeedList } from "./FeedList";
 import { MatchBoard } from "./MatchBoard";
 import { CountdownOverlay, MatchHud } from "./MatchHud";
@@ -47,16 +47,39 @@ export function CoopMatch({ room, state, client }: CoopMatchProps) {
   const isHost = room.hostId === selfId;
   const locks = useMemo(() => coop?.locks ?? {}, [coop?.locks]);
 
-  // Cars the OTHER players hold, with their colour; the player's own held car is not ringed.
+  // Cars the OTHER players hold: their colour for the ring, their initial for the badge on the car.
+  // The player's own held car gets neither (they can see their own finger).
   const holds = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, HoldInfo>();
     for (const [vehicleId, playerId] of Object.entries(locks)) {
       if (playerId === selfId) continue;
       const holder = room.players.find((p) => p.id === playerId);
-      if (holder) map.set(vehicleId, playerColor(holder));
+      if (holder) {
+        map.set(vehicleId, {
+          color: playerColor(holder),
+          initial: [...holder.name][0]?.toLocaleUpperCase() ?? "?",
+          name: holder.name,
+        });
+      }
     }
     return map;
   }, [locks, selfId, room.players]);
+
+  // Where every OTHER player is: the car they hold or have selected, with their badge.
+  const markers = useMemo(() => {
+    const map = new Map<string, HoldInfo[]>();
+    const add = (vehicleId: string, playerId: string) => {
+      const player = room.players.find((p) => p.id === playerId);
+      if (!player || playerId === selfId || player.left) return;
+      const list = map.get(vehicleId) ?? [];
+      if (list.some((info) => info.name === player.name)) return;
+      list.push({ color: playerColor(player), initial: [...player.name][0]?.toLocaleUpperCase() ?? "?", name: player.name });
+      map.set(vehicleId, list);
+    };
+    for (const [vehicleId, playerId] of Object.entries(locks)) add(vehicleId, playerId);
+    for (const [playerId, vehicleId] of Object.entries(coop?.focus ?? {})) add(vehicleId, playerId);
+    return map;
+  }, [locks, coop?.focus, selfId, room.players]);
 
   // Show another player's drag only while the server still says that car is theirs.
   const locksRef = useRef(locks);
@@ -97,7 +120,9 @@ export function CoopMatch({ room, state, client }: CoopMatchProps) {
             onSolvedExit={() => undefined}
             coop={{
               holds,
+              markers,
               handleRef: boardRef,
+              onFocus: (vehicleId) => client.focus(vehicleId),
               onGrab: (vehicleId) => client.grab(vehicleId),
               onDragMove: (vehicleId, at) => {
                 // Throttled: a drag fires on every pointer move, the others only need a smooth sample.

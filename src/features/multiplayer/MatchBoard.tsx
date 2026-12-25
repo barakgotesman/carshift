@@ -32,7 +32,11 @@ export interface MatchBoardProps {
   /** Fired after the escape vehicle has driven off a solved board. */
   onSolvedExit(): void;
   /** Co-op extras: cars others hold, the lock calls and a handle for showing their live drags. */
-  coop?: Pick<GameBoardProps, "holds" | "onGrab" | "onDragMove" | "onRelease"> & { handleRef: RefObject<GameBoardHandle | null> };
+  coop?: Pick<GameBoardProps, "holds" | "markers" | "onGrab" | "onDragMove" | "onRelease"> & {
+    handleRef: RefObject<GameBoardHandle | null>;
+    /** Tells the others which car this player has selected. */
+    onFocus(vehicleId: string | null): void;
+  };
 }
 
 /**
@@ -59,6 +63,16 @@ export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove,
   const activeHint = hint && hint.key === serializeState(shown) ? hint.move : null;
   const selected = level.vehicles.find((v) => v.id === selectedId);
   const locked = disabled || solved;
+
+  /**
+   * Selects a car (or none) and, in co-op, shows the others which one.
+   *
+   * @param id - Vehicle id, or `null`.
+   */
+  const select = (id: string | null) => {
+    setSelectedId(id);
+    coop?.onFocus(id);
+  };
 
   /**
    * Names a vehicle for screen readers.
@@ -111,17 +125,17 @@ export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove,
       event.preventDefault();
       const ids = level.vehicles.map((v) => v.id);
       const next = ids[(ids.indexOf(selectedId ?? "") + 1) % ids.length];
-      setSelectedId(selectedId === null ? level.escapeVehicleId : (next ?? null));
+      select(selectedId === null ? level.escapeVehicleId : (next ?? null));
       return;
     }
     if (key === "Escape") {
-      setSelectedId(null);
+      select(null);
       return;
     }
     if (!key.startsWith("Arrow")) return;
     event.preventDefault();
     if (!selected) {
-      setSelectedId(level.escapeVehicleId);
+      select(level.escapeVehicleId);
       return;
     }
     const horizontal = selected.orientation === "horizontal";
@@ -162,7 +176,7 @@ export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove,
         paused={disabled}
         ariaLabel={t("game.boardLabel")}
         unavailableMessage={t("game.noWebgl")}
-        onSelect={(id) => setSelectedId(id)}
+        onSelect={select}
         onMove={handleMove}
         onBlocked={(id) => handleBlocked(id)}
         onExitComplete={() => {
@@ -171,6 +185,7 @@ export function MatchBoard({ level, serverState, ackSeq, hint, disabled, onMove,
         }}
         onKeyDown={handleKeyDown}
         holds={coop?.holds}
+        markers={coop?.markers}
         onGrab={coop?.onGrab}
         onDragMove={coop?.onDragMove}
         onRelease={coop?.onRelease}

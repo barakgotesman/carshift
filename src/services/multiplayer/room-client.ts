@@ -232,6 +232,15 @@ export class RoomClient {
   }
 
   /**
+   * Co-op: tells the others which car this player has selected.
+   *
+   * @param vehicleId - The selected car, or `null` for none.
+   */
+  focus(vehicleId: string | null): void {
+    this.send({ type: "focus", vehicleId });
+  }
+
+  /**
    * Co-op: lets go of a car.
    *
    * @param vehicleId - The car.

@@ -32,6 +32,16 @@ export interface GameBoardHandle {
   showRemoteDrag(vehicleId: string, axisPosition: number): void;
 }
 
+/** Co-op: who holds a car, for its ring and its badge. */
+export interface HoldInfo {
+  /** The holder's colour (`#rrggbb`). */
+  color: string;
+  /** One character for the badge (their initial). */
+  initial: string;
+  /** Their nickname, for the badge's tooltip. */
+  name: string;
+}
+
 /** Props of {@link GameBoard}. */
 export interface GameBoardProps {
   level: LevelDefinition;
@@ -59,8 +69,13 @@ export interface GameBoardProps {
   onExitComplete(): void;
   onKeyDown(event: KeyboardEvent<HTMLDivElement>): void;
   handleRef?: Ref<GameBoardHandle>;
-  /** Co-op: vehicles other players hold right now (vehicle id → holder colour). They cannot be dragged here. */
-  holds?: ReadonlyMap<string, string>;
+  /** Co-op: vehicles other players hold right now. They cannot be dragged here, and wear the holder's ring and badge. */
+  holds?: ReadonlyMap<string, HoldInfo>;
+  /**
+   * Co-op: every other player looking at or holding each car (vehicle id → players). Each gets a small
+   * badge with their initial pinned to the car's corner, so players see where the others are.
+   */
+  markers?: ReadonlyMap<string, readonly HoldInfo[]>;
   /** Co-op: a press on a vehicle asks for its lock. */
   onGrab?(vehicleId: string): void;
   /** Co-op: where the held vehicle is being dragged (row or column along its lane, fractional). */
@@ -106,6 +121,8 @@ export function GameBoard(props: GameBoardProps) {
   // Latest props for long-lived pointer callbacks (avoids re-creating the renderer).
   const live = useRef(props);
   const [failed, setFailed] = useState(false);
+  // Co-op: where other players are dragging their held cars right now (fractional lane position).
+  const [remoteDrags, setRemoteDrags] = useState<Record<string, number>>({});
 
   useEffect(() => {
     live.current = props;
@@ -115,7 +132,11 @@ export function GameBoard(props: GameBoardProps) {
     handleRef,
     () => ({
       nudge: (vehicleId, direction) => runtime.current?.renderer.nudge(vehicleId, direction),
-      showRemoteDrag: (vehicleId, axisPosition) => runtime.current?.renderer.setDragPosition(vehicleId, axisPosition),
+      showRemoteDrag: (vehicleId, axisPosition) => {
+        runtime.current?.renderer.setDragPosition(vehicleId, axisPosition);
+        // The holder's badge follows the car while they drag it.
+        setRemoteDrags((current) => ({ ...current, [vehicleId]: axisPosition }));
+      },
     }),
     [],
   );
@@ -233,16 +254,23 @@ export function GameBoard(props: GameBoardProps) {
   // Co-op: ring the cars other players hold. When a car is let go without a move, its drawn position
   // may still be mid-drag, so the board goes back to the engine positions.
   const holds = props.holds;
-  const heldBefore = useRef<ReadonlyMap<string, string> | undefined>(undefined);
+  const heldBefore = useRef<ReadonlyMap<string, HoldInfo> | undefined>(undefined);
   useEffect(() => {
     const board = runtime.current;
     if (!board) return;
-    board.renderer.setHolds(holds ?? new Map());
+    board.renderer.setHolds(new Map([...(holds ?? new Map<string, HoldInfo>())].map(([id, hold]) => [id, hold.color])));
     const released = [...(heldBefore.current?.keys() ?? [])].some((id) => !holds?.has(id));
     if (released) void board.renderer.sync(live.current.state.positions, true);
     heldBefore.current = holds;
     // A new level builds a new renderer, which starts without rings: draw them again.
   }, [holds, level]);
+
+  // A live drag ends with a move or a release: the badge then sits on the engine cell again.
+  useEffect(() => {
+    // Clearing a mirror of the remote drags when the authoritative positions or locks change.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRemoteDrags({});
+  }, [holds, state.positions]);
 
   useEffect(() => {
     runtime.current?.renderer.setReducedMotion(reducedMotion);
@@ -287,6 +315,37 @@ export function GameBoard(props: GameBoardProps) {
         }}
       >
         <div ref={hostRef} className="absolute inset-0" />
+        {/* Co-op: a badge with each other player's initial pinned to the car they are looking at or holding. */}
+        {props.markers && props.markers.size > 0 && !failed
+          ? [...props.markers].flatMap(([vehicleId, players]) => players.map((hold, index) => {
+              const vehicle = level.vehicles.find((v) => v.id === vehicleId);
+              const position = state.positions[vehicleId];
+              if (!vehicle || !position) return null;
+              const drag = remoteDrags[vehicleId];
+              const row = vehicle.orientation === "vertical" && drag !== undefined ? drag : position.row;
+              const col = vehicle.orientation === "horizontal" && drag !== undefined ? drag : position.col;
+              // Board cells map onto the container as (padding + cell) / (cells + 2 * padding).
+              return (
+                <span
+                  key={`${vehicleId}:${hold.name}`}
+                  title={hold.name}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display font-black text-night shadow-[0_2px_4px_rgb(0_0_0/0.45)] outline outline-2 outline-night"
+                  style={{
+                    // Two players on one car: their badges sit side by side along its top edge.
+                    left: `${((BOARD_PADDING + col + 0.12 + index * 0.4) / cols) * 100}%`,
+                    top: `${((BOARD_PADDING + row + 0.12) / rows) * 100}%`,
+                    width: `${(0.46 / cols) * 100}%`,
+                    aspectRatio: "1",
+                    fontSize: `calc(${(0.26 / cols) * 100}cqw)`,
+                    background: hold.color,
+                  }}
+                >
+                  {hold.initial}
+                </span>
+              );
+            }))
+          : null}
         {failed ? (
           <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center font-semibold">
             {props.unavailableMessage}

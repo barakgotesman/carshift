@@ -132,6 +132,8 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("grab"), vehicleId }),
   z.object({ type: z.literal("drag"), vehicleId, at: z.number().min(-4).max(24) }),
   z.object({ type: z.literal("release"), vehicleId }),
+  /** Co-op: the car this player has selected (null = none), shown to the others as their focus. */
+  z.object({ type: z.literal("focus"), vehicleId: vehicleId.nullable() }),
   /** Keep-alive; `rtt` is this browser's last measured round trip to the server, shown as the player's ping. */
   z.object({ type: z.literal("ping"), rtt: z.number().min(0).max(60_000).optional() }),
 ]);
@@ -234,6 +236,8 @@ export interface CoopView {
   canRedo: boolean;
   /** Who holds which vehicle (vehicle id → player id). */
   locks: Record<string, string>;
+  /** Which car each player has selected (player id → vehicle id), shown to the others. */
+  focus: Record<string, string>;
   hintsLeft: number;
   hint?: { move: Move; key: string };
   vote?: PublicVote;
@@ -328,6 +332,7 @@ const snapshotSchema = z.object({
       canUndo: z.boolean(),
       canRedo: z.boolean(),
       locks: z.record(z.string(), z.string()),
+      focus: z.record(z.string(), z.string()),
       hintsLeft: z.number().int(),
       hint: hintSchema.optional(),
       vote: z

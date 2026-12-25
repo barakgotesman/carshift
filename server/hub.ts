@@ -232,6 +232,10 @@ export class Hub {
       case "release":
         if (!room.release(playerId, message.vehicleId)) return;
         break;
+      case "focus":
+        // Only a real change is worth a snapshot to everyone.
+        if (!room.setFocus(playerId, message.vehicleId)) return;
+        break;
     }
     this.runJobs(code, room);
     this.markDirty(code);
