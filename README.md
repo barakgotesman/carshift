@@ -23,6 +23,9 @@ npx playwright install chromium   # once, to download the test browser
 npm run test:e2e    # Playwright browser tests (builds and serves the app itself)
 python tools/audio/generate_sounds.py   # regenerate public/audio (developers only)
 npm run assets      # re-render the PNG/ICO brand assets from the SVGs (needs Chrome)
+npm run dev:server   # build and run the Play together server on :8787 (multiplayer)
+npm run build:server # build the multiplayer server into server-dist/ (Railway runs this)
+npm run start:server # run the built multiplayer server
 ```
 
 ## Structure
@@ -49,6 +52,17 @@ firebase deploy --only firestore   # deploys firestore.rules (needs the Firebase
 ```
 
 Without those settings the Cloud save panel in Settings says it is unavailable and no Firebase code runs. For production, set the same variables in the Vercel project's Production environment and redeploy. The Google sign-in provider and the authorized domains are turned on in the Firebase console. Full guide, merge rules, limits and troubleshooting: `docs/cloud-sync.md`; decision record: `docs/decisions/0003-optional-cloud-save.md`.
+
+## Play together (multiplayer)
+
+Friends play in a room of up to 8 with a typed nickname (no account): a **race** through the same playlist on their own boards with a live progress panel, or **together** on one shared board where a held car is locked for the others and hints and restarts go to a vote. A small Node WebSocket server (`server/`, hosted on Railway) runs the rooms in memory only, using the same engine, solver and room rules (`src/game/multiplayer`) as the browser. Multiplayer never changes personal progress or hints.
+
+```bash
+npm run dev:server                                         # server on :8787
+VITE_MULTIPLAYER_URL=ws://localhost:8787/ws npm run dev    # the game, pointed at it (two tabs = two players)
+```
+
+Production: set `VITE_MULTIPLAYER_URL=wss://<railway domain>/ws` in Vercel and `ALLOWED_ORIGINS` on Railway. Guide: `docs/multiplayer.md`; decision record: `docs/decisions/0012-multiplayer.md`.
 
 ## Install as an app (phones)
 

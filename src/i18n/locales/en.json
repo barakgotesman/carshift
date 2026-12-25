@@ -803,5 +803,7 @@
   "mp.error.too-many-rooms": "You already have several rooms open.",
   "mp.error.server-busy": "The server is full right now. Try again soon.",
   "mp.error.no-hints": "No hints left in this match.",
-  "mp.error.vote-open": "A vote is already open."
+  "mp.error.vote-open": "A vote is already open.",
+  "privacy.togetherTitle": "Playing together",
+  "privacy.together": "A Play together room runs on the CarShift game server. It needs no account: the other players see only the nickname you type. The server keeps the nickname, the room and the moves in memory only while the room is open, and forgets them when it closes; nothing is written to a database or a log. To limit abuse it counts connections per network address, also in memory only. Matches never change your own progress, stars or hints."
 }

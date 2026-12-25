@@ -94,6 +94,10 @@ listed in the server setting `ADMIN_UIDS`, and has one write: setting a player's
 `docs/decisions/0006-admin-panel.md`. Do not add any other backend, hosted API, or server-side
 dependency without asking.
 
+**Exception (owner decision, 2026-12-25):** "Play together" (section 30) runs a small Node WebSocket
+server (`server/`, package `ws`) hosted on Railway. It keeps rooms in memory only (no database, no
+logs about players) and imports the shared pure game modules. See `docs/decisions/0012-multiplayer.md`.
+
 ### Three.js visual direction
 
 Three.js is a rendering technology, not a requirement to make the game
@@ -1422,8 +1426,9 @@ When working in this repository:
 13. Respect mobile-first, RTL, accessibility, and reduced-motion
     requirements.
 14. Do not add a backend, database, authentication, or remote service
-    beyond the optional Firebase cloud save (section 28) and the friend-hint
-    functions (section 7). Ask before adding anything else.
+    beyond the optional Firebase cloud save (section 28), the friend-hint
+    functions (section 7), the admin function, and the Play together server
+    on Railway (section 30). Ask before adding anything else.
 15. Do not add dependencies without a clear reason; explain meaningful
     additions.
 16. Do not copy proprietary game levels, assets, branding, or UI.
@@ -1801,3 +1806,48 @@ Owner decisions 2026-12-10. Decision record: `docs/decisions/0005-achievements-a
     `isLevelUnlocked` (`src/game/progression/unlock.ts`) now returns true for any known level; `frontierIndex`
     remains for the admin page and the level list's "up to" number. The locked-card and locked-notice UI is
     still in place but never shows.
+
+
+------------------------------------------------------------------------
+
+## 30. Play together (multiplayer)
+
+Owner decision 2026-12-25. Decision record: `docs/decisions/0012-multiplayer.md`. How to run it:
+`docs/multiplayer.md`.
+
+### Rules
+
+-   **Two modes.** Race (VS): same playlist, own boards, live race panel and feed. Together (co-op): one shared
+    board; a held car is locked to its holder (ringed in their colour, live drag shown); undo/redo free; restart
+    and hints by vote.
+-   **No account.** Players type a nickname. The server keeps nicknames, rooms and network addresses in memory
+    only and logs nothing about players. Never add a database, analytics or player logging to it without asking.
+-   **Never touches personal data.** Multiplayer must not change personal progress, stars, gold, achievements,
+    the daily goal or personal hints. VS hints (0-7 per player, host's choice) and co-op hints (7 shared, majority
+    of connected players within 20 s, silence = no) are match-only.
+-   **One set of rules.** The server imports the pure room rules (`src/game/multiplayer/room-core.ts`), the
+    engine, `reduceSession` and the solver. Never give the server its own move logic. Room rules stay pure (clock
+    and ids injected) and are changed only with tests (`tests/multiplayer`).
+-   **Server is the source of truth.** The browser shows a move at once, then adopts the server's board once the
+    server has answered that action (`seq`/`ackSeq`). Every message is validated with Zod on both sides.
+-   **Limits:** 8 players, 10-level playlists, 8 KB messages, rate limit per connection, 5 rooms and 24
+    connections per address, 500 rooms, allowed origins only (`ALLOWED_ORIGINS`).
+-   **Edge cases** (table in the ADR): host handover (15 s after a drop, at once on leaving), 60 s seat grace with a
+    secret token in sessionStorage, idle locks released after 10 s, VS joins refused after the start, rooms lost
+    on a server restart (players are told).
+
+### Where things are
+
+-   Shared: `src/game/multiplayer/{protocol,room-core,standings}.ts`.
+-   Server: `server/{index,hub,limits}.ts`, built by `vite.server.config.ts` into `server-dist/` (git-ignored),
+    typechecked by `tsconfig.server.json`, deployed with `railway.json`.
+-   Browser: `src/services/multiplayer/room-client.ts`, `src/storage/multiplayer-seat-repository.ts`
+    (`carshift.mp-seat`, `carshift.mp-name`), `src/features/multiplayer/*` (route `/together/:code?`).
+-   Board: optional co-op props on `GameBoard` (`holds`, `onGrab`, `onDragMove`, `onRelease`,
+    `showRemoteDrag`) and `BoardRenderer.setHolds`.
+
+### Setup
+
+-   Railway service from the GitHub repo (`railway.json`), variable `ALLOWED_ORIGINS`. Vercel Production variable
+    `VITE_MULTIPLAYER_URL=wss://<railway domain>/ws` (public, add with `--no-sensitive`, then redeploy).
+-   Local: `npm run dev:server` and `VITE_MULTIPLAYER_URL=ws://localhost:8787/ws npm run dev`.

@@ -534,8 +534,9 @@ describe("PrivacyPage", () => {
       </Basics>,
     );
     expect(screen.getByRole("heading", { level: 1, name: en["privacy.title"] })).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(8);
     expect(screen.getByText(en["privacy.account"])).toBeInTheDocument();
+    expect(screen.getByText(en["privacy.together"])).toBeInTheDocument();
     unmount();
     settingsRepository.save({ ...DEFAULT_SETTINGS, language: "he" });
     render(
