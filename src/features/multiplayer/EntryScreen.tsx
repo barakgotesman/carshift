@@ -4,6 +4,7 @@ import { CODE_ALPHABET, CODE_LENGTH, MAX_NAME_LENGTH, cleanName } from "../../ga
 import { useI18n } from "../../hooks/useI18n";
 import { playSound } from "../../hooks/useSound";
 import { multiplayerSeatRepository } from "../../storage/multiplayer-seat-repository";
+import { PlayerBadge } from "./PlayerList";
 
 /** Props of {@link EntryScreen}. */
 export interface EntryScreenProps {
@@ -29,17 +30,21 @@ function cleanCode(raw: string): string {
 }
 
 /**
- * First "Play together" screen: a nickname, then either a new room or a friend's room code.
+ * First "Play together" screen. The nickname comes first (with a live preview of the badge the room
+ * will see), then the two ways in: start a new room (the one orange key) or join with a friend's
+ * code (field and key on one row). An invite link turns the screen around: joining that room is the
+ * main action and starting a room becomes a quiet link.
  *
  * @param props - See {@link EntryScreenProps}.
- * @returns The entry form.
+ * @returns The entry screen.
  */
 export function EntryScreen({ initialCode = "", busy, notice, onCreate, onJoin }: EntryScreenProps) {
   const { t } = useI18n();
   const [name, setName] = useState(() => multiplayerSeatRepository.loadName());
-  const [code, setCode] = useState(() => cleanCode(initialCode));
+  const invitedCode = cleanCode(initialCode).length === CODE_LENGTH ? cleanCode(initialCode) : "";
+  const [code, setCode] = useState(invitedCode);
   const clean = cleanName(name);
-  const invited = cleanCode(initialCode).length === CODE_LENGTH;
+  const codeReady = code.length === CODE_LENGTH;
 
   /** Remembers the name for next time and runs the chosen action. */
   const withName = (run: (name: string) => void) => {
@@ -49,43 +54,76 @@ export function EntryScreen({ initialCode = "", busy, notice, onCreate, onJoin }
     run(clean);
   };
 
+  const nameField = (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="mp-name" className="text-xs font-bold uppercase tracking-wider text-muted">
+        {t("mp.nameLabel")}
+      </label>
+      <div className="flex items-center gap-3">
+        {/* Live preview of the badge the others will see (the room picks the real colour). */}
+        <span title={t("mp.namePreview")} className="shrink-0">
+          <PlayerBadge player={{ name: clean || "?", color: 0 }} size={44} />
+        </span>
+        <input
+          id="mp-name"
+          value={name}
+          maxLength={MAX_NAME_LENGTH + 8}
+          autoComplete="nickname"
+          placeholder={t("mp.namePlaceholder")}
+          enterKeyHint="done"
+          onChange={(event) => setName(event.target.value)}
+          className="well min-h-12 w-full min-w-0 px-3 text-lg font-bold text-paper outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-sun"
+        />
+      </div>
+      <p className="text-xs text-muted">{t("mp.nameNote")}</p>
+    </div>
+  );
+
   const joinForm = (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (code.length === CODE_LENGTH) withName((n) => onJoin(code, n));
+        if (codeReady) withName((n) => onJoin(code, n));
       }}
     >
-      <h2 className="font-display text-lg font-black uppercase">{t("mp.joinTitle")}</h2>
-      <label className="flex flex-col gap-1 text-sm font-bold">
+      <label htmlFor="mp-code" className="text-xs font-bold uppercase tracking-wider text-muted">
         {t("mp.codeLabel")}
+      </label>
+      <div className="flex items-stretch gap-2">
         <input
+          id="mp-code"
           value={code}
           dir="ltr"
           inputMode="text"
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
+          enterKeyHint="go"
+          placeholder="ABC234"
           maxLength={CODE_LENGTH + 4}
+          aria-describedby="mp-code-note"
           onChange={(event) => setCode(cleanCode(event.target.value))}
-          className="min-h-12 w-full rounded-md border border-current/20 bg-transparent px-3 text-center font-display text-2xl font-black tracking-[0.3em] text-current"
+          className="well min-h-14 w-full min-w-0 px-3 text-center font-display text-2xl font-black uppercase tracking-[0.28em] text-sun outline-none placeholder:text-paper/20 focus-visible:ring-2 focus-visible:ring-sun"
         />
-      </label>
-      <PlateKey type="submit" tone={invited ? "orange" : "blue"} size={invited ? "lg" : "md"} icon="go" disabled={busy || !clean || code.length !== CODE_LENGTH}>
-        {t("mp.join")}
-      </PlateKey>
+        <PlateKey type="submit" tone="blue" icon="go" disabled={busy || !clean || !codeReady} className="shrink-0">
+          {t("mp.join")}
+        </PlateKey>
+      </div>
+      <p id="mp-code-note" className="text-xs text-muted">
+        {t("mp.joinNote")}
+      </p>
     </form>
   );
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="plate plate-night bolts flex flex-col gap-3 p-5">
-        <h1 className="font-display text-3xl font-black uppercase" style={{ fontStretch: "122%" }}>
+      <header className="flex flex-col gap-1">
+        <h1 className="font-display text-3xl font-black uppercase leading-none" style={{ fontStretch: "122%" }}>
           {t("mp.title")}
         </h1>
-        <p className="text-muted">{t("mp.intro")}</p>
-      </section>
+        <p className="text-sm text-muted">{t("mp.entryIntro")}</p>
+      </header>
 
       {notice ? (
         <p role="alert" className="well px-4 py-3 text-sm font-semibold">
@@ -93,34 +131,53 @@ export function EntryScreen({ initialCode = "", busy, notice, onCreate, onJoin }
         </p>
       ) : null}
 
-      <section className="plate plate-night flex flex-col gap-5 p-5">
-        <label className="flex flex-col gap-1 text-sm font-bold">
-          {t("mp.nameLabel")}
-          <input
-            value={name}
-            maxLength={MAX_NAME_LENGTH + 8}
-            autoComplete="nickname"
-            onChange={(event) => setName(event.target.value)}
-            className="min-h-12 w-full rounded-md border border-current/20 bg-transparent px-3 text-lg text-current"
-          />
-          <span className="text-xs font-normal text-muted">{t("mp.nameNote")}</span>
-        </label>
+      {invitedCode ? (
+        <section className="plate plate-night bolts flex flex-col gap-5 p-5">
+          <div className="flex flex-col items-center gap-1 text-center">
+            <h2 className="text-sm font-bold text-muted">{t("mp.invited")}</h2>
+            <span dir="ltr" className="font-display text-4xl font-black tracking-[0.28em] text-sun">
+              {invitedCode}
+            </span>
+          </div>
+          {nameField}
+          <PlateKey
+            tone="orange"
+            size="lg"
+            icon="go"
+            disabled={busy || !clean}
+            onClick={() => withName((n) => onJoin(invitedCode, n))}
+          >
+            {t("mp.join")}
+          </PlateKey>
+          <button
+            type="button"
+            disabled={busy || !clean}
+            onClick={() => withName(onCreate)}
+            className="min-h-11 self-center text-sm font-semibold text-muted underline underline-offset-4 hover:text-paper disabled:opacity-50"
+          >
+            {t("mp.createInstead")}
+          </button>
+        </section>
+      ) : (
+        <section className="plate plate-night bolts flex flex-col gap-5 p-5">
+          {nameField}
+          <div className="flex flex-col gap-2">
+            <PlateKey tone="orange" size="lg" icon="plus" disabled={busy || !clean} onClick={() => withName(onCreate)}>
+              {t("mp.create")}
+            </PlateKey>
+            <p className="text-center text-xs text-muted">{t("mp.newRoomNote")}</p>
+          </div>
+          {/* A rule with the word in the gap: the two ways in are alternatives. */}
+          <div aria-hidden="true" className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted">
+            <span className="h-px flex-1 bg-paper/15" />
+            {t("mp.or")}
+            <span className="h-px flex-1 bg-paper/15" />
+          </div>
+          {joinForm}
+        </section>
+      )}
 
-        {/* An invite link puts joining first; otherwise creating a room is the main action. */}
-        {invited ? joinForm : null}
-        <PlateKey
-          tone={invited ? "paper" : "orange"}
-          size={invited ? "md" : "lg"}
-          icon="plus"
-          disabled={busy || !clean}
-          onClick={() => withName(onCreate)}
-        >
-          {t("mp.create")}
-        </PlateKey>
-        {invited ? null : joinForm}
-      </section>
-
-      <p className="text-sm text-muted">{t("mp.notPersonal")}</p>
+      <p className="text-xs text-muted">{t("mp.notPersonal")}</p>
     </div>
   );
 }
