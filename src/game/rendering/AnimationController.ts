@@ -30,6 +30,16 @@ export class AnimationController {
   }
 
   /**
+   * Tells whether a visual value is being tweened right now.
+   *
+   * @param target - The animated object (a position, scale or squash factors).
+   * @returns `true` while a tween moves it.
+   */
+  isAnimating(target: object): boolean {
+    return gsap.isTweening(target);
+  }
+
+  /**
    * Slides a position to a destination cell with an ease-out curve.
    *
    * @param position - Mutable visual position to animate.

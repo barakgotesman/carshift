@@ -179,6 +179,14 @@ export class BoardRenderer {
       visual.mesh.root.visible = true;
       visual.mesh.root.position.z = Z_VEHICLE;
       const instant = reset && visual.def.id === this.level.escapeVehicleId;
+      // Already drawn exactly where the engine says (and not mid-drag): nothing to animate. Without this,
+      // every unchanged car replayed the landing squash whenever new positions arrived, so a board
+      // visibly twitched on each update (in multiplayer, on every other player's move too).
+      const settled = visual.pos.row === target.row && visual.pos.col === target.col && !this.animation.isAnimating(visual.pos);
+      if (settled && !instant) {
+        visual.mesh.root.position.z = Z_VEHICLE;
+        continue;
+      }
       if (instant || !animate) {
         this.animation.kill(visual.pos);
         visual.pos.row = target.row;
