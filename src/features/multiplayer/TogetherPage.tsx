@@ -41,8 +41,10 @@ export function TogetherPage() {
     );
   }
   if (!client || !state) return <p className="py-10">{t("mp.connecting")}</p>;
+  // A match puts the board beside a side column on wide screens, so it gets more room than the forms.
+  const playing = state.room?.phase === "countdown" || state.room?.phase === "playing";
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 py-3">
+    <div className={`mx-auto flex w-full flex-col gap-4 py-3 ${playing ? "max-w-5xl" : "max-w-xl"}`}>
       <ConnectionBanner status={state.status} />
       <RoomView client={client} state={state} routeCode={routeCode} />
     </div>
