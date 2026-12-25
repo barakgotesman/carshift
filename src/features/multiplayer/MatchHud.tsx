@@ -32,9 +32,10 @@ export function MatchHud({ room, now, levelIndex, moves }: MatchHudProps) {
     <div className="plate plate-night flex items-center justify-between gap-2 px-3 py-2.5">
       <div className="flex flex-col items-center gap-1">
         <span className="text-xs font-bold uppercase tracking-wider text-muted">{t("hud.level")}</span>
-        <span className="well flex items-center gap-1 px-2 py-1" aria-label={t("mp.levelOf", { n, total })}>
+        {/* "n/total" is a number pair: kept left-to-right as a whole, or Hebrew would flip it to "/total n". */}
+        <span dir="ltr" className="well flex items-center gap-1 px-2 py-1" aria-label={t("mp.levelOf", { n, total })}>
           <SegmentDisplay value={n} digits={2} tone="paper" height={22} />
-          <span aria-hidden="true" dir="ltr" className="text-sm font-bold text-muted">
+          <span aria-hidden="true" className="text-sm font-bold text-muted">
             /{total}
           </span>
         </span>
