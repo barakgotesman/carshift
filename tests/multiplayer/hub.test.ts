@@ -138,6 +138,24 @@ describe("hub", () => {
     await settle();
   });
 
+  it("lets only the host close the room, and sends everyone out", async () => {
+    const { hub: h } = hub();
+    const a = peer("a");
+    const b = peer("b");
+    h.open(a);
+    h.open(b);
+    h.message(a, JSON.stringify({ type: "create", name: "Host" }));
+    h.message(b, JSON.stringify({ type: "join", code: last(a, "welcome")!.code, name: "Guest" }));
+    h.message(b, JSON.stringify({ type: "close" }));
+    expect(last(b, "error")?.code).toBe("not-host");
+    expect(h.roomCount).toBe(1);
+    h.message(a, JSON.stringify({ type: "close" }));
+    expect(last(a, "closed")?.reason).toBe("host-closed");
+    expect(last(b, "closed")?.reason).toBe("host-closed");
+    expect(h.roomCount).toBe(0);
+    await settle();
+  });
+
   it("solves a VS hint on the server and shows it to that player only", async () => {
     const { hub: h, setNow } = hub();
     const a = peer("a");

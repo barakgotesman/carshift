@@ -119,6 +119,8 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("kick"), playerId: z.string().min(1).max(32) }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("end") }),
+  /** Host only: closes the room for everyone (guests are sent out). */
+  z.object({ type: z.literal("close") }),
   z.object({ type: z.literal("again") }),
   /** `seq` numbers every board action, so the client knows when the server has caught up. */
   z.object({ type: z.literal("move"), seq: z.number().int().min(0), move: moveSchema }),
@@ -271,7 +273,7 @@ export type ServerMessage =
   | { type: "room"; room: RoomSnapshot }
   | { type: "error"; code: ErrorCode }
   /** The player is no longer in the room (they left, were removed, or the room closed). */
-  | { type: "closed"; reason: "left" | "removed" | "expired" | "shutdown" }
+  | { type: "closed"; reason: "left" | "removed" | "expired" | "shutdown" | "host-closed" }
   /** Another co-op player's live drag, relayed straight through (not stored). */
   | { type: "drag"; playerId: string; vehicleId: string; at: number }
   | { type: "pong" };
@@ -349,7 +351,7 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("welcome"), code: z.string(), playerId: z.string(), token: z.string() }),
   z.object({ type: z.literal("room"), room: snapshotSchema }),
   z.object({ type: z.literal("error"), code: z.string() }),
-  z.object({ type: z.literal("closed"), reason: z.enum(["left", "removed", "expired", "shutdown"]) }),
+  z.object({ type: z.literal("closed"), reason: z.enum(["left", "removed", "expired", "shutdown", "host-closed"]) }),
   z.object({ type: z.literal("drag"), playerId: z.string(), vehicleId: z.string(), at: z.number() }),
   z.object({ type: z.literal("pong") }),
 ]);

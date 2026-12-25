@@ -347,6 +347,16 @@ export class Room {
   }
 
   /**
+   * Tells whether a player may close the room for everyone (only the host may).
+   *
+   * @param by - Who asks.
+   * @returns The outcome; the server then sends everyone out and forgets the room.
+   */
+  close(by: string): Outcome {
+    return by === this.hostId ? OK : fail("not-host");
+  }
+
+  /**
    * Takes everyone back to the lobby after a match (host only). Players who left are dropped.
    *
    * @param by - Who asks.

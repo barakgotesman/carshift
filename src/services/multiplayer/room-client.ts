@@ -20,7 +20,7 @@ import { multiplayerSeatRepository } from "../../storage/multiplayer-seat-reposi
 export type ConnectionStatus = "connecting" | "open" | "reconnecting" | "offline";
 
 /** Why the player is no longer in a room. */
-export type ClosedReason = "left" | "removed" | "expired" | "shutdown";
+export type ClosedReason = "left" | "removed" | "expired" | "shutdown" | "host-closed" | "you-closed";
 
 /** Everything the screens need from the connection. */
 export interface RoomClientState {
@@ -65,6 +65,8 @@ export class RoomClient {
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private disposed = false;
   private seq = 0;
+  /** This player (the host) asked to close the room. */
+  private closing = false;
   /** When the last ping left, to time its pong. */
   private pingSentAt: number | undefined;
   /** Last measured round trip, reported with the next ping. */
@@ -133,6 +135,12 @@ export class RoomClient {
   join(code: string, name: string): void {
     this.update({ error: undefined, closed: undefined });
     this.send({ type: "join", code, name });
+  }
+
+  /** Host: closes the room for everyone. The guests are told the host closed it. */
+  close(): void {
+    this.closing = true;
+    this.send({ type: "close" });
   }
 
   /** Leaves the room for good. */
@@ -334,7 +342,9 @@ export class RoomClient {
       case "closed":
         multiplayerSeatRepository.clearSeat();
         multiplayerSeatRepository.clearInvite();
-        this.update({ room: undefined, playerId: undefined, closed: message.reason });
+        // The host who closed the room is told it in their own words, not as if someone else did.
+        this.update({ room: undefined, playerId: undefined, closed: this.closing && message.reason === "host-closed" ? "you-closed" : message.reason });
+        this.closing = false;
         return;
       case "drag":
         for (const listener of this.dragListeners) listener(message);

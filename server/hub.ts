@@ -194,6 +194,13 @@ export class Hub {
       case "end":
         this.answer(peer, room.end(playerId, now));
         break;
+      case "close": {
+        // The host closes the room: everyone, the host included, is sent out and the room is forgotten.
+        const outcome = room.close(playerId);
+        if (outcome.ok) this.closeRoom(code, "host-closed");
+        else this.answer(peer, outcome);
+        return;
+      }
       case "again":
         this.answer(peer, room.again(playerId, now));
         break;
@@ -435,7 +442,7 @@ export class Hub {
    * @param code - Room code.
    * @param reason - Why it closed.
    */
-  private closeRoom(code: string, reason: "expired" | "shutdown"): void {
+  private closeRoom(code: string, reason: "expired" | "shutdown" | "host-closed"): void {
     for (const peer of this.peers.get(code)?.values() ?? []) {
       delete peer.seat;
       this.send(peer, { type: "closed", reason });

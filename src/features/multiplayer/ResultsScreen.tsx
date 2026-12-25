@@ -8,6 +8,7 @@ import type { RoomClient, RoomClientState } from "../../services/multiplayer/roo
 import { formatTime } from "../../utils/format-time";
 import { FeedList } from "./FeedList";
 import { PlayerBadge } from "./PlayerList";
+import { RoomExitKey } from "./RoomExitKey";
 
 /** Props of {@link ResultsScreen}. */
 export interface ResultsScreenProps {
@@ -118,9 +119,7 @@ export function ResultsScreen({ room, state, client }: ResultsScreenProps) {
             {t("mp.waitAgain", { name: host?.name ?? "" })}
           </p>
         )}
-        <PlateKey icon="back" className="rtl:[&_svg]:-scale-x-100" onClick={() => client.leave()}>
-          {t("mp.leave")}
-        </PlateKey>
+        <RoomExitKey client={client} isHost={isHost} />
         <p className="text-sm text-muted">{t("mp.notPersonal")}</p>
       </div>
     </div>

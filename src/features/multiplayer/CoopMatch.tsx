@@ -10,6 +10,7 @@ import { FeedList } from "./FeedList";
 import { MatchBoard } from "./MatchBoard";
 import { CountdownOverlay, MatchHud } from "./MatchHud";
 import { MatchLayout } from "./MatchLayout";
+import { RoomExitKey } from "./RoomExitKey";
 import { PlayerBadge } from "./PlayerList";
 import { playerColor, useServerNow } from "./room-ui";
 
@@ -188,14 +189,7 @@ export function CoopMatch({ room, state, client }: CoopMatchProps) {
           ) : null}
           <FeedList feed={room.feed} limit={4} />
           <div className="flex flex-wrap gap-3">
-            {isHost ? (
-              <PlateKey icon="close" onClick={() => client.end()}>
-                {t("mp.endMatch")}
-              </PlateKey>
-            ) : null}
-            <PlateKey icon="back" className="rtl:[&_svg]:-scale-x-100" onClick={() => client.leave()}>
-              {t("mp.leave")}
-            </PlateKey>
+            <RoomExitKey client={client} isHost={isHost} />
           </div>
         </>
       }

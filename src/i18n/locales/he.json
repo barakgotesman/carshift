@@ -744,7 +744,6 @@
   "mp.statusLeft": "יצא מהמשחק",
   "mp.timeLeft": "זמן שנותר",
   "mp.elapsed": "זמן",
-  "mp.endMatch": "סיום המשחק",
   "mp.yourDone": "סיימת! מחכים לשאר…",
   "mp.feed.joined": "{player} הצטרף",
   "mp.feed.left": "{player} יצא",
@@ -831,5 +830,12 @@
   "mp.hintsTeamNote": "משותפים לכל הקבוצה. כל רמז צריך רוב בהצבעה.",
   "mp.ping": "פינג {ms} מ״ש",
   "mp.error.need-players": "מחכים לפחות לעוד שחקן אחד…",
-  "mp.needPlayers": "מחכים לפחות לעוד שחקן אחד…"
+  "mp.needPlayers": "מחכים לפחות לעוד שחקן אחד…",
+  "mp.closed.host-closed": "המארח סגר את החדר.",
+  "mp.closed.you-closed": "סגרת את החדר.",
+  "mp.closeRoom": "סגירת החדר",
+  "mp.closeTitle": "לסגור את החדר?",
+  "mp.closeBody": "כל השחקנים בחדר יוצאו והמשחק ייגמר. אי אפשר לבטל את זה.",
+  "mp.closeConfirm": "סגירת החדר",
+  "mp.closeCancel": "להמשיך לשחק"
 }

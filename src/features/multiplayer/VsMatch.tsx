@@ -8,6 +8,7 @@ import type { RoomClient, RoomClientState } from "../../services/multiplayer/roo
 import { FeedList } from "./FeedList";
 import { MatchBoard } from "./MatchBoard";
 import { MatchLayout } from "./MatchLayout";
+import { RoomExitKey } from "./RoomExitKey";
 import { CountdownOverlay, MatchHud } from "./MatchHud";
 import { RaceBoard } from "./RaceBoard";
 import { useServerNow } from "./room-ui";
@@ -127,14 +128,7 @@ export function VsMatch({ room, state, client }: VsMatchProps) {
           </div>
           <FeedList feed={room.feed} limit={3} />
           <div className="flex flex-wrap gap-3">
-            {isHost ? (
-              <PlateKey icon="close" onClick={() => client.end()}>
-                {t("mp.endMatch")}
-              </PlateKey>
-            ) : null}
-            <PlateKey icon="back" className="rtl:[&_svg]:-scale-x-100" onClick={() => client.leave()}>
-              {t("mp.leave")}
-            </PlateKey>
+            <RoomExitKey client={client} isHost={isHost} />
           </div>
         </>
       }

@@ -744,7 +744,6 @@
   "mp.statusLeft": "Left the match",
   "mp.timeLeft": "Time left",
   "mp.elapsed": "Time",
-  "mp.endMatch": "End match",
   "mp.yourDone": "You finished! Waiting for the others…",
   "mp.feed.joined": "{player} joined",
   "mp.feed.left": "{player} left",
@@ -831,5 +830,12 @@
   "mp.hintsTeamNote": "Shared by the team. Each hint needs a majority vote.",
   "mp.ping": "Ping {ms} ms",
   "mp.error.need-players": "Waiting for at least one more player…",
-  "mp.needPlayers": "Waiting for at least one more player…"
+  "mp.needPlayers": "Waiting for at least one more player…",
+  "mp.closed.host-closed": "The host closed the room.",
+  "mp.closed.you-closed": "You closed the room.",
+  "mp.closeRoom": "Close room",
+  "mp.closeTitle": "Close the room?",
+  "mp.closeBody": "Everyone in the room will be sent out and the match ends. This cannot be undone.",
+  "mp.closeConfirm": "Close room",
+  "mp.closeCancel": "Keep playing"
 }

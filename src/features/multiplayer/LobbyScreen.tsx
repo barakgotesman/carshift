@@ -8,6 +8,7 @@ import type { RoomClient } from "../../services/multiplayer/room-client";
 import { FeedList } from "./FeedList";
 import { PingBadge, PlayerBadge } from "./PlayerList";
 import { MatchRules, ModePicker } from "./RoomSettingsForm";
+import { RoomExitKey } from "./RoomExitKey";
 import { inviteLink } from "./room-ui";
 
 /** Props of {@link LobbyScreen}. */
@@ -49,14 +50,7 @@ export function LobbyScreen({ room, selfId, client }: LobbyScreenProps) {
 
       {/* The one main action stays on screen however long the rules get; guests see who they wait for. */}
       <div className="sticky bottom-0 z-10 -mb-3 flex items-stretch gap-3 bg-gradient-to-t from-night from-70% to-transparent pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-6">
-        <PlateKey
-          size="icon"
-          icon="back"
-          tone="night"
-          label={t("mp.leave")}
-          className="rtl:[&_svg]:-scale-x-100"
-          onClick={() => client.leave()}
-        />
+        <RoomExitKey client={client} isHost={isHost} size="icon" />
         {isHost && enoughPlayers ? (
           <PlateKey tone="orange" size="lg" icon="go" disabled={playlistEmpty} className="flex-1" onClick={() => client.start()}>
             {t("mp.start")}
