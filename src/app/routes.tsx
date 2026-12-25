@@ -53,6 +53,13 @@ export const router = createHashRouter([
           Component: (await import("../features/gameplay/GameplayPage")).GameplayPage,
         }),
       },
+      {
+        path: "/together/:code?",
+        // Multiplayer loads only for players who open it.
+        lazy: async () => ({
+          Component: (await import("../features/multiplayer/TogetherPage")).TogetherPage,
+        }),
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

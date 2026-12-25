@@ -161,6 +161,11 @@ export function HomePage() {
       <DailyCard />
       <WeeklyCard />
 
+      {/* Multiplayer: a race or a shared board with friends (no account needed). */}
+      <PlateKey to="/together" tone="blue" icon="play" className="w-full">
+        {t("home.together")}
+      </PlateKey>
+
       {/* No big keys for places the header menu already reaches. A new player gets one quiet nudge
           towards the lessons; phones, where the menu is folded away, also get quiet links to the rest. */}
       <div className="flex flex-wrap items-center gap-x-5">

@@ -14,6 +14,7 @@ export interface NavItem {
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/levels", label: "home.levels" },
+  { to: "/together", label: "home.together" },
   { to: "/how-to-play", label: "nav.howToPlay" },
   { to: "/my-maps", label: "home.myMaps" },
   { to: "/settings", label: "home.settings" },
