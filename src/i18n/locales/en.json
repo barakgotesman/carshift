@@ -803,7 +803,7 @@
   "mp.error.no-hints": "No hints left in this match.",
   "mp.error.vote-open": "A vote is already open.",
   "privacy.togetherTitle": "Playing together",
-  "privacy.together": "A Play together room runs on the CarShift game server. It needs no account: the other players see only the nickname you type. The server keeps the nickname, the room and the moves in memory only while the room is open, and forgets them when it closes; nothing is written to a database or a log. To limit abuse it counts connections per network address, also in memory only. Matches never change your own progress, stars or hints.",
+  "privacy.together": "A Play together room runs on the CarShift game server. It needs no account: the other players see only the nickname you type. The server keeps the nickname, the room and the moves in memory only while the room is open, and forgets them when it closes; nothing is written to a database or a log. To limit abuse it counts connections per network address, also in memory only. Matches never change your own progress, stars or hints. If you are signed in with Google, your first name is filled in as the nickname; you can change it before you join, and CarShift does not store it.",
   "mp.rules": "Match rules",
   "mp.rowLevels": "Levels",
   "mp.rowHints": "Hints",
@@ -837,5 +837,7 @@
   "mp.closeTitle": "Close the room?",
   "mp.closeBody": "Everyone in the room will be sent out and the match ends. This cannot be undone.",
   "mp.closeConfirm": "Close room",
-  "mp.closeCancel": "Keep playing"
+  "mp.closeCancel": "Keep playing",
+  "mp.copyCode": "Copy room code",
+  "mp.codeCopied": "Code copied."
 }

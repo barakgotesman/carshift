@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "../../components/common/Icon";
 import { PlateKey } from "../../components/common/PlateKey";
 import { MAX_PLAYERS, MIN_PLAYERS, type PublicPlayer, type RoomSnapshot } from "../../game/multiplayer/protocol";
@@ -87,6 +87,7 @@ interface RoomPlateProps {
 function RoomPlate({ room, selfId, isHost, client }: RoomPlateProps) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const link = inviteLink(room.code);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const seated = room.players.filter((p) => !p.left);
@@ -104,11 +105,30 @@ function RoomPlate({ room, selfId, isHost, client }: RoomPlateProps) {
     }
     try {
       await navigator.clipboard.writeText(link);
+      setCodeCopied(false);
       setCopied(true);
     } catch {
       setCopied(false);
     }
   };
+
+  /** Copies the room code alone, and shows a tick for a moment. */
+  const copyCode = async () => {
+    playSound("ui-click");
+    try {
+      await navigator.clipboard.writeText(room.code);
+      setCopied(false);
+      setCodeCopied(true);
+    } catch {
+      setCodeCopied(false);
+    }
+  };
+  // The tick goes back to the copy icon after a short while.
+  useEffect(() => {
+    if (!codeCopied) return;
+    const timer = window.setTimeout(() => setCodeCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [codeCopied]);
 
   return (
     <section className="plate plate-night bolts flex flex-col gap-4 p-4">
@@ -116,16 +136,35 @@ function RoomPlate({ room, selfId, isHost, client }: RoomPlateProps) {
         <h1 className="text-xs font-bold uppercase tracking-wider text-muted">{t("mp.roomCode")}</h1>
         {/* The code is read aloud and typed on another phone: one recessed cell per character, like the
             game's lit digits. Always left-to-right, and centred so it sits the same in Hebrew. */}
-        <p dir="ltr" aria-label={`${t("mp.roomCode")}: ${[...room.code].join(" ")}`} className="flex justify-center gap-1.5">
-          {[...room.code].map((char, i) => (
-            <span
-              key={i}
-              aria-hidden="true"
-              className="well grid h-12 w-10 place-items-center font-display text-2xl font-black text-sun sm:h-14 sm:w-12 sm:text-3xl"
-            >
-              {char}
-            </span>
-          ))}
+        <div dir="ltr" className="flex items-center justify-center gap-2">
+          <p aria-label={`${t("mp.roomCode")}: ${[...room.code].join(" ")}`} className="flex gap-1 sm:gap-1.5">
+            {[...room.code].map((char, i) => (
+              <span
+                key={i}
+                aria-hidden="true"
+                // Cells shrink a little on the narrowest phones so the copy key still fits on the same row.
+                className="well grid h-12 w-[clamp(1.9rem,9vw,2.5rem)] place-items-center font-display text-xl font-black text-sun min-[380px]:text-2xl sm:h-14 sm:w-12 sm:text-3xl"
+              >
+                {char}
+              </span>
+            ))}
+          </p>
+          {/* Copies just the code (to read out or paste); the key below shares the whole invite link. */}
+          <button
+            type="button"
+            onClick={() => void copyCode()}
+            aria-label={codeCopied ? t("mp.codeCopied") : t("mp.copyCode")}
+            title={codeCopied ? t("mp.codeCopied") : t("mp.copyCode")}
+            className={`grid h-12 w-11 shrink-0 place-items-center rounded-[0.8rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-14 sm:w-12 ${
+              codeCopied ? "copy-pop bg-transit text-night" : "bg-paper/10 text-paper transition-transform duration-100 hover:bg-paper/20 active:scale-90"
+            }`}
+          >
+            <Icon name={codeCopied ? "check" : "copy"} size={20} />
+          </button>
+        </div>
+        {/* No visible message: the key itself turns green with a tick and pops. Screen readers still hear it. */}
+        <p role="status" className="sr-only">
+          {codeCopied ? t("mp.codeCopied") : ""}
         </p>
         <PlateKey tone="blue" icon="plus" className="mt-1 w-full" onClick={() => void invite()}>
           {canShare ? t("mp.shareLink") : t("mp.copyLink")}
